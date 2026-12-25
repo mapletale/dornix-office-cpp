@@ -1,5 +1,6 @@
 #include "html_page.h"
 
+#include "numfmt.h"
 #include "str.h"
 
 namespace dornix {
@@ -18,6 +19,34 @@ constexpr const char* kStyle =
 std::string html_page(const std::string& title, const std::string& body) {
     return "<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\"><title>" + str::escape(title) + "</title>\n<style>" + kStyle +
            "</style></head>\n<body>\n" + body + "\n</body></html>\n";
+}
+
+Bytes csv_of(const std::vector<std::vector<std::string>>& rows) {
+    const char separator = numfmt::decimal_mark() == ',' ? ';' : ',';
+    Bytes out = "\xEF\xBB\xBF";
+    for (const auto& row : rows) {
+        for (size_t i = 0; i < row.size(); ++i) {
+            const std::string& cell = row[i];
+            const bool quote = cell.find_first_of(std::string("\"\r\n") + separator) != std::string::npos;
+            out += (i > 0 ? std::string(1, separator) : "") + (quote ? "\"" + str::replace(cell, "\"", "\"\"") + "\"" : cell);
+        }
+        out += "\r\n";
+    }
+    return out;
+}
+
+Bytes html_of(const std::string& title, const std::vector<std::vector<std::string>>& rows) {
+    std::string body = "<h1>" + str::escape(title) + "</h1>\n<table>";
+    const char* tag = "th";
+    for (const auto& row : rows) {
+        body += "\n<tr>";
+        for (const std::string& cell : row) {
+            body += std::string("<") + tag + ">" + str::replace(str::escape(cell), "\n", "<br>") + "</" + tag + ">";
+        }
+        body += "</tr>";
+        tag = "td";
+    }
+    return html_page(title, body + "\n</table>");
 }
 
 }  // namespace dornix

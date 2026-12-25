@@ -12,6 +12,7 @@
 
 #include "dates.h"
 #include "file_doc.h"
+#include "html_page.h"
 #include "value.h"
 #include "workbook.h"
 
@@ -171,8 +172,5 @@ struct DbfTable {
     std::vector<Cards::Values> rows;
 };
 DbfTable read_dbf(ByteView data);  // dBase III/IV or FoxPro; throws FormatError
-
-Bytes csv_of(const Cards::Table& rows);
-Bytes html_of(const std::string& title, const Cards::Table& rows);
 
 }  // namespace dornix

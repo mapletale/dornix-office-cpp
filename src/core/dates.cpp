@@ -178,9 +178,36 @@ long long seconds_between(const DateTime& a, const DateTime& b) {
     return (b.date - a.date) * 86400LL + b.time.seconds() - a.time.seconds();
 }
 
-DateTime now() {
-    const std::tm t = paths::local_time(std::time(nullptr));
+namespace {
+
+constexpr DateTime kEpoch{{1970, 1, 1}, {}};
+
+DateTime local(std::time_t when) {
+    const std::tm t = paths::local_time(when);
     return {{t.tm_year + 1900, t.tm_mon + 1, t.tm_mday}, {t.tm_hour, t.tm_min, std::min(t.tm_sec, 59)}};
+}
+
+}  // namespace
+
+DateTime now() {
+    return local(std::time(nullptr));
+}
+
+DateTime from_utc(const DateTime& t) {
+    return local(static_cast<std::time_t>(seconds_between(kEpoch, t)));
+}
+
+DateTime to_utc(const DateTime& t) {
+    std::tm parts{};
+    parts.tm_year = t.date.year - 1900;
+    parts.tm_mon = t.date.month - 1;
+    parts.tm_mday = t.date.day;
+    parts.tm_hour = t.time.hour;
+    parts.tm_min = t.time.minute;
+    parts.tm_sec = t.time.second;
+    parts.tm_isdst = -1;
+    const std::time_t when = std::mktime(&parts);
+    return when == -1 ? t : add_seconds(kEpoch, when);
 }
 
 Date today() {

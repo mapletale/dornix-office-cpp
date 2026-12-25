@@ -695,6 +695,21 @@ std::string month_name(int month) {
     return str::words(_s(kNames)).at(static_cast<size_t>(month - 1));
 }
 
+std::string weekday_name(int weekday) {
+    static constexpr const char* kNames = N_("Monday Tuesday Wednesday Thursday Friday Saturday Sunday");
+    return str::words(_s(kNames)).at(static_cast<size_t>(weekday % 7));
+}
+
+std::string month_day(const dates::Date& day) {
+    if (dates::month_first()) {
+        return month_name(day.month) + " " + std::to_string(day.day);
+    }
+    static constexpr const char* kNames =
+        N_("january|february|march|april|may|june|july|august|september|october|november|december (after a day)");
+    const std::string names = _s(kNames);
+    return std::to_string(day.day) + " " + str::split(names.substr(0, names.find(" (")), '|').at(static_cast<size_t>(day.month - 1));
+}
+
 std::string weekday_short(int weekday) {
     return str::words(_s("Mo Tu We Th Fr Sa Su")).at(static_cast<size_t>(weekday % 7));
 }

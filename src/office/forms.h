@@ -147,6 +147,8 @@ class Form {
 
 // ------------------------------------------------------------ calendars
 std::string month_name(int month);
+std::string weekday_name(int weekday);
+std::string month_day(const dates::Date& day);  // 25 декабря, December 25
 std::string weekday_short(int weekday);  // Monday is 0
 int& first_weekday();  // of the options, for the calendars in dialogs
 // Weeks of the month with the days around it. first: the first day of the week, Monday is 0.
