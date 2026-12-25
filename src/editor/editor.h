@@ -3,6 +3,7 @@
 
 #include <chrono>
 #include <filesystem>
+#include <functional>
 #include <map>
 #include <memory>
 #include <optional>
@@ -13,6 +14,8 @@
 #include "autocorrect.h"
 #include "config.h"
 #include "document.h"
+#include "file_doc.h"
+#include "letters.h"
 #include "menu_bar.h"
 #include "office.h"
 #include "passwords.h"
@@ -80,7 +83,7 @@ class Editor final : public Program {
 
     bool open_as_asked();  // the command line wants to compare or to read. False: nothing is open
     void go_to_line(Index number);
-    void new_text(const Text& text);
+    void new_text(const Text& text, std::optional<Language> language = std::nullopt);
     void read_book_file(const std::filesystem::path& file, std::optional<Encoding> encoding = std::nullopt);
     // Texts that were left by a crash
     static bool has_lost_texts();
@@ -132,6 +135,7 @@ class Editor final : public Program {
     };
     TextPtr open_path(const path& name, const OpenHow& how);
     TextPtr open_path(const path& name) { return open_path(name, OpenHow{}); }
+    TextPtr open_document(const TextPtr& text, const OpenHow& how);
     void add_time_stamp(Document& doc);
     bool close_text(const TextPtr& text);
     bool may_close(const TextPtr& text, const Text& title);
@@ -159,6 +163,8 @@ class Editor final : public Program {
     // False if the file is encrypted and was not opened.
     bool load(Buffer& buffer, const path& name, std::optional<Encoding> encoding = std::nullopt,
               const std::vector<std::shared_ptr<crypt::Lock>>& locks = {});
+    void read_file(Buffer& buffer, const path& name, Buffer::LoadOptions& options, const Locks& locks);
+    FileDoc::Unlock unlocker(const path& file);  // for tables of other programs
     enum class Instead { nothing, as_text };
     Instead cannot_decrypt(const path& name, std::optional<Encoding> encoding, const crypt::Error& error,
                            TextPtr& opened);
@@ -261,10 +267,18 @@ class Editor final : public Program {
     void show_book(const path& file, const path& name, ByteView data, std::optional<Encoding> encoding);
     enum class Format { html, rtf, docx, pdf };
     void export_as(Format format);
+    void export_to(const Text& title, const std::string& ext, const std::function<Bytes()>& make);
     void compare(const TextPtr& left, const TextPtr& right);
     Text now_as_text() const;
     std::vector<Text> completions(const Text& prefix);
     void delete_journal(const std::optional<std::string>& day);
+
+    // ------------------------------------------------------------ documents (editor_markup.cpp)
+    void mark_lines(const Text& before, const Text& after);
+    void insert_link();
+    void insert_table();
+    void insert_contents();
+    bool choose_records();
 
     // ------------------------------------------------------------ commands, by their names in keys.json
 #define DNX_COMMAND(name) void cmd_##name();
@@ -365,6 +379,8 @@ class Editor final : public Program {
     std::unique_ptr<Speller> speller_;
     AutoCorrect autocorrect_;
     std::weak_ptr<OpenText> compared_;  // the text of the last comparison
+
+    std::optional<letters::Source> records_;  // what letters are filled in from
 
     size_t spot_ = 0;  // in the list of the latest edits
     Index symbol_ = 0;

@@ -12,7 +12,9 @@
 #include "journal.h"
 #include "open_up.h"
 #include "paths.h"
+#include "str.h"
 #include "unicode.h"
+#include "word_document.h"
 
 namespace dornix {
 namespace {
@@ -25,6 +27,10 @@ Text short_name(Encoding encoding) {
 
 Text error_text(const std::system_error& error) {
     return unicode::from_utf8(error.code().message());
+}
+
+const WordDocument* word(const Buffer& buffer) {
+    return static_cast<const WordDocument*>(buffer.converter.get());
 }
 
 const char* name_of(LineEnd end) {
@@ -78,9 +84,10 @@ void Editor::go_to_line(Index number) {
     doc().go_to_line(number);
 }
 
-void Editor::new_text(const Text& content) {
+void Editor::new_text(const Text& content, std::optional<Language> language) {
     const TextPtr text = make_text();
     add_text(text);
+    set_language_of(*text, language);
     text->doc.insert_text(content, EditKind::paste);
     text->doc.buffer.close_group();
     text->doc.set_cursor({0, 0});
@@ -94,9 +101,12 @@ TextPtr Editor::open_path(const path& name, const OpenHow& how) {
             return open;
         }
     }
-    if (how.by_person && !how.encoding && paths::find(file)) {
+    const auto found = paths::find(file);
+    bool document = !found && WordDocument::can_write(ext_of(file));
+    if (found && !found->folder && !how.encoding) {
         const auto wanted = formats::program_of_file(file);
-        if (wanted != formats::Program::none && wanted != formats::Program::writer) {
+        document = wanted == formats::Program::writer;
+        if (how.by_person && !document && wanted != formats::Program::none) {
             office_.open(file, *this);
             return nullptr;
         }
@@ -105,6 +115,9 @@ TextPtr Editor::open_path(const path& name, const OpenHow& how) {
     Buffer& buffer = text->doc.buffer;
     buffer.path = file;
     Text words;
+    if (document) {
+        return open_document(text, how);
+    }
     if (const auto entry = paths::find(file)) {
         if (entry->folder) {
             const auto chosen = ui_.choose_file({say("Open file"), file});
@@ -182,6 +195,42 @@ TextPtr Editor::open_path(const path& name, const OpenHow& how) {
             add_time_stamp(d);
         }
     }
+    return text;
+}
+
+// A document of another office: its text is shown as Markdown.
+TextPtr Editor::open_document(const TextPtr& text, const OpenHow& how) {
+    Document& d = text->doc;
+    const path file = d.buffer.path;
+    d.buffer.converter = std::make_shared<WordDocument>(ext_of(file));
+    if (paths::find(file)) {
+        busy(say("Opening..."));
+        try {
+            if (!load(d.buffer, file, std::nullopt, how.locks)) {
+                quiet();
+                return nullptr;
+            }
+        } catch (const std::system_error& error) {
+            ui_.message(say("Error"), say("Cannot open file:\n%s\n%s", paths::to_text(file), error_text(error)), true);
+            return nullptr;
+        }
+        message(say("Opened: %s. S-F4 - headings, lists, tables", text->name()));
+    } else {
+        message(say("New file: %s", text->name()));
+    }
+    set_language_of(*text, Language::markdown);
+    for (const Index row : state_.bookmarks(file)) {
+        if (row < d.buffer.size()) {
+            d.buffer.marks.push_back(row);
+        }
+    }
+    if (const auto at = state_.position(file)) {
+        d.set_cursor(*at);
+        text->top = std::max<Index>(0, d.cursor().row - 5);
+    }
+    add_text(text);
+    state_.touch(file);
+    offer_copy(text, how.restore);
     return text;
 }
 
@@ -281,6 +330,13 @@ bool Editor::save_text(const TextPtr& text, const path& to, bool unprotect) {
         return save_as(text);
     }
     const path target = to.empty() ? buffer.path : to;
+    const std::string ext = ext_of(target);
+    const bool writable = WordDocument::can_write(ext);
+    if (!writable && (formats::program_by_name(ext) == formats::Program::writer ||
+                      (buffer.converter && target == buffer.path))) {
+        ui_.message(say("Save"), say("Files of this type can only be opened, not saved.\nChoose another name."));
+        return save_as(text);
+    }
     const auto is_sure = [&](const Text& title, const Text& question) {
         return ui_.ask({title, question, {}, 1}) == 0;
     };
@@ -303,6 +359,33 @@ bool Editor::save_text(const TextPtr& text, const path& to, bool unprotect) {
                                                           text->name(), short_name(buffer.disk_encoding)))) {
             return not_saved(*text);
         }
+        if (const auto* document = word(buffer); document != nullptr && !document->lost.empty() && !document->agreed) {
+            if (!is_sure(say("Save"), say("\"%s\" has parts that Dornix Office does not know:\n%s\n"
+                                          "They will be lost. Save anyway?",
+                                          text->name(), str::join(document->lost, ", ")))) {
+                return not_saved(*text);
+            }
+            static_cast<WordDocument&>(*buffer.converter).agreed = true;
+        }
+    }
+    // The name says what the file will be. If it is not written, everything stays as it was.
+    struct Turn {
+        Buffer& buffer;
+        std::shared_ptr<Converter> old = buffer.converter;
+        TextFormat format = buffer.format;
+        bool done = false;
+        ~Turn() {
+            if (!done) {
+                buffer.converter = std::move(old);
+                buffer.format = format;
+            }
+        }
+    } turn{buffer};
+    if (!writable) {
+        buffer.converter.reset();
+    } else if (!buffer.converter || word(buffer)->ext() != ext) {
+        buffer.converter = std::make_shared<WordDocument>(ext, buffer.converter ? word(buffer)->title() : "");
+        buffer.format = {};
     }
     try {
         buffer.encode();
@@ -364,12 +447,15 @@ bool Editor::save_text(const TextPtr& text, const path& to, bool unprotect) {
         }
         return not_saved(*text);
     }
+    turn.done = true;
     state_.touch(target, text->doc.cursor());
     if (config_.journal) {
         journal::add(target, config_.journal_exclude, std::time(nullptr));
     }
     drop_copy(*text);
-    if (!to.empty()) {
+    if (buffer.converter) {
+        set_language_of(*text, Language::markdown);
+    } else if (!to.empty()) {
         set_language_of(*text, syntax::detect(target, buffer.line(0)));
     }
     message(
@@ -397,7 +483,14 @@ void Editor::after_saving(const path& file) {
 bool Editor::save_as(const TextPtr& text) {
     const path& own = text->doc.buffer.path;
     const path folder = own.empty() ? paths::current_folder() : own.parent_path();
-    const auto name = ask_new_file({say("Save as"), folder, paths::base_name(own), own});
+    path usual = own.filename();
+    Text title = say("Save as");
+    if (text->doc.buffer.converter && !WordDocument::can_write(ext_of(own))) {  // from an old format
+        usual = syntax::without_age(own).stem();
+        usual += ".docx";
+        title += U" (.docx, .odt, .rtf, .md, .txt)";
+    }
+    const auto name = ask_new_file({title, folder, paths::to_text(usual), own});
     return name ? save_text(text, *name) : not_saved(*text);
 }
 
@@ -508,14 +601,19 @@ bool Editor::reload(OpenText& text) {
                 return encodings::detect_again(data, buffer.disk_encoding);
             };
         }
-        options.unlock = [&](ByteView data) { return passwords_.unlock(data, text.name(), {buffer.lock}); };
-        fresh.load(buffer.path, options);
+        if (buffer.converter) {
+            fresh.converter = std::make_shared<WordDocument>(ext_of(buffer.path));
+        }
+        read_file(fresh, buffer.path, options, {buffer.lock});
     } catch (const crypt::Error& error) {
         passwords_.tell(text.name(), error);
         return false;
     } catch (const std::system_error&) {
         return false;
+    } catch (const FormatError&) {  // it is being written right now
+        return false;
     }
+    buffer.converter = fresh.converter;
     text.doc.clear_selection();
     text.doc.set_text(fresh.text());
     buffer.disk_lock = fresh.lock;
@@ -535,14 +633,32 @@ bool Editor::reload(OpenText& text) {
 bool Editor::load(Buffer& buffer, const path& name, std::optional<Encoding> encoding, const Locks& locks) {
     Buffer::LoadOptions options;
     options.encoding = encoding;
-    options.unlock = [&](ByteView data) { return passwords_.unlock(data, paths::base_name(name), locks); };
     try {
-        buffer.load(name, options);
+        read_file(buffer, name, options, locks);
     } catch (const crypt::Error& error) {
         passwords_.tell(paths::base_name(name), error);
         return false;
+    } catch (const FormatError& error) {
+        ui_.message(say("Error"), say("Cannot open file:\n%s\n%s", paths::to_text(name), error.what()), true);
+        return false;
     }
     return true;
+}
+
+// Documents may be protected by Word or LibreOffice too: such a password cannot be kept.
+void Editor::read_file(Buffer& buffer, const path& name, Buffer::LoadOptions& options, const Locks& locks) {
+    bool foreign = false;
+    if (buffer.converter) {
+        options.is_locked = Passwords::is_locked;
+    }
+    options.unlock = [&](ByteView data) {
+        foreign = !crypt::is_encrypted(data);
+        return passwords_.unlock(data, paths::base_name(name), locks);
+    };
+    buffer.load(name, options);
+    if (buffer.converter && foreign) {
+        static_cast<WordDocument&>(*buffer.converter).lost.push_back(_s("the password of the file"));
+    }
 }
 
 // Opening an encrypted file has failed. opened: a new text with what could be saved of it.
@@ -776,6 +892,9 @@ void Editor::cmd_insert_file() {
         return;
     }
     Buffer buffer;
+    if (formats::program_of_file(*name) == formats::Program::writer) {
+        buffer.converter = std::make_shared<WordDocument>(ext_of(*name));
+    }
     try {
         if (!load(buffer, *name)) {
             return;
@@ -809,6 +928,8 @@ void Editor::cmd_write_block() {
     try {
         if (written && append) {
             written = append_to_file(*name, block);
+        } else if (written && WordDocument::can_write(ext_of(*name))) {
+            write_over(*name, WordDocument::encode(block, ext_of(*name)));
         } else if (written) {
             write_over(*name, encode_text(textutil::split_lines(block), doc().buffer.format));
         }
