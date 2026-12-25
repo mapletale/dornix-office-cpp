@@ -67,7 +67,7 @@ class App : public Program {
         Role role;
     };
     virtual std::vector<Part> status_parts() const { return {}; }  // on the right
-    virtual Text status_left() const;
+    virtual Text status_left(int width) const;  // cut to the width
 
     virtual bool on_key(const Event&) { return false; }  // the own keys; true if the key was used
     virtual void on_mouse(const Mouse&) {}               // inside the window of the program
@@ -77,6 +77,7 @@ class App : public Program {
     virtual void saved(FileDoc&) {}
     virtual void reloaded(FileDoc& /*old*/, FileDoc& /*fresh*/) {}
     virtual void doc_changed() {}  // another document is shown
+    virtual bool may_switch() { return true; }  // finish what is being typed before a click elsewhere
 
     // ------------------------------------------------------------ helpers
     void command(const std::string& name, Command run) { commands_[name] = std::move(run); }

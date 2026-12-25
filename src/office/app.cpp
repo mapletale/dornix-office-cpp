@@ -268,11 +268,11 @@ void App::draw_tabs(int row) {
     }
 }
 
-Text App::status_left() const {
+Text App::status_left(int width) const {
     if (!has_doc()) {
         return {};
     }
-    return doc().file.empty() ? wide(doc().name()) : paths::shorten_home(paths::to_text(doc().file));
+    return clip_start(doc().file.empty() ? wide(doc().name()) : paths::shorten_home(paths::to_text(doc().file)), width);
 }
 
 void App::draw_status(int row) {
@@ -305,7 +305,7 @@ void App::draw_status(int row) {
         if (has_doc() && doc().read_only) {
             col += screen.put(row, col, say(" READ-ONLY "), style(Role::status_mod)) + 1;
         }
-        screen.put(row, col, clip_start(status_left(), std::max(1, room - col)), style(Role::status));
+        screen.put(row, col, status_left(std::max(1, room - col)), style(Role::status), room - col);
     }
     col = cols - right;
     for (const Part& part : parts) {
@@ -408,6 +408,9 @@ void App::handle(const Event& event) {
 
 void App::handle_mouse(const Mouse& mouse) {
     const bool pressed = mouse.action == Mouse::Action::press && mouse.button == 1;
+    if (pressed && (mouse.row == 0 || tabs_row_ == mouse.row || keys_row_ == mouse.row) && !may_switch()) {
+        return;
+    }
     if (pressed && mouse.row == 0) {
         if (const int menu = menu_bar_.at(mouse.col); menu >= 0) {
             run_menu(menu);

@@ -171,6 +171,8 @@ class Workbook final : public FileDoc {
     std::string source(const Sheet& s, int r, int c) const;  // for editing
     std::string read_formula(const std::string& text) const;  // in the stored form; throws FormulaError
     std::string show_formula(const std::string& text) const;  // as the person sees it
+    const Names& local_names() const;  // of functions
+    bool comma() const;                // decimal
     Cell typed(const std::string& text, StylePtr style, const Sheet& s) const;  // throws FormulaError
 
     // ---------------------------------------------------------------- changes, all inside of an Edit
@@ -229,8 +231,6 @@ class Workbook final : public FileDoc {
   private:
     void rewrite_all(const std::function<std::string(const std::string&, const std::string&)>& change);
     std::string likely_format(const Node& node, const Sheet& s) const;
-    const Names& local_names() const;
-    bool comma() const;
     SheetPtr pointer(const Sheet& s) const;
 
     std::unique_ptr<Engine> engine_;
