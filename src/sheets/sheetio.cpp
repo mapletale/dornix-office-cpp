@@ -24,6 +24,13 @@ int file_width(double width) {
     return std::clamp(static_cast<int>(std::lround(width - kEdge)), 1, 200);
 }
 
+bool good_name(const std::string& label) {
+    const auto letter = [](char ch) { return (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || ch == '_' || ch == '\\' || static_cast<unsigned char>(ch) >= 0x80; };
+    return !label.empty() && letter(label[0]) && std::all_of(label.begin(), label.end(), [&](char ch) {
+        return letter(ch) || (ch >= '0' && ch <= '9') || ch == '.' || ch == '?';
+    });
+}
+
 void add_name(Workbook& book, const std::string& label, const std::string& target) {
     const std::string key = str::lower(label);
     book.names[key] = target;

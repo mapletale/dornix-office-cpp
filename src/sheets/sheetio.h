@@ -42,6 +42,7 @@ std::string csv_text(const Workbook& book, const Sheet& s, int r, int c, char se
 // ---------------------------------------------------------------- common parts
 // "2026-12-25T10:30:00", also without the time
 std::optional<double> serial_of_iso(std::string_view text);
+bool good_name(const std::string& label);
 void add_name(Workbook& book, const std::string& label, const std::string& target);
 std::string sheet_name_of_file(const Workbook& book);  // for formats with one sheet and no names
 [[noreturn]] void not_a_workbook();

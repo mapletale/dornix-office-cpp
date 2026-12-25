@@ -32,8 +32,8 @@ using Palette = std::array<std::string, 64>;
 const Palette& usual_palette();
 std::string tinted(const std::string& rgb, double tint);  // lighter or darker
 
-const char* number_format(int id);     // "0.00" for 2; null if the number means nothing
-int number_format(const std::string& code);  // -1: it has no number of its own
+std::optional<std::string> number_format(int id);  // "0.00" for 2
+int number_format(const std::string& code);         // -1: it has no number of its own
 
 // A cell of another format, to be made into a style
 struct Raw {

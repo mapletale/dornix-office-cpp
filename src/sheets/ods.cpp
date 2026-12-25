@@ -840,6 +840,7 @@ class Writer {
             h = std::max(h, p.r + 1);
             w = std::max(w, p.c + 1);
         }
+        h = s.hidden_rows.empty() ? h : std::max(h, *s.hidden_rows.rbegin() + 1);
         const int columns = std::max({w, 1, s.widths.empty() ? 0 : s.widths.rbegin()->first + 1, s.hidden_cols.empty() ? 0 : *s.hidden_cols.rbegin() + 1,
                                       s.col_styles.empty() ? 0 : s.col_styles.rbegin()->first + 1});
         body_ += "<table:table table:name=" + attr(s.name) + ">";

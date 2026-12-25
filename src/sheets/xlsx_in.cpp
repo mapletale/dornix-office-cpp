@@ -9,6 +9,33 @@
 #include "zip.h"
 
 namespace dornix::sheetio {
+
+std::vector<std::string> theme_colors(const Package& p, const std::string& part) {
+    std::vector<std::string> out = {"FFFFFF", "000000", "EEECE1", "1F497D", "4F81BD", "C0504D",
+                                    "9BBB59", "8064A2", "4BACC6", "F79646", "0000FF", "800080"};
+    std::optional<dom::Node> root;
+    try {
+        root = p.xml(part);
+    } catch (const FormatError&) {
+    }
+    const dom::Node* scheme = root ? root->first("a:clrScheme") : nullptr;
+    size_t n = 0;
+    for (const char* name : {"a:lt1", "a:dk1", "a:lt2", "a:dk2", "a:accent1", "a:accent2", "a:accent3", "a:accent4", "a:accent5",
+                             "a:accent6", "a:hlink", "a:folHlink"}) {
+        if (const dom::Node* c = scheme != nullptr ? scheme->child(name) : nullptr) {
+            const dom::Node *rgb = c->child("a:srgbClr"), *sys = c->child("a:sysClr");
+            const std::string v = rgb != nullptr ? rgb->get("val") : sys != nullptr ? sys->get("lastClr") : "";
+            if (v.size() == 6) {
+                out[n] = str::upper(v);
+            }
+        }
+        ++n;
+    }
+    return out;
+}
+
+void read_drawing(const Package& p, const std::string& part, Sheet& s, LostSet& lost);
+
 namespace {
 
 using dom::Node;
@@ -59,7 +86,7 @@ std::string rich_text(const Node& el) {
 class Styles {
   public:
     Styles(const Package& p, const std::string& theme, const std::string& styles) {
-        read_theme(p, theme);
+        theme_ = theme_colors(p, theme);
         std::optional<Node> root;
         try {
             root = p.xml(styles);
@@ -123,30 +150,6 @@ class Styles {
     std::string normal_font;
 
   private:
-    void read_theme(const Package& p, const std::string& part) {
-        std::optional<Node> root;
-        try {
-            root = p.xml(part);
-        } catch (const FormatError&) {
-        }
-        const Node* scheme = root ? root->first("a:clrScheme") : nullptr;
-        if (scheme == nullptr) {
-            return;
-        }
-        size_t n = 0;
-        for (const char* name : {"a:lt1", "a:dk1", "a:lt2", "a:dk2", "a:accent1", "a:accent2", "a:accent3", "a:accent4", "a:accent5",
-                                 "a:accent6", "a:hlink", "a:folHlink"}) {
-            if (const Node* c = scheme->child(name)) {
-                const Node *rgb = c->child("a:srgbClr"), *sys = c->child("a:sysClr");
-                const std::string v = rgb != nullptr ? rgb->get("val") : sys != nullptr ? sys->get("lastClr") : "";
-                if (v.size() == 6) {
-                    theme_[n] = str::upper(v);
-                }
-            }
-            ++n;
-        }
-    }
-
     Node simple(const Node& el) const {
         Node out{std::string(el.local()), "", {}, {}};
         if (out.name.ends_with("olor") && !el.attributes.empty()) {
@@ -184,8 +187,8 @@ class Styles {
         const int id = xf.number("numFmtId");
         if (const auto own = formats_.find(id); own != formats_.end()) {
             s.fmt = own->second;
-        } else if (const char* usual = looks::number_format(id)) {
-            s.fmt = usual;
+        } else if (const auto usual = looks::number_format(id)) {
+            s.fmt = *usual;
         }
         if (str::same(s.fmt, "general")) {
             s.fmt.clear();
@@ -240,8 +243,7 @@ class Styles {
         return looks::with(s, std::move(e));
     }
 
-    std::vector<std::string> theme_ = {"FFFFFF", "000000", "EEECE1", "1F497D", "4F81BD", "C0504D",
-                                       "9BBB59", "8064A2", "4BACC6", "F79646", "0000FF", "800080"};
+    std::vector<std::string> theme_;
     looks::Palette palette_ = looks::usual_palette();
     std::map<int, std::string> formats_;
     std::vector<Node> fonts_, fills_, borders_, xfs_;
@@ -620,33 +622,8 @@ class SheetReader {
     }
 
     void drawing(const std::string& id) {
-        const auto r = relations_.find(id);
-        if (r == relations_.end()) {
-            return;
-        }
-        try {
-            const auto root = x_.package.xml(r->second.target);
-            const auto inside = x_.package.relations(r->second.target);
-            if (!root) {
-                return;
-            }
-            root->visit([&](const Node& n) {
-                if (n.is("c:chart")) {
-                    const auto part = inside.find(n.get("r:id"));
-                    const auto tree = part == inside.end() ? std::nullopt : x_.package.xml(part->second.target);
-                    const auto chart = tree ? chart_in(*tree) : std::nullopt;
-                    if (chart) {
-                        s_.charts.push_back(*chart);
-                    } else {
-                        x_.lost.insert(Lost::charts);
-                    }
-                } else if (n.name.starts_with("cx")) {
-                    x_.lost.insert(Lost::charts);
-                }
-                return true;
-            });
-        } catch (const FormatError&) {
-            x_.lost.insert(Lost::charts);
+        if (const auto r = relations_.find(id); r != relations_.end()) {
+            read_drawing(x_.package, r->second.target, s_, x_.lost);
         }
     }
 
@@ -698,6 +675,33 @@ bool name_letter(char ch) {
 
 }  // namespace
 
+void read_drawing(const Package& p, const std::string& part, Sheet& s, LostSet& lost) {
+    try {
+        const auto root = p.xml(part);
+        const auto inside = p.relations(part);
+        if (!root) {
+            return;
+        }
+        root->visit([&](const Node& n) {
+            if (n.is("c:chart")) {
+                const auto to = inside.find(n.get("r:id"));
+                const auto tree = to == inside.end() ? std::nullopt : p.xml(to->second.target);
+                const auto chart = tree ? chart_in(*tree) : std::nullopt;
+                if (chart) {
+                    s.charts.push_back(*chart);
+                } else {
+                    lost.insert(Lost::charts);
+                }
+            } else if (n.name.starts_with("cx")) {
+                lost.insert(Lost::charts);
+            }
+            return true;
+        });
+    } catch (const FormatError&) {
+        lost.insert(Lost::charts);
+    }
+}
+
 std::string without_tables(const std::string& f, const std::map<std::string, Table>& tables, const std::string& sheet, int row) {
     const auto one = [&](const Table& t, const std::string& inside) -> std::string {
         Area2 a = t.area;
@@ -716,8 +720,14 @@ std::string without_tables(const std::string& f, const std::map<std::string, Tab
         if (this_row) {
             rows.insert("#this row");
         }
-        if (inside.find('[') != inside.npos) {
-            for (size_t i = inside.find('['); i != inside.npos; i = inside.find('[', i)) {
+        const auto bracket = [&](size_t i) {
+            for (; i < inside.size() && inside[i] != '['; ++i) {
+                i += inside[i] == '\'' ? 1 : 0;  // the next letter means only itself
+            }
+            return i < inside.size() ? i : inside.npos;
+        };
+        if (bracket(0) != inside.npos) {
+            for (size_t i = bracket(0); i != inside.npos; i = bracket(i)) {
                 size_t j = i + 1;
                 for (; j < inside.size() && inside[j] != ']'; ++j) {
                     j += inside[j] == '\'' ? 1 : 0;
