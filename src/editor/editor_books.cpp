@@ -81,6 +81,10 @@ void Editor::cmd_open_book() {
 
 void Editor::cmd_read_book() {
     const Buffer& buffer = doc().buffer;
+    if (buffer.converter) {
+        show_book(buffer.path, paths::from_text(current().name() + U".md"), unicode::to_utf8(buffer.text()), Encoding::utf8);
+        return;
+    }
     if (const auto entry = paths::find(buffer.path);
         !buffer.path.empty() && entry && !entry->folder && !buffer.modified() && !buffer.lock) {
         read_book_file(buffer.path, buffer.format.encoding);
@@ -122,32 +126,37 @@ void Editor::export_as(Format format) {
                                       {".docx", N_("Export to DOCX")},
                                       {".pdf", N_("Export to PDF")}};
     const Kind& kind = kKinds[static_cast<size_t>(format)];
-    const Text title = say(kind.title);
+    const Text text = text_to_export(doc());
+    export_to(say(kind.title), kind.extension, [&] {
+        return format == Format::html   ? exporting::to_html(text, current().name())
+               : format == Format::rtf  ? exporting::to_rtf(text)
+               : format == Format::docx ? exporting::to_docx(text)
+                                        : exporting::to_pdf(text);
+    });
+}
+
+void Editor::export_to(const Text& title, const std::string& ext, const std::function<Bytes()>& make) {
     if (!may_leave(title)) {
         return;
     }
     const path& own = doc().buffer.path;
     path name = own.empty() ? path("document") : own.stem();
-    name += kind.extension;
+    name += ext;
     if (name == own.filename()) {  // not over the text itself
         name = own.stem();
         name += "-export";
-        name += kind.extension;
+        name += ext;
     }
     const auto file = ask_new_file({title, folder_of_text(), paths::to_text(name), {}, own});
     if (!file) {
         message(say("Nothing was written"), true);
         return;
     }
-    const Text text = text_to_export(doc());
     try {
-        if (format == Format::pdf) {
+        if (ext == ".pdf") {
             busy(say("Converting to PDF..."));
         }
-        write_over(*file, format == Format::html   ? exporting::to_html(text, current().name())
-                          : format == Format::rtf  ? exporting::to_rtf(text)
-                          : format == Format::docx ? exporting::to_docx(text)
-                                                   : exporting::to_pdf(text));
+        write_over(*file, make());
     } catch (const exporting::NoOffice&) {
         ui_.message(say("Export"),
                     say("PDF export needs LibreOffice (soffice).\n"

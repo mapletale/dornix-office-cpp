@@ -106,6 +106,7 @@ constexpr Binding kBindings[] = {
     {"M--", "toggle_fold"},
     {"M-_", "fold_all"},
     {"M-q", "home"},
+    {"S-F4", "markup"},
     {"F11", "home"},
     {"C-F6", "next_app"},
 };

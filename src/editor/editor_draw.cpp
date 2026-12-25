@@ -7,6 +7,7 @@
 #include "editor.h"
 #include "i18n.h"
 #include "paths.h"
+#include "str.h"
 #include "unicode.h"
 
 namespace dornix {
@@ -201,12 +202,14 @@ void Editor::draw_status() {
         const auto ch = static_cast<uint32_t>(d.line()[static_cast<size_t>(d.cursor().col)]);
         parts.push_back({say(" U+%04X ", ch), Role::status, 3});
     }
-    parts.push_back({say(" %s ", encodings::short_name(b.format.encoding)), Role::status, 3});
+    parts.push_back({b.converter ? U" " + wide(str::upper(ext_of(b.path).substr(1))) + U" " : say(" %s ", encodings::short_name(b.format.encoding)), Role::status, 3});
     if (b.lock) {
         parts.push_back({say(" CRYPT "), Role::status_acc, 1});
     }
     constexpr const char32_t* kLineEnds[] = {U" LF ", U" CRLF ", U" CR "};
-    parts.push_back({kLineEnds[static_cast<size_t>(b.format.line_end)], Role::status, 5});
+    if (!b.converter) {
+        parts.push_back({kLineEnds[static_cast<size_t>(b.format.line_end)], Role::status, 5});
+    }
     parts.push_back({say(d.overwrite ? N_(" OVR ") : N_(" INS ")), Role::status, 2});
     if (settings_->auto_wrap) {
         parts.push_back({say(" WRAP "), Role::status, 6});
