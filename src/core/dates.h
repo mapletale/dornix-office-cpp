@@ -46,6 +46,8 @@ DateTime add_seconds(const DateTime& t, long long seconds);
 long long seconds_between(const DateTime& a, const DateTime& b);  // from a to b
 
 DateTime now();
+DateTime from_utc(const DateTime& t);  // the time of this computer
+DateTime to_utc(const DateTime& t);
 Date today();
 
 bool month_first();       // 12/25/2026 in English, 25.12.2026 in Russian and French

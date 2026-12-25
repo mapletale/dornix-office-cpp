@@ -80,6 +80,7 @@ class App : public Program {
     virtual bool may_switch() { return true; }  // finish what is being typed before a click elsewhere
 
     // ------------------------------------------------------------ helpers
+    void draw_box(const Ui::Box& box, const std::string& title, bool focused);  // a frame in the window
     void command(const std::string& name, Command run) { commands_[name] = std::move(run); }
     void bind(const std::string& key, const std::string& command) { bindings_[key] = command; }
     void ready();  // after all commands and keys are known: builds the menus
@@ -99,7 +100,7 @@ class App : public Program {
     void add(const DocPtr& doc);
     void show(const DocPtr& doc);
     DocPtr new_doc();
-    path folder() const;
+    virtual path folder() const;  // where to look for files
 
     bool read(FileDoc& doc, const path& file, const Locks& locks = {});
     // file: another name. Returns false if the document was not saved.

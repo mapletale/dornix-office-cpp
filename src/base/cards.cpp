@@ -1102,33 +1102,4 @@ std::vector<Cards::Line> Cards::report(const CardReport& about) const {
     return out;
 }
 
-// ================================================================ export
-Bytes csv_of(const Cards::Table& rows) {
-    const char separator = has_comma() ? ';' : ',';
-    Bytes out = "\xEF\xBB\xBF";
-    for (const auto& row : rows) {
-        for (size_t i = 0; i < row.size(); ++i) {
-            const std::string& cell = row[i];
-            const bool quote = cell.find_first_of(std::string("\"\r\n") + separator) != std::string::npos;
-            out += (i > 0 ? std::string(1, separator) : "") + (quote ? "\"" + str::replace(cell, "\"", "\"\"") + "\"" : cell);
-        }
-        out += "\r\n";
-    }
-    return out;
-}
-
-Bytes html_of(const std::string& title, const Cards::Table& rows) {
-    std::string body = "<h1>" + str::escape(title) + "</h1>\n<table>";
-    const char* tag = "th";
-    for (const auto& row : rows) {
-        body += "\n<tr>";
-        for (const std::string& cell : row) {
-            body += std::string("<") + tag + ">" + str::replace(str::escape(cell), "\n", "<br>") + "</" + tag + ">";
-        }
-        body += "</tr>";
-        tag = "td";
-    }
-    return html_page(title, body + "\n</table>");
-}
-
 }  // namespace dornix

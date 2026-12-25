@@ -37,7 +37,6 @@ class Home final : public App {
         Pane pane;
         size_t index;
     };
-    void draw_box(const Ui::Box& box, const std::string& title, bool focused);
     int draw_tiles(const Ui::Box& box);  // returns the height
     void draw_list(const Ui::Box& box);
     void draw_today(const Ui::Box& box);

@@ -4,6 +4,7 @@
 //   eval <formula>             show <format> <number>         input <text>
 //   locked <file>              unlock <file> <password> <new file>
 //   book <file> <text file>    convert <file> <new file>
+//   repeat <start> <end> <rule> <from> <to>: starts of an event
 //   shift <formula> <dr> <dc>  local <formula>                english <formula>
 //
 // The parts of a line are separated by tabs; \n, \t and \\ in them are written as in C.
@@ -13,6 +14,7 @@
 #include <iostream>
 #include <string>
 
+#include "agenda.h"
 #include "engine.h"
 #include "file_store.h"
 #include "i18n.h"
@@ -145,6 +147,17 @@ void load(Workbook& book, const std::string& name) {
 
 std::string answer(Workbook& book, const std::vector<std::string>& q) {
     const std::string& what = q.at(0);
+    if (what == "repeat") {
+        Item item;
+        item.start = When::parse(q.at(1));
+        item.end = When::parse(q.at(2));
+        item.rule = q.at(3);
+        std::string out;
+        for (const When& when : occurrences(item, When::parse(q.at(4))->date, When::parse(q.at(5))->date)) {
+            out += when.text() + " ";
+        }
+        return out;
+    }
     if (what == "language") {
         set_language(q.at(1));
         return "ok";

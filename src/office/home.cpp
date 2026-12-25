@@ -171,22 +171,6 @@ std::optional<Screen::Place> Home::draw_body(const Ui::Box& box) {
     return std::nullopt;
 }
 
-void Home::draw_box(const Ui::Box& box, const std::string& title, bool focused) {
-    const Palette::Border& line = palette().border();
-    const Style& border = style(focused ? Role::linenum_cur : Role::special);
-    const Text edge(static_cast<size_t>(std::max(0, box.width - 2)), line.horizontal);
-    Screen& screen = ui().screen();
-    screen.put(box.row, box.col, line.top_left + edge + line.top_right, border);
-    for (int row = box.row + 1; row < box.row + box.height - 1; ++row) {
-        screen.put(row, box.col, Text(1, line.vertical), border);
-        screen.put(row, box.col + box.width - 1, Text(1, line.vertical), border);
-    }
-    screen.put(box.row + box.height - 1, box.col, line.bottom_left + edge + line.bottom_right, border);
-    const std::string text = " " + str::clip(title, box.width - 6) + " ";
-    put(ui(), box.row, box.col + (box.width - str::width(text)) / 2, text,
-        focused ? style(Role::linenum_cur) : palette().syntax(Syntax::tag, false));
-}
-
 // How many documents the program has open, * - not saved
 std::string Home::open_mark(const std::string& name) const {
     Program* program = office_.running_program(name);
