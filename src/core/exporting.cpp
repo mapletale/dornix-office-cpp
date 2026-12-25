@@ -180,23 +180,31 @@ Bytes to_docx(TextView text) {
                       {"word/document.xml", std::move(document)}});
 }
 
-Bytes to_pdf(TextView text) {
+bool has_office() {
+    return find_office().has_value();
+}
+
+Bytes by_office(ByteView data, const std::string& from, const std::string& to) {
     const auto office = find_office();
     if (!office) {
         throw NoOffice();
     }
     const TemporaryFolder folder;
-    const path source = folder.path() / "document.docx";
-    files::write_private(source, to_docx(text));
+    const path source = folder.path() / ("document." + from);
+    files::write_private(source, data);
     // With settings of its own: an open window of LibreOffice would swallow the command
     const auto result = process::run({*office, "-env:UserInstallation=" + to_url(folder.path() / "settings"),
-                                      "--headless", "--convert-to", "pdf", "--outdir", folder.path(), source},
+                                      "--headless", "--convert-to", to, "--outdir", folder.path(), source},
                                      {.patience = kOfficePatience});
-    const path converted = folder.path() / "document.pdf";
-    if (!result || result->exit_code != 0 || !paths::find(converted)) {
+    const path converted = folder.path() / ("document." + to);
+    if (!result || result->exit_code != 0 || !paths::find(converted) || from == to) {
         throw Error("LibreOffice could not convert the text");
     }
     return files::read(converted).data;
+}
+
+Bytes to_pdf(TextView text) {
+    return by_office(to_docx(text), "docx", "pdf");
 }
 
 }  // namespace dornix::exporting

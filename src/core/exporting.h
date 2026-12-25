@@ -3,6 +3,7 @@
 
 #include <optional>
 #include <stdexcept>
+#include <string>
 
 #include "bytes.h"
 
@@ -21,6 +22,9 @@ Text without_broken_bytes(TextView text);
 Bytes to_html(TextView text, TextView title);
 Bytes to_rtf(TextView text);
 Bytes to_docx(TextView text);
+bool has_office();  // is LibreOffice there?
+// Convert a file with LibreOffice, "docx" to "pdf"; takes seconds. Throws as to_pdf().
+Bytes by_office(ByteView data, const std::string& from, const std::string& to);
 // With LibreOffice; takes seconds. Throws Error, NoOffice and std::system_error.
 Bytes to_pdf(TextView text);
 
