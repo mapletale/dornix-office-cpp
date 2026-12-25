@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdlib>
 
+#include "dates.h"
 #include "str.h"
 
 namespace dornix::looks {
@@ -112,9 +113,12 @@ std::string tinted(const std::string& rgb, double tint) {
     return str::format("%02X%02X%02X", channel(h + 1.0 / 3), channel(h), channel(h - 1.0 / 3));
 }
 
-const char* number_format(int id) {
+std::optional<std::string> number_format(int id) {
+    if (id == 14 || id == 22) {  // the date as it is usual in the country
+        return dates::date_code() + (id == 22 ? " h:mm" : "");
+    }
     const auto found = kFormats.find(id);
-    return found == kFormats.end() ? nullptr : found->second;
+    return found == kFormats.end() ? std::nullopt : std::optional<std::string>(found->second);
 }
 
 int number_format(const std::string& code) {
@@ -122,7 +126,7 @@ int number_format(const std::string& code) {
         return 0;
     }
     for (const auto& [id, text] : kFormats) {
-        if (code == text) {
+        if (code == text && id != 14 && id != 22) {
             return id;
         }
     }
