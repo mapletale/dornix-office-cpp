@@ -192,7 +192,7 @@ Cell csv_cell(const std::string& t) {
     if (got.value.is_text()) {
         return Cell{Value(t), plain(), false};
     }
-    return Cell{got.value, got.format.empty() ? plain() : restyled(plain(), [&](Style& look) { look.fmt = got.format; }), false};
+    return Cell{got.value, got.format.empty() ? plain() : restyled(plain(), [&](CellStyle& look) { look.fmt = got.format; }), false};
 }
 
 void load_csv(Workbook& book, ByteView data, const std::string& ext) {

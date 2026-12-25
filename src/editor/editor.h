@@ -13,22 +13,16 @@
 #include "autocorrect.h"
 #include "config.h"
 #include "document.h"
+#include "menu_bar.h"
+#include "office.h"
+#include "passwords.h"
+#include "program.h"
 #include "recovery.h"
 #include "spell.h"
 #include "syntax.h"
 #include "ui.h"
 
 namespace dornix {
-
-struct EditorOptions {
-    std::vector<std::filesystem::path> files;  // also "+12" and "name:12"
-    std::optional<Encoding> encoding;
-    bool compare = false;  // the two files
-    bool read = false;     // the files as books
-};
-
-// Run the editor in the terminal until it is closed. Returns the exit code.
-int run_editor(const EditorOptions& options);
 
 // A text with everything that the editor remembers about it
 struct OpenText {
@@ -63,18 +57,34 @@ struct OpenText {
 };
 using TextPtr = std::shared_ptr<OpenText>;
 
-class Editor final : Ui::Owner {
+class Editor final : public Program {
   public:
-    Editor(const EditorOptions& options, Terminal& terminal);
-    ~Editor() = default;
-    Editor(const Editor&) = delete;
-    Editor& operator=(const Editor&) = delete;
+    explicit Editor(Office& office);
 
-    void run();  // throws Stopped
-    void finish();
-    // Keep every unsaved text, whatever happens.
-    void on_stop() override;
-    const std::string& last_words() const { return last_words_; }  // what to say after the end
+    const char* name() const override { return "writer"; }
+    void begin() override;
+    void draw() override;
+    void message(const Text& text, bool error = false) override;
+    void busy(const Text& text) override;  // before work that takes a noticeable time
+    void quiet() override { message_.reset(); }
+    void autosave(bool typing) override;
+    using Program::autosave;
+    void on_event(const Event& event) override;
+    bool open_file(const std::filesystem::path& file) override;
+    bool may_quit() override;
+    void shut() override;
+    void keep_all(Kept& kept) override;
+    std::vector<Opened> documents() const override;
+    void show_document(size_t index) override { show_text(texts_[index]); }
+    void settings_changed() override;
+
+    bool open_as_asked();  // the command line wants to compare or to read. False: nothing is open
+    void go_to_line(Index number);
+    void new_text(const Text& text);
+    void read_book_file(const std::filesystem::path& file, std::optional<Encoding> encoding = std::nullopt);
+    // Texts that were left by a crash
+    static bool has_lost_texts();
+    void recover_texts();
 
     using Command = void (Editor::*)();
     static const std::map<std::string, Command>& commands();
@@ -114,8 +124,6 @@ class Editor final : Ui::Owner {
     path folder_of_text();
 
     // ------------------------------------------------------------ files (editor_files.cpp)
-    void open_initial();
-    void open_files();
     struct OpenHow {
         std::optional<Encoding> encoding = std::nullopt;
         bool by_person = true;  // off: opened by the editor itself, no questions about the kind of the file
@@ -148,28 +156,15 @@ class Editor final : Ui::Owner {
     void restore_session();
 
     // ------------------------------------------------------------ encrypted files
-    std::optional<Text> ask_password(const Text& title, const Text& text);
-    struct NewPassword {
-        Text password, again;
-    };
-    std::optional<NewPassword> ask_new_password(const Text& text);
-    bool fill_in_password(const Ui::Form& form, std::vector<Field>& fields);
-    crypt::Unlocked unlock(ByteView data, const Text& name, std::vector<std::shared_ptr<crypt::Lock>> locks);
     // False if the file is encrypted and was not opened.
     bool load(Buffer& buffer, const path& name, std::optional<Encoding> encoding = std::nullopt,
               const std::vector<std::shared_ptr<crypt::Lock>>& locks = {});
-    void tell(const Text& name, const crypt::Error& error);
     enum class Instead { nothing, as_text };
     Instead cannot_decrypt(const path& name, std::optional<Encoding> encoding, const crypt::Error& error,
                            TextPtr& opened);
-    void set_password(const TextPtr& text);
-    void remove_password(const TextPtr& text);
-    void password_kept(const crypt::Lock* lock);
-    void drop_old_copies(const path& file, bool changed);
     bool may_leave(const Text& title);
 
     // ------------------------------------------------------------ recovery (editor_recovery.cpp)
-    void autosave(bool typing = false);
     void write_copy(OpenText& text);
     void drop_copy(OpenText& text);
     struct FoundCopy {
@@ -181,17 +176,13 @@ class Editor final : Ui::Owner {
                                        const std::shared_ptr<crypt::Lock>& lock);
     void offer_copy(const TextPtr& text, bool restore);
     void recover_untitled();
-    void recover_files();
+    void recover_files(bool only_tell);
     enum class Answer { yes, no, later };
     Answer ask_to_restore(const Text& question);
-    path rescue(const OpenText& text) const;
 
     // ------------------------------------------------------------ drawing (editor_draw.cpp)
-    void draw_background() override { draw(); }
-    void draw();
     void draw_and_show();
     void lay_out();
-    void draw_menu_bar();
     void draw_tabs();
     void draw_ruler();
     void draw_divider();
@@ -201,8 +192,6 @@ class Editor final : Ui::Owner {
     struct RowLook;
     void draw_row(const Pane& pane, const Pane::Row& row, int y, const RowLook& look);
     void draw_status();
-    void draw_function_keys();
-    void show_cursor_shape(CursorShape shape);
 
     std::vector<Index> wrap_points(const Pane& pane, Index line) const;
     void scroll_to_cursor(Pane& pane);
@@ -210,9 +199,8 @@ class Editor final : Ui::Owner {
     void scroll(Pane& pane, Index rows);
 
     // ------------------------------------------------------------ keys and mouse (editor.cpp)
-    void loop();
+    void loop() override;
     void on_idle();
-    void on_idle_in_dialog() override { autosave(); }
     void dispatch(const Event& event);
     void handle(const Event& event);
     void move(const std::string& base, bool ctrl, bool alt, bool shift);
@@ -222,22 +210,9 @@ class Editor final : Ui::Owner {
     void drag_outside(int direction);
     Pane* pane_at(int row);
     void execute(const std::string& command);
-    void message(const Text& text, bool error = false);
-    void busy(const Text& text);  // before work that takes a noticeable time
 
     // ------------------------------------------------------------ menu (editor_menu.cpp)
-    struct MenuItem {
-        Text label;  // empty: a line between items
-        std::string key;
-        std::string command;
-        bool is_line() const { return command.empty(); }
-    };
-    struct Menu {
-        Text title;
-        std::vector<MenuItem> items;
-    };
     void build_menus();
-    int menu_for_letter(char32_t letter) const;
     std::optional<bool> is_checked(const std::string& command);
     bool is_available(const std::string& command) const;
     void run_menu(int which);
@@ -269,9 +244,6 @@ class Editor final : Ui::Owner {
     void toggle_editing(bool Config::* setting, const char* name);
     void set_features();
     void apply_edit_settings();
-    void apply_language();
-    void apply_theme();
-    void apply_mouse();
     void load_key_bindings();
     void reload_keys();
     void reload_config();
@@ -286,7 +258,6 @@ class Editor final : Ui::Owner {
     void offer_result(const Text& title, const Text& text, const Text& result, const Text& separator);
     void calculate_in_window(const Text& expression);
     void view_hex(const path& file);
-    void read_book_file(const path& file, std::optional<Encoding> encoding = std::nullopt);
     void show_book(const path& file, const path& name, ByteView data, std::optional<Encoding> encoding);
     enum class Format { html, rtf, docx, pdf };
     void export_as(Format format);
@@ -301,12 +272,11 @@ class Editor final : Ui::Owner {
 #undef DNX_COMMAND
 
     // ------------------------------------------------------------ data
-    EditorOptions options_;
-    Terminal& terminal_;
-    Keyboard keyboard_;
-    Ui ui_;
-    Config config_;
-    State state_;
+    Keyboard& keyboard_;
+    Ui& ui_;
+    Config& config_;
+    State& state_;
+    Passwords passwords_{*this};
     Trash trash_;
     std::shared_ptr<EditSettings> settings_;
     recovery::Copies copies_;
@@ -314,10 +284,8 @@ class Editor final : Ui::Owner {
     std::vector<TextPtr> texts_;
     std::vector<Pane> panes_;
     size_t active_ = 0;
-    bool running_ = true;
     bool follow_ = true;  // scroll to the cursor
     bool drawn_ = false;  // the screen shows what the last key did
-    CursorShape shape_ = CursorShape::terminal;
 
     struct Message {
         Text text;
@@ -326,21 +294,19 @@ class Editor final : Ui::Owner {
     };
     std::optional<Message> message_;
     std::optional<Screen::Place> cursor_;  // on the screen, after draw()
-    std::string last_words_;
 
     // Places on the screen
     struct Zone {
         int begin, end;
         size_t index;
     };
-    std::vector<Zone> menu_zones_;
     std::vector<Zone> tab_zones_;
-    std::vector<Zone> key_zones_;
     std::optional<int> tabs_row_, ruler_row_, divider_row_, keys_row_;
     int status_row_ = 0;
 
-    std::vector<Menu> menus_;
-    std::map<std::string, std::string> bindings_;
+    MenuBar menu_bar_;
+    KeyBar key_bar_;
+    Bindings bindings_;
     std::string last_command_, previous_command_;
 
     bool drawing_ = false;  // the mode for drawing frames
@@ -385,7 +351,6 @@ class Editor final : Ui::Owner {
     size_t recorded_before_ = 0;                      // where the keys of the current command start
     bool recorded_secret_ = false;                    // something was typed into an encrypted file meanwhile
     std::optional<std::vector<Event>> secret_macro_;  // kept in memory, not in state.json
-    bool typing_password_ = false;
 
     // Completion of words
     struct Completion {
@@ -403,9 +368,6 @@ class Editor final : Ui::Owner {
 
     size_t spot_ = 0;  // in the list of the latest edits
     Index symbol_ = 0;
-
-    // Passwords typed while the files are opened on start
-    std::optional<std::vector<std::shared_ptr<crypt::Lock>>> start_locks_;
 
     std::chrono::steady_clock::time_point last_autosave_ = std::chrono::steady_clock::now();
     std::chrono::steady_clock::duration copy_time_{};  // how long the last recovery copies took

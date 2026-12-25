@@ -167,21 +167,40 @@ Text key_of(const std::filesystem::path& file) {
 
 // ------------------------------------------------------------ files
 namespace config {
+namespace {
+constexpr const char* kOwnFolder = "dornix-office";
+}
+
+void take_from_ded() {
+    std::error_code error;
+    const std::filesystem::path own = folder();
+    const std::filesystem::path other = own.parent_path() / "ded";
+    if (std::filesystem::exists(own / "config.json", error) || !std::filesystem::is_directory(other, error)) {
+        return;
+    }
+    std::filesystem::create_directories(own, error);
+    for (const paths::Entry& entry : paths::list(other)) {
+        if (!entry.folder && entry.size < 4 << 20) {
+            const auto name = entry.name.filename();
+            std::filesystem::copy_file(other / name, own / name, error);  // never over an existing file
+        }
+    }
+}
 
 std::filesystem::path folder() {
 #ifdef _WIN32
-    return paths::variable("APPDATA").value_or(paths::home()) / "ded";
+    return paths::variable("APPDATA").value_or(paths::home()) / kOwnFolder;
 #else
-    return paths::variable("XDG_CONFIG_HOME").value_or(paths::home() / ".config") / "ded";
+    return paths::variable("XDG_CONFIG_HOME").value_or(paths::home() / ".config") / kOwnFolder;
 #endif
 }
 
 std::filesystem::path state_folder() {
 #ifdef _WIN32
     const auto local = paths::variable("LOCALAPPDATA");
-    return (local ? local : paths::variable("APPDATA")).value_or(paths::home()) / "ded";
+    return (local ? local : paths::variable("APPDATA")).value_or(paths::home()) / kOwnFolder;
 #else
-    return paths::variable("XDG_STATE_HOME").value_or(paths::home() / ".local" / "state") / "ded";
+    return paths::variable("XDG_STATE_HOME").value_or(paths::home() / ".local" / "state") / kOwnFolder;
 #endif
 }
 
@@ -349,6 +368,9 @@ void State::merge(const Json& data) {
     }
     const State mine = *this;
     read(data);
+    std::erase_if(recent_, [&](const Text& key) {
+        return std::find(mine.forgotten_.begin(), mine.forgotten_.end(), key) != mine.forgotten_.end();
+    });
     recent_ = joined(mine.touched_, recent_);
     recent_.resize(std::min(recent_.size(), kMaxRecent));
     for (size_t i = 0; i < files_.size(); ++i) {
@@ -390,9 +412,17 @@ void State::touch(const Path& file, std::optional<Position> cursor) {
     const Text key = key_of(file);
     put_first(recent_, key, kMaxRecent);
     put_first(touched_, key, kNoLimit);
+    std::erase(forgotten_, key);
     if (cursor) {
         files_[kPositions].set(key, from_position(*cursor), kMaxPositions);
     }
+}
+
+void State::forget(const Path& file) {
+    const Text key = key_of(file);
+    std::erase(recent_, key);
+    std::erase(touched_, key);
+    forgotten_.push_back(key);
 }
 
 std::optional<Position> State::position(const Path& file) const {

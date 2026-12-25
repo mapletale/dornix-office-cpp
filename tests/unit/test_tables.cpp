@@ -54,13 +54,13 @@ TEST_CASE("a workbook with everything is the same after saving") {
             book.type_in(s, 5, 1, "=IF(TRUE,\"a\"&\"b\",#N/A)");
             book.type_in(s, 6, 1, "TRUE");
             book.type_in(s, 7, 1, "=1/0");
-            book.restyle(s, {0, 0, 0, 1}, [](Style& look) {
+            book.restyle(s, {0, 0, 0, 1}, [](CellStyle& look) {
                 look.bold = look.border = look.wrap = true;
                 look.fill = "yellow";
                 look.color = "blue";
                 look.align = "center";
             });
-            book.restyle(s, {1, 1, 3, 1}, [](Style& look) { look.fmt = "#,##0.00;[Red]-#,##0.00"; });
+            book.restyle(s, {1, 1, 3, 1}, [](CellStyle& look) { look.fmt = "#,##0.00;[Red]-#,##0.00"; });
             book.set_width(s, 0, 22);
             book.assign(s.freeze, {1, 2});
             book.assign(s.merges, {{9, 0, 10, 2}});
@@ -95,7 +95,7 @@ TEST_CASE("a workbook with everything is the same after saving") {
             REQUIRE(other != nullptr);
             CHECK(other->v == cell.v);
             CHECK(other->text == cell.text);
-            Style look = *other->style;
+            CellStyle look = *other->style;
             look.extra = nullptr;
             CHECK(look.fmt == cell.style->fmt);
             CHECK(look.color == cell.style->color);
@@ -136,7 +136,7 @@ TEST_CASE("formulas with places like R1C1") {
 TEST_CASE("XML of Excel 2003") {
     const std::string xml = R"(<?xml version="1.0"?><?mso-application progid="Excel.Sheet"?>
 <Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Styles>
-<Style ss:ID="d"><NumberFormat ss:Format="Short Date"/><Font ss:Bold="1"/></Style></Styles><Worksheet ss:Name="One"><Table>
+<CellStyle ss:ID="d"><NumberFormat ss:Format="Short Date"/><Font ss:Bold="1"/></CellStyle></Styles><Worksheet ss:Name="One"><Table>
 <Row ss:Index="2"><Cell><Data ss:Type="Number">4</Data></Cell><Cell ss:Index="3" ss:Formula="=RC[-2]*2"><Data ss:Type="Number">8</Data></Cell></Row>
 <Row><Cell ss:StyleID="d" ss:MergeAcross="1"><Data ss:Type="DateTime">2026-12-25T00:00:00.000</Data></Cell></Row></Table></Worksheet></Workbook>)";
     Workbook book;

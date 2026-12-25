@@ -52,7 +52,7 @@ struct Raw {
 };
 StylePtr style(const Raw& raw);
 
-StylePtr with(Style style, Extra extra);
+StylePtr with(CellStyle style, Extra extra);
 
 // A table of styles for a new file: collects them and gives numbers
 class Table {

@@ -4,13 +4,11 @@
 #include <ctime>
 #include <map>
 
-#include "clipboard.h"
+#include "app.h"
 #include "editor.h"
-#include "help.h"
 #include "i18n.h"
 #include "journal.h"
 #include "paths.h"
-#include "sysinfo.h"
 #include "unicode.h"
 
 namespace dornix {
@@ -104,9 +102,7 @@ void Editor::note_part(const Document& d) {
 
 void Editor::set_clipboard(const Clip& clip) {
     clip_ = clip;
-    if (!clipboard::copy(*clip.text)) {
-        terminal_.write(clipboard::terminal_sequence(*clip.text, std::getenv("TMUX") != nullptr));
-    }
+    office_.set_clip({*clip.text, nullptr, nullptr});
     push_ring(clip);
 }
 
@@ -147,8 +143,8 @@ void Editor::cmd_cut() {
 void Editor::cmd_paste() {
     Document& d = doc();
     Clip clip = clip_;
-    if (const auto outside = clipboard::paste(); outside && !outside->empty() && *outside != *clip.text) {
-        clip = {std::make_shared<const Text>(*outside), false};
+    if (const Text outside = office_.get_clip().text; !outside.empty() && outside != *clip.text) {
+        clip = {std::make_shared<const Text>(outside), false};
     }
     const Text& text = *clip.text;
     if (text.empty()) {
@@ -173,8 +169,8 @@ void Editor::cmd_paste() {
 }
 
 void Editor::cmd_paste_ring() {
-    if (const auto outside = clipboard::paste(); outside && *outside != *clip_.text) {
-        push_ring({std::make_shared<const Text>(*outside), false});
+    if (const Text outside = office_.get_clip().text; !outside.empty() && outside != *clip_.text) {
+        push_ring({std::make_shared<const Text>(outside), false});
     }
     if (ring_.empty()) {
         message(say("Clipboard is empty"));
@@ -1123,39 +1119,18 @@ void Editor::cmd_toggle_word_wrap() {
 
 void Editor::cmd_toggle_mouse() {
     toggle(&Config::mouse);
-    apply_mouse();
+    office_.apply_mouse();
     message(say("Mouse %s",
                 tr(config_.mouse ? N_("enabled") : N_("disabled (you can select text with the terminal)"))));
 }
 
-void Editor::apply_mouse() {
-    terminal_.write(mouse_sequence(config_.mouse));
-}
-
-void Editor::apply_theme() {
-    ui_.palette().apply(config_.theme, terminal_.kind().colors, config_.bold);
-    ui_.screen().invalidate();
-}
-
 void Editor::cmd_toggle_bold() {
     toggle(&Config::bold);
-    apply_theme();
+    office_.apply_settings();
 }
 
 void Editor::cmd_theme() {
-    Ui::List list{say("Color theme"), {}};
-    const auto themes = theme_names();
-    for (size_t i = 0; i < themes.size(); ++i) {
-        list.items.push_back(say(themes[i].title));
-        if (ui_.palette().name() == themes[i].id) {
-            list.selected = static_cast<Index>(i);
-        }
-    }
-    if (const auto i = ui_.choose(list)) {
-        config_.theme = themes[static_cast<size_t>(*i)].id;
-        config_.save();
-        apply_theme();
-    }
+    office_.choose_theme();
 }
 
 void Editor::cmd_cursor_shape() {
@@ -1172,25 +1147,8 @@ void Editor::cmd_cursor_shape() {
     }
 }
 
-void Editor::apply_language() {
-    set_language(config_.language);
-    autocorrect_.language = config_.language;
-    build_menus();
-}
-
 void Editor::cmd_language() {
-    Ui::List list{U"Language / Язык / Langue", {}};
-    for (const UiLanguage& language : languages()) {
-        if (std::string_view(language.code) == dornix::language()) {
-            list.selected = std::ssize(list.items);
-        }
-        list.items.push_back(unicode::from_utf8(language.name));
-    }
-    if (const auto i = ui_.choose(list)) {
-        config_.language = languages()[static_cast<size_t>(*i)].code;
-        config_.save();
-        apply_language();
-    }
+    office_.choose_language();
 }
 
 // A feature that is switched off leaves no hidden lines and keeps no text.
@@ -1256,11 +1214,7 @@ void Editor::reload_config() {
     if (config_.spell_check) {
         speller();
     }
-    apply_edit_settings();
-    set_features();
-    apply_language();
-    apply_theme();
-    apply_mouse();
+    office_.apply_settings();
     message(say("Settings applied"));
 }
 
@@ -1608,27 +1562,15 @@ void Editor::delete_journal(const std::optional<std::string>& day) {
 
 // ------------------------------------------------------------ help
 void Editor::cmd_help() {
-    ui_.view_text(say("Help - keys (Esc - close)"), unicode::from_utf8(help_text(language())));
+    ui_.view_text(say("Help - keys (Esc - close)"), wide(office_help(name())));
 }
 
 void Editor::cmd_about() {
-    const auto rows = sysinfo::rows(terminal_, ui_.screen().size());
-    Index width = 0;
-    for (const auto& [name, value] : rows) {
-        width = std::max(width, textutil::display_width(name) + 2);
-    }
-    Text text = Text(U"Dornix Editor (ded) ") + unicode::from_utf8(DNX_VERSION) + U"\n\n" +
-                say("System information:") + U"\n";
-    for (const auto& [name, value] : rows) {
-        const Index padding = width - textutil::display_width(name);
-        text += U"  " + name + Text(static_cast<size_t>(padding), U' ') + value + U"\n";
-    }
-    ui_.view_text(say("About Dornix Editor"),
-                  text + U"\n" + say("Settings: %s", paths::to_text(config::folder())));
+    show_about(office_);
 }
 
 void Editor::cmd_menu() {
-    run_menu(0);
+    run_menu(1);
 }
 
 }  // namespace dornix

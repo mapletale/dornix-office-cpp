@@ -81,8 +81,9 @@ TEST_CASE("archives: a small file cannot take all the memory") {
     const Bytes data = zip::pack({{"a", Bytes(size_t{100} << 20, ' ')}});
     CHECK(data.size() < 1000000);
     const zip::Reader archive(data);
-    CHECK(archive.read("a").has_value());
-    CHECK(archive.read("a").has_value());
+    for (uint64_t read = 0; read + (100U << 20) <= zip::kMostData; read += 100U << 20) {
+        CHECK(archive.read("a").has_value());
+    }
     CHECK_THROWS_AS(archive.read("a"), zip::Error);
 }
 

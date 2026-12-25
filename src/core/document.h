@@ -168,7 +168,7 @@ class Document {
     void place(Index row, Index col) { cursor_ = {row, col}; }
     void remember_column() { wanted_x_ = cursor_x(); }
     void remember_spot();
-    const Rows* hidden() const;
+    const RowFlags* hidden() const;
     std::vector<Index> shown_rows(Index first, Index last) const;
     std::pair<Index, Index> shown_ends() const;
     void snap();
@@ -183,8 +183,8 @@ class Document {
     bool is_hidden_beside(int direction);
     void wrap_while_typing();
     void shift_columns(Index row, Index delta);
-    std::optional<Rows> fold_part(Index first, Index last) const;
-    void set_fold_part(Index row, const std::optional<Rows>& part);
+    std::optional<RowFlags> fold_part(Index first, Index last) const;
+    void set_fold_part(Index row, const std::optional<RowFlags>& part);
     std::optional<textutil::Range> paragraph(Index row) const;
     Text formatted(Index first, Index last, bool justify) const;  // these lines as one paragraph
     std::optional<Pattern::Match> selected_match(const Pattern& pattern) const;

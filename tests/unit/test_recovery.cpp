@@ -87,7 +87,7 @@ TEST_CASE("an encrypted copy replaces the open one") {
     const auto open = copies.write(std::nullopt, file, "secret", false, about(file));
     const auto sealed = copies.write(open, file, "age", true, about(file));
     CHECK(sealed.file().extension() == ".age");
-    for (const auto& entry : fs::directory_iterator(recovery::folder())) {
+    for (const auto& entry : fs::directory_iterator(recovery::Copies().folder())) {
         CHECK(slurp(entry.path()).find("secret") == Bytes::npos);
     }
 }

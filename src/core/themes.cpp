@@ -414,6 +414,7 @@ void Palette::apply(std::string_view wanted, ColorDepth depth, bool bold) {
                                      [&](const Theme& t) { return wanted == t.name.id; });
     const Theme& theme = found != std::end(kThemes) ? *found : kThemes[0];
     name_ = theme.name.id;
+    depth_ = depth;
     border_ = theme.edge == Edge::double_line ? &kDouble : &kSingle;
     const bool color = depth != ColorDepth::mono;
     styles_.fill({});

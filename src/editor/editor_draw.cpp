@@ -18,23 +18,7 @@ int columns(TextView text) {
     return static_cast<int>(textutil::display_width(text));
 }
 
-struct FunctionKey {
-    const char* number;
-    const char* label;
-};
-constexpr FunctionKey kFunctionKeys[] = {
-    {"1", N_("Help")},   {"2", N_("Save")},   {"3", N_("Open")},  {"4", N_("Box")},  {"5", N_("Date")},
-    {"6", N_("Window")}, {"7", N_("Search")}, {"8", N_("DelLn")}, {"9", N_("Para")}, {"10", N_("Menu")},
-};
 constexpr const char* kPens[] = {N_("single ─"), N_("double ═"), N_("eraser")};
-
-CursorShape shape_named(const std::string& name) {
-    return name == "blink_block" ? CursorShape::blink_block
-           : name == "underline" ? CursorShape::underline
-           : name == "bar"       ? CursorShape::bar
-           : name == "terminal"  ? CursorShape::terminal
-                                 : CursorShape::block;
-}
 
 }  // namespace
 
@@ -67,25 +51,20 @@ void Editor::lay_out() {
     }
 }
 
-void Editor::show_cursor_shape(CursorShape shape) {
-    if (shape != shape_) {
-        shape_ = shape;
-        terminal_.write(cursor_sequence(terminal_.kind(), shape));
-    }
-}
-
 void Editor::draw_and_show() {
     draw();
-    show_cursor_shape(shape_named(config_.cursor));
+    office_.show_cursor_shape(config_.cursor);
     ui_.show(cursor_);
 }
 
 void Editor::draw() {
-    if (panes_.empty()) {
-        cmd_new();  // a dialog while the first file is being opened
-    }
     Screen& screen = ui_.screen();
     const auto [rows, cols] = screen.size();
+    if (panes_.empty()) {  // a dialog while the first file is being opened
+        screen.clear(ui_.style(Role::text));
+        menu_bar_.draw(ui_, U"Dornix Editor (DED)", U"DED");
+        return;
+    }
     cursor_.reset();
     drawn_ = true;
     lay_out();
@@ -94,7 +73,7 @@ void Editor::draw() {
         screen.put(0, 0, say("Window too small"), {});
         return;
     }
-    draw_menu_bar();
+    menu_bar_.draw(ui_, U"Dornix Editor (DED)", U"DED");
     if (tabs_row_) {
         draw_tabs();
     }
@@ -110,40 +89,14 @@ void Editor::draw() {
     }
     draw_status();
     if (keys_row_) {
-        draw_function_keys();
-    }
-}
-
-void Editor::draw_menu_bar() {
-    Screen& screen = ui_.screen();
-    const int cols = screen.size().cols;
-    screen.fill(0, 0, cols, ui_.style(Role::menu));
-    int total = 0;
-    for (const Menu& menu : menus_) {
-        total += columns(HotLabel(menu.title).text);
-    }
-    const int count = static_cast<int>(menus_.size());
-    const Text clock = paths::format_time(paths::local_time(std::time(nullptr)), "%H:%M");
-    const int clock_width = columns(clock);
-    // Less space between the titles on a narrow screen; the clock only if there is room
-    const int space = total + 2 * count + 1 <= cols - clock_width - 2 ? 2 : 1;
-    int col = space == 1 ? 0 : 1;
-    menu_zones_.clear();
-    for (size_t i = 0; i < menus_.size(); ++i) {
-        const HotLabel title(menus_[i].title);
-        const int width = columns(title.text) + space;
-        if (col + width > cols) {
-            break;
-        }
-        ui_.put_label(0, col + 1, title, ui_.style(Role::menu), ui_.style(Role::menu_hot));
-        menu_zones_.push_back({col, col + width, i});
-        col += width;
-    }
-    if (total + space * count + 1 <= cols - clock_width - 2) {
-        screen.put(0, cols - clock_width - 1, clock, ui_.style(Role::menu));
-        if (cols - col > clock_width + 8) {
-            screen.put(0, cols - clock_width - 6, U"ded", ui_.style(Role::menu_dis));
-        }
+        static const std::vector<FunctionKey> keys{
+            {"1", N_("Help"), "help"},        {"2", N_("Save"), "save"},
+            {"3", N_("Open"), "open"},        {"4", N_("Box"), "draw_mode"},
+            {"5", N_("Date"), "insert_datetime"}, {"6", N_("Window"), "next_doc"},
+            {"7", N_("Search"), "find"},      {"8", N_("DelLn"), "delete_line"},
+            {"9", N_("Para"), "format_para"}, {"10", N_("Menu"), "menu"},
+        };
+        key_bar_.draw(ui_, *keys_row_, keys);
     }
 }
 
@@ -213,25 +166,6 @@ void Editor::draw_divider() {
     Screen& screen = ui_.screen();
     screen.fill(*divider_row_, 0, screen.size().cols, ui_.style(Role::status));
     screen.put(*divider_row_, 1, U"══ " + panes_[1].text->name() + U" ", ui_.style(Role::status));
-}
-
-void Editor::draw_function_keys() {
-    Screen& screen = ui_.screen();
-    const int cols = screen.size().cols;
-    const int row = *keys_row_;
-    const int count = static_cast<int>(std::size(kFunctionKeys));
-    const int slot = cols / count;
-    key_zones_.clear();
-    screen.fill(row, 0, cols, ui_.style(Role::fkey_num));
-    for (int i = 0; i < count; ++i) {
-        const auto& [number, label] = kFunctionKeys[i];
-        const int col = i * slot;
-        const int width = i + 1 < count ? slot : cols - col;
-        const int digits = screen.put(row, col, unicode::from_utf8(number), ui_.style(Role::fkey_num));
-        screen.fill(row, col + digits, width - digits - (i + 1 < count ? 1 : 0), ui_.style(Role::fkey_label));
-        screen.put(row, col + digits, say(label), ui_.style(Role::fkey_label), width - digits - 1);
-        key_zones_.push_back({col, col + width, static_cast<size_t>(i)});
-    }
 }
 
 void Editor::draw_status() {

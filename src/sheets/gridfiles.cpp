@@ -179,7 +179,7 @@ struct Look {  // what one record says about a cell
     std::optional<std::string> fmt, align;
     std::optional<bool> bold, italic;
     StylePtr on(StylePtr style) const {
-        return restyled(style, [&](Style& s) {
+        return restyled(style, [&](CellStyle& s) {
             s.fmt = fmt.value_or(s.fmt);
             s.align = align.value_or(s.align);
             s.bold = bold.value_or(s.bold);
@@ -387,7 +387,7 @@ LostSet load_xml2003(Workbook& book, const Node& root) {
         {"Fixed", "0.00"}, {"Standard", "#,##0.00"}, {"Percent", "0.00%"}, {"Scientific", "0.00E+00"}};
     std::map<std::string, std::map<std::string, const Node*>> raw;
     root.visit([&](const Node& st) {
-        if (st.is("ss:Style")) {
+        if (st.is("ss:CellStyle")) {
             const auto parent = raw.find(st.get("ss:Parent", "Default"));
             auto parts = parent == raw.end() ? std::map<std::string, const Node*>() : parent->second;
             for (const Node& k : st.kids) {
@@ -399,7 +399,7 @@ LostSet load_xml2003(Workbook& book, const Node& root) {
     });
     std::map<std::string, StylePtr> styles;
     for (const auto& [key, parts] : raw) {
-        Style s;
+        CellStyle s;
         const auto part = [&, p = &parts](const char* name) {
             const auto found = p->find(name);
             return found == p->end() ? nullptr : found->second;
@@ -503,7 +503,7 @@ LostSet load_xml2003(Workbook& book, const Node& root) {
                     } else if (const auto n = kind == "DateTime" ? serial_of_iso(t.substr(0, 19)) : std::nullopt) {
                         v = *n;
                         if (style->fmt.empty()) {
-                            style = restyled(style, [&](Style& look) { look.fmt = *n == std::floor(*n) ? "dd/mm/yyyy" : "dd/mm/yyyy hh:mm"; });
+                            style = restyled(style, [&](CellStyle& look) { look.fmt = *n == std::floor(*n) ? "dd/mm/yyyy" : "dd/mm/yyyy hh:mm"; });
                         }
                     } else {
                         v = text.empty() ? Value() : Value(text);

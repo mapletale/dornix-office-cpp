@@ -23,6 +23,6 @@ std::vector<Section> sections(const std::vector<Text>& lines, Style style, int t
 // The innermost section with the line in it.
 std::optional<Section> section_at(const std::vector<Text>& lines, Index row, Style style, int tab_width);
 // The depth of every line for Folds when all these sections are folded.
-Rows fold_rows(const std::vector<Section>& sections, Index size);
+RowFlags fold_rows(const std::vector<Section>& sections, Index size);
 
 }  // namespace dornix::outline

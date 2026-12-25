@@ -375,6 +375,13 @@ void Buffer::reset(std::vector<Text> lines) {
 
 // ---------------------------------------------------------------- files
 void Buffer::set_data(ByteView data, std::optional<Encoding> encoding) {
+    if (converter) {
+        format = {};
+        disk_encoding = format.encoding;
+        mixed_line_ends = lossy = false;
+        reset(textutil::split_lines(converter->read(data)));
+        return;
+    }
     DecodedText decoded = decode_text(data, encoding);
     format = decoded.format;
     disk_encoding = format.encoding;
@@ -386,7 +393,7 @@ void Buffer::set_data(ByteView data, std::optional<Encoding> encoding) {
 void Buffer::load(const std::filesystem::path& from, const LoadOptions& options) {
     files::Content content = files::read(from);
     std::shared_ptr<crypt::Lock> found;
-    if (options.unlock && crypt::is_encrypted(content.data)) {
+    if (options.unlock && options.is_locked(content.data)) {
         crypt::Unlocked open = options.unlock(content.data);
         content.data = std::move(open.plain);
         found = std::move(open.lock);

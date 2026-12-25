@@ -7,12 +7,12 @@ namespace {
 constexpr uint8_t kMaxDepth = 250;
 }
 
-Index find_shown(const Rows& rows, Index from) {
+Index find_shown(const RowFlags& rows, Index from) {
     const auto it = std::find(rows.begin() + std::min(from, std::ssize(rows)), rows.end(), uint8_t{0});
     return it == rows.end() ? -1 : it - rows.begin();
 }
 
-Index find_shown_before(const Rows& rows, Index end) {
+Index find_shown_before(const RowFlags& rows, Index end) {
     for (Index i = std::min(end, std::ssize(rows)) - 1; i >= 0; --i) {
         if (rows[i] == 0) {
             return i;
@@ -21,7 +21,7 @@ Index find_shown_before(const Rows& rows, Index end) {
     return -1;
 }
 
-bool has_hidden(const Rows& rows) {
+bool has_hidden(const RowFlags& rows) {
     return std::any_of(rows.begin(), rows.end(), [](uint8_t v) { return v != 0; });
 }
 

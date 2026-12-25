@@ -51,8 +51,8 @@ std::string random_name() {
 
 }  // namespace
 
-path folder() {
-    return config::state_folder() / "autosave";
+path Copies::folder() const {
+    return config::state_folder() / folder_;
 }
 
 std::string key_of(const path& file) {
@@ -132,6 +132,8 @@ About Copy::about() const {
     };
     about.file = paths::from_text(string(U"path"));
     about.encoding = encodings::from_name(unicode::to_utf8(string(U"encoding")));
+    about.program = string(U"app");
+    about.title = string(U"title");
     for (const LineEnd end : kLineEnds) {
         if (unicode::to_utf8(string(U"eol")) == to_string(end)) {
             about.line_end = end;
@@ -178,6 +180,12 @@ Copy Copies::write(const std::optional<Copy>& old, const path& file, ByteView da
     }
     if (about.line_end) {
         info.emplace_back(U"eol", unicode::from_utf8(to_string(*about.line_end)));
+    }
+    if (!about.program.empty()) {
+        info.emplace_back(U"app", about.program);
+    }
+    if (!about.title.empty()) {
+        info.emplace_back(U"title", about.title);
     }
     files::write_private(with(copy->base, ".json"), Json(std::move(info)).dump(Json::Layout::one_line));
     files::write_private(with(copy->base, kKinds[encrypted ? 1 : 0]), data);

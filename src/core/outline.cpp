@@ -223,13 +223,13 @@ std::optional<Section> section_at(const std::vector<Text>& lines, Index row, Sty
     }
 }
 
-Rows fold_rows(const std::vector<Section>& sections, Index size) {
+RowFlags fold_rows(const std::vector<Section>& sections, Index size) {
     std::map<Index, int> steps;
     for (const Section& section : sections) {
         ++steps[section.heading + 1];
         --steps[section.last + 1];
     }
-    Rows rows;
+    RowFlags rows;
     int depth = 0;
     for (const auto& [row, step] : steps) {
         rows.resize(static_cast<size_t>(row), static_cast<uint8_t>(std::min(depth, kDeepest)));

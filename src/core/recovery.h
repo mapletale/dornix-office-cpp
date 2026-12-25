@@ -6,8 +6,7 @@
 // unless the person decides so.
 //
 // The name of a copy is KEY@WINDOW-NUMBER.txt (.age if encrypted), with a .json file beside it that
-// says which file it belongs to. KEY depends on the path of the file. The original ded uses the same
-// files; its versions before 0.8.2 wrote KEY.txt and untitled-*.txt, and those are read too.
+// says which file it belongs to. KEY depends on the path of the file.
 #pragma once
 
 #include <filesystem>
@@ -35,6 +34,8 @@ struct About {
     path file;  // empty: a new document, or not known
     std::optional<Encoding> encoding;
     std::optional<LineEnd> line_end;
+    Text program;  // of the office, for documents that are not text
+    Text title;    // of a document without a file
 };
 
 struct Copy {
@@ -50,6 +51,9 @@ struct Copy {
 
 class Copies {
   public:
+    // folder: texts and documents of other programs are kept apart
+    explicit Copies(const char* folder = "autosave-text") : folder_(folder) {}
+    path folder() const;
     // Write the text of a document. old: its previous copy. Throws std::system_error.
     Copy write(const std::optional<Copy>& old, const path& file, ByteView data, bool encrypted,
                const About& about);
@@ -64,11 +68,10 @@ class Copies {
 
   private:
     void open();
+    const char* folder_;
     std::string window_;
     std::optional<files::FileLock> lock_;
     int count_ = 0;
 };
-
-path folder();
 
 }  // namespace dornix::recovery

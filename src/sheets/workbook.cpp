@@ -21,7 +21,7 @@ const std::vector<std::string> kChartKinds = {"column", "bar", "line", "area", "
 namespace {
 
 struct StyleHash {
-    size_t operator()(const Style& s) const {
+    size_t operator()(const CellStyle& s) const {
         const std::hash<std::string> h;
         size_t out = h(s.fmt) * 31 + h(s.align);
         out = out * 31 + h(s.color);
@@ -165,12 +165,12 @@ Next series_after(const std::vector<Cell>& seed) {
 
 // ==================================================================== styles and sheets
 StylePtr plain() {
-    static const StylePtr style = intern(Style{});
+    static const StylePtr style = intern(CellStyle{});
     return style;
 }
 
-StylePtr intern(const Style& style) {
-    static std::unordered_set<Style, StyleHash> all;
+StylePtr intern(const CellStyle& style) {
+    static std::unordered_set<CellStyle, StyleHash> all;
     return &*all.insert(style).first;
 }
 
@@ -284,7 +284,7 @@ std::string Workbook::losses(const std::string& ext) const {
             return str::say("This format keeps only the values of one sheet: \"%s\".", s.name);
         }
         const bool rich = std::any_of(s.cells.begin(), s.cells.end(), [](const auto& item) {
-            const Style& look = *item.second.style;
+            const CellStyle& look = *item.second.style;
             return item.second.is_formula() || look.bold || look.italic || look.underline || !look.color.empty() ||
                    !look.fill.empty();
         });
@@ -443,7 +443,7 @@ Cell Workbook::typed(const std::string& text, StylePtr style, const Sheet& s) co
         const std::string f = read_formula(text);
         if (style->fmt.empty()) {
             if (const std::string fmt = likely_format(*parse(f), s); !fmt.empty()) {
-                style = restyled(style, [&](Style& x) { x.fmt = fmt; });
+                style = restyled(style, [&](CellStyle& x) { x.fmt = fmt; });
             }
         }
         return {f, style, false};
@@ -451,7 +451,7 @@ Cell Workbook::typed(const std::string& text, StylePtr style, const Sheet& s) co
     auto [v, fmt] = numfmt::parse_input(text);
     const std::string& old = style->fmt;
     if (!fmt.empty() && (old.empty() || old == "General" || numfmt::is_date_code(fmt) != numfmt::is_date_code(old))) {
-        style = restyled(style, [&](Style& x) { x.fmt = fmt; });
+        style = restyled(style, [&](CellStyle& x) { x.fmt = fmt; });
     } else if (v.is_number() && fmt.empty() && old.ends_with('%') && !str::contains(text, "%")) {
         v = str::to_double(str::format("%.15g", v.number() / 100));  // 15 typed into a percent cell is 15%
     }
@@ -518,7 +518,7 @@ Area2 Workbook::used(const Sheet& s, const Area2& a) const {
     return {a.r1, a.c1, std::max(a.r1, std::min(a.r2, h - 1)), std::max(a.c1, std::min(a.c2, w - 1))};
 }
 
-void Workbook::restyle(Sheet& s, const Area2& a, const std::function<void(Style&)>& change) {
+void Workbook::restyle(Sheet& s, const Area2& a, const std::function<void(CellStyle&)>& change) {
     const auto one = [&](int r, int c) {
         const Cell* old = s.cell(r, c);
         Cell cell = old != nullptr ? *old : Cell{Value(), column_style(s, c), false};
@@ -679,9 +679,9 @@ void Workbook::insert(Sheet& s, bool rows, int at, int n) {
     }
     assign(s.merges, std::move(merges));
     if (s.filter) {
-        std::optional<Filter> filter;
+        std::optional<AutoFilter> filter;
         if (const auto a = area(s.filter->area)) {
-            filter = Filter{*a, {}};
+            filter = AutoFilter{*a, {}};
             for (const auto& [c, condition] : s.filter->conditions) {
                 if (rows || now(c) >= 0) {
                     filter->conditions.emplace_back(rows ? c : now(c), condition);
@@ -740,7 +740,7 @@ Area2 Workbook::paste_block(Sheet& s, int r, int c, const Block& block, const st
                 if (what == Paste::values) {
                     StylePtr old = s.style(to_r, to_c);
                     if (old->fmt.empty() && !cell.style->fmt.empty()) {
-                        old = restyled(old, [&](Style& x) { x.fmt = cell.style->fmt; });
+                        old = restyled(old, [&](CellStyle& x) { x.fmt = cell.style->fmt; });
                     }
                     const Value& v = block.values[static_cast<size_t>(i)][static_cast<size_t>(j)];
                     cell = Cell{v, old, begins_formula(v)};
@@ -1004,7 +1004,7 @@ int Workbook::unique(Sheet& s, const Area2& a, bool heads) {
 }
 
 // Show only the rows that fit; nothing switches the filter off.
-void Workbook::set_filter(Sheet& s, const std::optional<Filter>& filter) {
+void Workbook::set_filter(Sheet& s, const std::optional<AutoFilter>& filter) {
     std::set<int> hidden = s.hidden_rows;
     if (s.filter) {
         const Area2 a = s.filter->area;
