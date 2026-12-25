@@ -1,0 +1,23 @@
+find_package(doctest CONFIG REQUIRED)
+
+file(GLOB unit CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/unit/*.cpp")
+if(WIN32)
+  list(FILTER unit EXCLUDE REGEX "test_killed\\.cpp$")
+endif()
+add_executable(dnx_tests ${unit})
+target_link_libraries(dnx_tests PRIVATE dnx_core doctest::doctest)
+target_compile_definitions(dnx_tests PRIVATE DNX_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data")
+if(MSVC)
+  target_link_options(dnx_tests PRIVATE /STACK:16777216)
+endif()
+add_test(NAME unit COMMAND dnx_tests --test-case-exclude=*killed*)
+if(NOT WIN32)
+  add_test(NAME killed COMMAND dnx_tests --test-case=*killed* --no-skip)
+endif()
+
+# Answers questions of the tests in tests/compare, which put them to the Python version as well
+add_executable(dnx_testtool testtool.cpp)
+target_link_libraries(dnx_testtool PRIVATE dnx_core)
+if(MSVC)
+  target_link_options(dnx_testtool PRIVATE /STACK:16777216)
+endif()
