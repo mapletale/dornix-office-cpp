@@ -56,6 +56,34 @@ Bytes inflate_all(ByteView packed, uint64_t size) {
     return out;
 }
 
+}  // namespace
+
+// As much as can be unpacked
+Bytes inflate_some(ByteView packed, size_t most) {
+    Bytes out;
+    z_stream stream{};
+    if (inflateInit2(&stream, -MAX_WBITS) != Z_OK) {
+        throw std::bad_alloc();
+    }
+    stream.next_in = reinterpret_cast<Bytef*>(const_cast<char*>(packed.data()));
+    stream.avail_in = static_cast<uInt>(packed.size());
+    char piece[16384];
+    int result = Z_OK;
+    while (result == Z_OK && out.size() < most) {
+        stream.next_out = reinterpret_cast<Bytef*>(piece);
+        stream.avail_out = sizeof piece;
+        result = inflate(&stream, Z_NO_FLUSH);
+        out.append(piece, sizeof piece - stream.avail_out);
+        if (stream.avail_in == 0 && stream.avail_out != 0) {
+            break;
+        }
+    }
+    inflateEnd(&stream);
+    return out;
+}
+
+namespace {
+
 Bytes deflate_all(ByteView data) {
     z_stream stream{};
     if (deflateInit2(&stream, Z_DEFAULT_COMPRESSION, Z_DEFLATED, -MAX_WBITS, 8, Z_DEFAULT_STRATEGY) != Z_OK) {
@@ -152,11 +180,11 @@ Bytes pack(const std::vector<File>& files) {
     Bytes out;
     Bytes directory;
     for (const File& file : files) {
-        const Bytes packed = deflate_all(file.data);
+        const Bytes packed = file.as_it_is ? file.data : deflate_all(file.data);
         Bytes common;  // the same part of both headers
         add_number(common, 20, 2);
         add_number(common, 0x800, 2);  // the name is in UTF-8
-        add_number(common, deflated, 2);
+        add_number(common, file.as_it_is ? stored : deflated, 2);
         add_number(common, 0, 2);
         add_number(common, 0x21, 2);  // January 1, 1980: the same text gives the same file
         add_number(common, checksum_of(file.data), 4);
@@ -185,6 +213,33 @@ Bytes pack(const std::vector<File>& files) {
     add_number(out, directory.size(), 4);
     add_number(out, start, 4);
     add_number(out, 0, 2);
+    return out;
+}
+
+std::vector<File> salvage(ByteView data) {
+    std::vector<File> out;
+    uint64_t left = kMostData;
+    for (size_t at = data.find(kFileMark); at != data.npos && at + kFileHeader <= data.size() && out.size() < 20000;) {
+        const auto method = number(data, at + 8, 2);
+        const auto size = number(data, at + 18, 4);
+        const auto name = static_cast<size_t>(number(data, at + 26, 2)), more = static_cast<size_t>(number(data, at + 28, 2));
+        const size_t start = at + kFileHeader + name + more;
+        if (start > data.size()) {
+            break;
+        }
+        File file{std::string(data.substr(at + kFileHeader, name)), {}};
+        if (method == stored) {
+            file.data = data.substr(start, static_cast<size_t>(size));
+        } else if (method == deflated) {
+            file.data = inflate_some(data.substr(start), static_cast<size_t>(std::min<uint64_t>(left, uint64_t{200} << 20)));
+        }
+        left -= std::min<uint64_t>(left, file.data.size());
+        const bool is_new = std::none_of(out.begin(), out.end(), [&](const File& f) { return f.name == file.name; });
+        if (!file.data.empty() && !file.name.ends_with('/') && is_new) {
+            out.push_back(std::move(file));
+        }
+        at = data.find(kFileMark, std::max(start, at + 4));
+    }
     return out;
 }
 
