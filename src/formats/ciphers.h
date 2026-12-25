@@ -30,6 +30,7 @@ class Rc4 {
 // Keys of 16, 24 or 32 bytes. Data that is no multiple of 16 bytes is cut.
 Bytes aes_ecb_decrypt(ByteView key, ByteView data);
 Bytes aes_cbc_decrypt(ByteView key, ByteView iv, ByteView data);
+Bytes aes_cbc_encrypt(ByteView key, ByteView iv, ByteView data);
 // Empty and false if the tag at the end of the data is wrong
 bool aes_gcm_decrypt(ByteView key, ByteView iv, ByteView data, Bytes& out);
 Bytes blowfish_cfb_decrypt(ByteView key, ByteView iv, ByteView data);
