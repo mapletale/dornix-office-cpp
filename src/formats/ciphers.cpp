@@ -396,6 +396,21 @@ Bytes aes_cbc_decrypt(ByteView key, ByteView iv, ByteView data) {
     return out;
 }
 
+Bytes aes_cbc_encrypt(ByteView key, ByteView iv, ByteView data) {
+    if (!is_aes_key(key) || iv.size() < 16) {
+        return {};
+    }
+    const Aes aes(key);
+    Bytes out(data.substr(0, data.size() / 16 * 16));
+    for (size_t i = 0; i < out.size(); i += 16) {
+        for (size_t k = 0; k < 16; ++k) {
+            out[i + k] = static_cast<char>(out[i + k] ^ (i == 0 ? iv[k] : out[i + k - 16]));
+        }
+        aes.encrypt(reinterpret_cast<uint8_t*>(out.data()) + i);
+    }
+    return out;
+}
+
 bool aes_gcm_decrypt(ByteView key, ByteView iv, ByteView data, Bytes& out) {
     if (!is_aes_key(key) || iv.size() != 12 || data.size() < 16) {
         return false;

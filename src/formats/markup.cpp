@@ -207,10 +207,13 @@ void inline_spans(TextView s, Marks marks, const std::string& link, Spans& out) 
             const size_t end = s.find(Text(n, U'`'), i + n);
             if (end != s.npos) {
                 flush();
-                const Text inside(s.substr(i + n, end - i - n)), core = strip(inside);
+                TextView inside = s.substr(i + n, end - i - n);
+                if (inside.size() > 2 && inside.front() == U' ' && inside.back() == U' ') {
+                    inside = inside.substr(1, inside.size() - 2);
+                }
                 Marks as_code = marks;
                 as_code.code = true;
-                out.push_back({narrow(core.empty() ? inside : core), as_code, link});
+                out.push_back({narrow(inside), as_code, link});
                 i = end + n;
                 continue;
             }
@@ -607,7 +610,9 @@ std::string marked_text(const Spans& spans, bool tags) {
     for (const Span& span : spans) {
         // marks around a run: spaces must stay outside
         const bool ticks = span.text.find('`') != span.text.npos;
-        const Text t = span.marks.code ? wide(ticks ? "`` " + span.text + " ``" : "`" + span.text + "`") : escape(wide(span.text), !span.link.empty());
+        const std::string pad = ticks || (span.text.starts_with(" ") && span.text.ends_with(" ")) ? " " : "";
+        const std::string fence = ticks ? "``" : "`";
+        const Text t = span.marks.code ? wide(fence + pad + span.text + pad + fence) : escape(wide(span.text), !span.link.empty());
         std::string core = narrow(strip(t));
         size_t lead = 0;
         while (lead < t.size() && is_space(t[lead])) {
