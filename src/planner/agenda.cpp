@@ -86,13 +86,11 @@ std::vector<Date> month_days(int year, int month, const Rule& rule, const Date& 
     const std::vector<int> wanted = numbers(rule, "BYMONTHDAY");
     const std::vector<Date> all = days_of(year, month);
     if (!wanted.empty()) {
-        std::vector<Date> found;
-        for (const Date& d : all) {
-            if (has(wanted, d.day) || has(wanted, d.day - static_cast<int>(all.size()) - 1)) {
-                found.push_back(d);
-            }
-        }
-        return by.empty() ? found : by_weekday(found, by);
+        std::vector<Date> found = by.empty() ? all : by_weekday(all, by);
+        std::erase_if(found, [&](const Date& d) {
+            return !has(wanted, d.day) && !has(wanted, d.day - static_cast<int>(all.size()) - 1);
+        });
+        return found;
     }
     if (!by.empty()) {
         return by_weekday(all, by);

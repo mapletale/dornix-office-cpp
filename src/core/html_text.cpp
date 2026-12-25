@@ -321,7 +321,11 @@ size_t Parser::markup(size_t i) {
         return end;
     }
     if (starts(i, U"<!--")) {
-        return comment_end(i + 4);
+        const size_t end = comment_end(i + 4);
+        if (handler_.comment && end != TextView::npos && end >= i + 7) {
+            handler_.comment(page_.substr(i + 4, end - i - 7));
+        }
+        return end;
     }
     if (starts(i, U"<![CDATA[")) {
         return after(i + 9, U"]]>");

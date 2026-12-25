@@ -305,6 +305,7 @@ void load(Workbook& book, ByteView data, const std::string& ext) {
             case Kind::slk: lost = load_sylk(book, got.data); break;
             case Kind::dif: lost = load_dif(book, got.data); break;
             case Kind::xml2003: lost = load_xml2003(book, *got.tree); break;
+            case Kind::html: lost = load_html(book, got.data); break;
             default:
                 if (got.kind == Kind::text && !formats::only_for_office(name)) {
                     load_csv(book, got.data, name);

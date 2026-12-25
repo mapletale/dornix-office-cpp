@@ -21,6 +21,7 @@ struct Handler {
     std::function<void(const Text& tag, const std::vector<Attribute>& attributes, bool is_complete)> start;
     std::function<void(const Text& tag)> end;
     std::function<void(Text text)> text;
+    std::function<void(TextView inside)> comment = nullptr;  // "<!-- inside -->"
 };
 void parse(TextView page, const Handler& handler);
 

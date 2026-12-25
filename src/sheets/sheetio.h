@@ -27,6 +27,7 @@ LostSet load_ods(Workbook& book, const Package& package);
 LostSet load_sylk(Workbook& book, ByteView data);
 LostSet load_dif(Workbook& book, ByteView data);
 LostSet load_xml2003(Workbook& book, const dom::Node& root);
+LostSet load_html(Workbook& book, ByteView data);
 void load_csv(Workbook& book, ByteView data, const std::string& ext);
 
 Bytes dump_xlsx(const Workbook& book);
