@@ -26,7 +26,7 @@ struct Doc : Document {
         for (Index row = 0; row >= 0; row = next_row(row)) {
             const auto& hidden = buffer.filter  ? buffer.filter->rows
                                  : buffer.folds ? buffer.folds->rows
-                                                : Rows();
+                                                : RowFlags();
             if (hidden.empty() || hidden[row] == 0) {
                 out += out.empty() ? U"" : U"|";
                 out += buffer.line(row);
@@ -474,7 +474,7 @@ TEST_CASE("thousands of replacements that add lines") {
         const Marks marks{0, 5, 9, lines - 1, lines};
         d.buffer.marks = marks;
         d.buffer.spots = {{5, 2}, {lines, 0}};
-        d.buffer.folds.emplace(Rows(static_cast<size_t>(lines + 1)));
+        d.buffer.folds.emplace(RowFlags(static_cast<size_t>(lines + 1)));
         d.buffer.folds->fold(10, 12);
         const Pattern pattern = regex(U" two");
         CHECK(d.replace_all(pattern, Replacement(U"\\nx", pattern, true)) == lines / 10 * 9);

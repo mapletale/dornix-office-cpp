@@ -1,5 +1,5 @@
-// Settings and state (recent files, cursor positions). The files are shared with the original ded:
-// config.json, keys.json and state.json in the same folder and the same form.
+// Settings and state (recent files, cursor positions). The files config.json, keys.json and state.json
+// have the same form as those of ded, but they are in a folder of the office.
 #pragma once
 
 #include <array>
@@ -20,6 +20,8 @@ namespace config {
 std::filesystem::path folder();        // settings
 std::filesystem::path state_folder();  // recovery copies, the journal
 std::filesystem::path file(const char* name);
+// On the very first start: go on with the settings of Dornix Editor if it is installed as well.
+void take_from_ded();
 
 // What is wrong with a settings file that was edited by hand.
 std::optional<std::string> problem(const char* name);
@@ -84,6 +86,7 @@ class State {
     using Path = std::filesystem::path;
     std::vector<Path> recent() const;
     void touch(const Path& file, std::optional<Position> cursor = std::nullopt);
+    void forget(const Path& file);  // take it from the list of recent files
     std::optional<Position> position(const Path& file) const;
 
     Marks bookmarks(const Path& file) const;
@@ -120,6 +123,7 @@ class State {
     Json session_;
     Json macro_;
     std::vector<Text> touched_;  // in this window, the newest first
+    std::vector<Text> forgotten_;
     std::map<Text, std::vector<Text>> added_;
     std::map<Text, std::vector<Text>> private_;
     bool session_changed_ = false;

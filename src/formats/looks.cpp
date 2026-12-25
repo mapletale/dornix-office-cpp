@@ -133,7 +133,7 @@ int number_format(const std::string& code) {
     return -1;
 }
 
-StylePtr with(Style style, Extra extra) {
+StylePtr with(CellStyle style, Extra extra) {
     static std::set<Extra> all;
     style.extra = nullptr;
     extra.was = intern(style);
@@ -142,7 +142,7 @@ StylePtr with(Style style, Extra extra) {
 }
 
 StylePtr style(const Raw& raw) {
-    Style s;
+    CellStyle s;
     const std::string low = str::lower(raw.fmt);
     s.fmt = low == "general" ? "" : raw.fmt;
     s.bold = raw.bold;
@@ -154,7 +154,7 @@ StylePtr style(const Raw& raw) {
     s.wrap = raw.wrap;
     s.border = std::any_of(raw.lines.begin(), raw.lines.end(), [](const auto& l) { return l.first > 0; });
     const bool usual_font = raw.font_name.starts_with("Arial") || raw.font_name == "Calibri";
-    if (s == Style{} && usual_font && raw.size >= 10 && raw.size <= 11 && !raw.strike && raw.locked && raw.turn == 0) {
+    if (s == CellStyle{} && usual_font && raw.size >= 10 && raw.size <= 11 && !raw.strike && raw.locked && raw.turn == 0) {
         return plain();
     }
     Extra e;
@@ -221,10 +221,10 @@ int Table::number(StylePtr style) {
     if (const auto found = known_.find(style); found != known_.end()) {
         return found->second;
     }
-    const Style& s = *style;
+    const CellStyle& s = *style;
     static const Extra kNone{"", "", "", "", "", plain()};
     const Extra& e = s.extra != nullptr ? *s.extra : kNone;
-    const Style& was = *e.was;
+    const CellStyle& was = *e.was;
 
     std::string font = e.font.empty() ? fonts_.all[0] : e.font;
     if (s.bold != was.bold || s.italic != was.italic || s.underline != was.underline || s.color != was.color) {

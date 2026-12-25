@@ -10,6 +10,7 @@
 #include "hex_view.h"
 #include "i18n.h"
 #include "journal.h"
+#include "open_up.h"
 #include "paths.h"
 #include "unicode.h"
 
@@ -17,7 +18,6 @@ namespace dornix {
 namespace {
 
 using std::filesystem::path;
-using Locks = std::vector<std::shared_ptr<crypt::Lock>>;
 
 Text short_name(Encoding encoding) {
     return unicode::from_utf8(encodings::short_name(encoding));
@@ -27,14 +27,6 @@ Text error_text(const std::system_error& error) {
     return unicode::from_utf8(error.code().message());
 }
 
-std::optional<Index> to_number(TextView text) {
-    if (text.empty() || text.size() > 12 ||
-        !std::all_of(text.begin(), text.end(), [](char32_t ch) { return ch >= U'0' && ch <= U'9'; })) {
-        return std::nullopt;
-    }
-    return static_cast<Index>(std::atoll(unicode::to_utf8(text).c_str()));
-}
-
 const char* name_of(LineEnd end) {
     return end == LineEnd::crlf ? "CRLF" : end == LineEnd::cr ? "CR" : "LF";
 }
@@ -42,75 +34,56 @@ const char* name_of(LineEnd end) {
 }  // namespace
 
 // ------------------------------------------------------------ opening
-void Editor::open_initial() {
-    start_locks_.emplace();
+void Editor::begin() {
+    if (!texts_.empty()) {
+        return;
+    }
+    passwords_.remember(true);
     try {
-        open_files();
+        if (config_.restore_session) {
+            restore_session();
+        }
+        if (texts_.empty()) {
+            cmd_new();
+        }
+        recover_untitled();
+        recover_files(false);
     } catch (...) {
-        start_locks_.reset();
+        passwords_.remember(false);
         throw;
     }
-    start_locks_.reset();
+    passwords_.remember(false);
 }
 
-void Editor::open_files() {
-    std::optional<Index> go_to;
-    std::vector<path> files;
-    for (const path& argument : options_.files) {
-        const Text text = paths::to_text(argument);
-        const auto number = text.starts_with(U'+') ? to_number(TextView(text).substr(1)) : std::nullopt;
-        if (number) {
-            go_to = number;
+bool Editor::open_as_asked() {
+    for (const path& file : office_.arguments.files) {
+        if (office_.arguments.read) {
+            read_book_file(file, office_.arguments.encoding);
         } else {
-            files.push_back(argument);
+            open_path(file, {office_.arguments.encoding});
         }
     }
-    for (path file : files) {
-        std::optional<Index> line;
-        if (const Text text = paths::to_text(file); !paths::find(file) && text.find(U':') != Text::npos) {
-            const size_t colon = text.rfind(U':');
-            const path base = paths::from_text(TextView(text).substr(0, colon));
-            if (const auto number = to_number(TextView(text).substr(colon + 1));
-                number && paths::find(base)) {
-                file = base;
-                line = number;
-            }
-        }
-        if (const auto entry = paths::find(file); entry && entry->folder) {
-            if (const auto chosen = ui_.choose_file({say("Open file"), file})) {
-                open_path(*chosen);
-            }
-            continue;
-        }
-        if (options_.read && paths::find(file)) {
-            read_book_file(file, options_.encoding);
-            continue;
-        }
-        const TextPtr opened = open_path(file, {options_.encoding});
-        if (line && opened) {
-            opened->doc.go_to_line(*line);
-        }
-    }
-    if (files.empty() && config_.restore_session) {
-        restore_session();
-    }
-    if (texts_.empty()) {
-        cmd_new();
-    }
-    recover_untitled();
-    recover_files();
-    if (go_to) {
-        doc().go_to_line(*go_to);
-    }
-    for (const char* name : {"config.json", "keys.json"}) {
-        if (config::problem(name)) {
-            message(say("There is a mistake in %s, it is not used", name), true);
-        }
-    }
-    if (options_.compare && texts_.size() > 1) {
+    if (office_.arguments.compare && texts_.size() > 1) {
         show_text(texts_[0]);
         compare(texts_[0], texts_[1]);
     }
+    return !texts_.empty();
+}
+
+bool Editor::open_file(const path& file) {
+    return open_path(file, {office_.arguments.encoding}) != nullptr;
+}
+
+void Editor::go_to_line(Index number) {
+    doc().go_to_line(number);
+}
+
+void Editor::new_text(const Text& content) {
+    const TextPtr text = make_text();
+    add_text(text);
+    text->doc.insert_text(content, EditKind::paste);
+    text->doc.buffer.close_group();
+    text->doc.set_cursor({0, 0});
 }
 
 TextPtr Editor::open_path(const path& name, const OpenHow& how) {
@@ -119,6 +92,13 @@ TextPtr Editor::open_path(const path& name, const OpenHow& how) {
         if (!open->doc.buffer.path.empty() && paths::absolute(open->doc.buffer.path) == file) {
             show_text(open);
             return open;
+        }
+    }
+    if (how.by_person && !how.encoding && paths::find(file)) {
+        const auto wanted = formats::program_of_file(file);
+        if (wanted != formats::Program::none && wanted != formats::Program::writer) {
+            office_.open(file, *this);
+            return nullptr;
         }
     }
     const TextPtr text = make_text();
@@ -151,7 +131,7 @@ TextPtr Editor::open_path(const path& name, const OpenHow& how) {
         try {
             Buffer::LoadOptions options;
             options.encoding = how.encoding;
-            options.unlock = [&](ByteView data) { return unlock(data, text->name(), how.locks); };
+            options.unlock = [&](ByteView data) { return passwords_.unlock(data, text->name(), how.locks); };
             try {
                 buffer.load(file, options);
             } catch (const crypt::Error& error) {
@@ -528,10 +508,10 @@ bool Editor::reload(OpenText& text) {
                 return encodings::detect_again(data, buffer.disk_encoding);
             };
         }
-        options.unlock = [&](ByteView data) { return unlock(data, text.name(), {buffer.lock}); };
+        options.unlock = [&](ByteView data) { return passwords_.unlock(data, text.name(), {buffer.lock}); };
         fresh.load(buffer.path, options);
     } catch (const crypt::Error& error) {
-        tell(text.name(), error);
+        passwords_.tell(text.name(), error);
         return false;
     } catch (const std::system_error&) {
         return false;
@@ -552,148 +532,17 @@ bool Editor::reload(OpenText& text) {
     return true;
 }
 
-// ------------------------------------------------------------ passwords
-bool Editor::fill_in_password(const Ui::Form& form, std::vector<Field>& fields) {
-    if (panes_.empty()) {
-        cmd_new();  // the dialog needs a background
-    }
-    // A macro must not type into this dialog, and what is typed here must not get into a macro
-    keyboard_.stop_macro();
-    typing_password_ = true;
-    try {
-        const bool done = ui_.fill_in(form, fields);
-        typing_password_ = false;
-        return done;
-    } catch (...) {
-        typing_password_ = false;
-        throw;
-    }
-}
-
-namespace {
-
-Text password_note(const Text& password) {
-    if (password.empty()) {
-        return {};
-    }
-    // Typed in the wrong keyboard layout?
-    const bool latin = std::all_of(password.begin(), password.end(), [](char32_t ch) { return ch <= 126; });
-    return say(latin ? N_("Characters: %d") : N_("Characters: %d, not only Latin"), password.size());
-}
-
-Field password_field(const char* name, const Text& label) {
-    Field f{Field::Kind::edit, name, label, {}};
-    f.shown_by = "show";
-    return f;
-}
-
-}  // namespace
-
-std::optional<Text> Editor::ask_password(const Text& title, const Text& text) {
-    std::vector<Field> fields{password_field("password", say("Password:")),
-                              {Field::Kind::check, "show", say("&Show the password"), {}}};
-    Ui::Form form{title};
-    form.text = text;
-    form.note = [](const std::vector<Field>& typed) { return password_note(typed[0].value); };
-    return fill_in_password(form, fields) ? std::optional(fields[0].value) : std::nullopt;
-}
-
-std::optional<Editor::NewPassword> Editor::ask_new_password(const Text& text) {
-    std::vector<Field> fields{password_field("password", say("Password:")),
-                              password_field("again", say("The same again:")),
-                              {Field::Kind::check, "show", say("&Show the password"), {}}};
-    Ui::Form form{say("New password")};
-    form.text = text;
-    form.note = [](const std::vector<Field>& typed) {
-        const bool differ =
-            !typed[0].value.empty() && !typed[1].value.empty() && typed[0].value != typed[1].value;
-        return differ ? say("The passwords are different") : password_note(typed[0].value);
-    };
-    return fill_in_password(form, fields) ? std::optional(NewPassword{fields[0].value, fields[1].value})
-                                          : std::nullopt;
-}
-
-namespace {
-
-// The person did not type a password.
-class Refused : public crypt::Error {
-  public:
-    explicit Refused(const Text& name)
-        : Error(crypt::Problem::password, unicode::to_utf8(say("Not opened: %s", name))) {}
-};
-
-}  // namespace
-
-// Decrypt with one of the known locks or with a password typed now.
-crypt::Unlocked Editor::unlock(ByteView data, const Text& name, Locks locks) {
-    crypt::describe(data);  // a file that cannot be opened is reported before asking
-    std::erase(locks, nullptr);
-    if (start_locks_) {
-        locks.insert(locks.end(), start_locks_->begin(), start_locks_->end());
-    }
-    const auto attempt = [&](const auto& key) -> std::optional<crypt::Unlocked> {
-        if (!panes_.empty()) {
-            busy(say("Checking the password..."));
-        }
-        message_.reset();
-        try {
-            crypt::Unlocked opened = crypt::unlock(data, key);
-            opened.lock->prepare();
-            if (start_locks_) {
-                start_locks_->insert(start_locks_->begin(), opened.lock);
-                start_locks_->resize(std::min<size_t>(start_locks_->size(), 3));  // each takes time to try
-            }
-            return opened;
-        } catch (const crypt::Error& error) {
-            if (error.problem == crypt::Problem::password) {
-                return std::nullopt;
-            }
-            throw;
-        }
-    };
-    for (const auto& lock : locks) {
-        if (auto opened = attempt(*lock)) {
-            return std::move(*opened);
-        }
-    }
-    const Text question = say("\"%s\" is protected by a password.", name);
-    Text text = question;
-    while (true) {
-        const auto password = ask_password(say("Password"), text);
-        if (!password) {
-            throw Refused(name);
-        }
-        if (password->empty()) {
-            text = say("Type the password, or press Esc.") + U"\n" + question;
-            continue;
-        }
-        if (auto opened = attempt(ByteView(unicode::to_utf8(*password)))) {
-            return std::move(*opened);
-        }
-        text = say("Wrong password. Check the keyboard layout and Caps Lock.") + U"\n" + question;
-    }
-}
-
 bool Editor::load(Buffer& buffer, const path& name, std::optional<Encoding> encoding, const Locks& locks) {
     Buffer::LoadOptions options;
     options.encoding = encoding;
-    options.unlock = [&](ByteView data) { return unlock(data, paths::base_name(name), locks); };
+    options.unlock = [&](ByteView data) { return passwords_.unlock(data, paths::base_name(name), locks); };
     try {
         buffer.load(name, options);
     } catch (const crypt::Error& error) {
-        tell(paths::base_name(name), error);
+        passwords_.tell(paths::base_name(name), error);
         return false;
     }
     return true;
-}
-
-void Editor::tell(const Text& name, const crypt::Error& error) {
-    const Text words = unicode::from_utf8(error.what());
-    if (dynamic_cast<const Refused*>(&error) != nullptr) {
-        message(words, true);
-    } else {
-        ui_.message(say("Encrypted file"), name + U"\n" + words, true);
-    }
 }
 
 // Opening an encrypted file has failed. opened: a new text with what could be saved of it.
@@ -701,12 +550,9 @@ Editor::Instead Editor::cannot_decrypt(const path& file, std::optional<Encoding>
                                        const crypt::Error& error, TextPtr& opened) {
     const Text name = paths::base_name(file);
     const Text words = unicode::from_utf8(error.what());
-    if (dynamic_cast<const Refused*>(&error) != nullptr) {
+    if (Passwords::was_refused(error)) {
         message(words, true);
         return Instead::nothing;
-    }
-    if (panes_.empty()) {
-        cmd_new();
     }
     if (const auto* damaged = dynamic_cast<const crypt::Damaged*>(&error);
         damaged != nullptr && !damaged->plain.empty()) {
@@ -742,137 +588,6 @@ Editor::Instead Editor::cannot_decrypt(const path& file, std::optional<Encoding>
     return Instead::nothing;
 }
 
-void Editor::cmd_password() {
-    const TextPtr text = this->text();
-    if (const auto lock = text->doc.buffer.lock) {
-        Ui::List list{say("Encrypted file"), {say("Change the password..."), say("Remove the password...")}};
-        list.width = 44;
-        list.hint = unicode::from_utf8(lock->about());
-        const auto choice = ui_.choose(list);
-        if (!choice) {
-            return;
-        }
-        if (*choice == 1) {
-            remove_password(text);
-            return;
-        }
-    }
-    set_password(text);
-}
-
-void Editor::password_kept(const crypt::Lock* lock) {
-    // After a cancelled or failed change: what state is the file in?
-    message(say(lock == nullptr ? N_("The file is NOT encrypted") : N_("The old password stays")), true);
-}
-
-void Editor::set_password(const TextPtr& text) {
-    Buffer& buffer = text->doc.buffer;
-    const std::shared_ptr<crypt::Lock> old = buffer.lock;
-    const Text about =
-        say("The file is saved encrypted right away, and ded will ask for the password to open it.\n"
-            "If you forget the password, nobody can restore the text.");
-    Text words = about;
-    std::optional<NewPassword> typed;
-    while (true) {
-        typed = ask_new_password(words);
-        if (!typed) {
-            password_kept(old.get());
-            return;
-        }
-        if (typed->password.empty()) {
-            words = say("Type a password, or press Esc.") + U"\n" + about;
-        } else if (typed->password != typed->again) {
-            words = say("The passwords are different, type them again.") + U"\n" + about;
-        } else if (typed->password.size() < 8 &&
-                   ui_.ask({say("Short password"),
-                            say("A password this short can be guessed quickly."),
-                            {say("&Use it anyway"), say("&Type another")}}) != 0) {
-            words = say("Nothing has changed yet. Type a longer password.") + U"\n" + about;
-        } else {
-            break;
-        }
-    }
-    crypt::Lock::Options options;
-    if (old) {
-        options = {old->work(), old->armored()};
-    }
-    buffer.lock = std::make_shared<crypt::Lock>(ByteView(unicode::to_utf8(typed->password)), options);
-    bool done = false;
-    try {
-        done = save_text(text);
-    } catch (...) {
-        buffer.lock = old;
-        throw;
-    }
-    if (!done) {
-        buffer.lock = old;
-        password_kept(old.get());
-        return;
-    }
-    drop_old_copies(buffer.path, old != nullptr);
-}
-
-void Editor::remove_password(const TextPtr& text) {
-    Buffer& buffer = text->doc.buffer;
-    const std::shared_ptr<crypt::Lock> old = buffer.lock;
-    if (ui_.ask({say("Remove the password"),
-                 say("The file will be saved as text that anyone can read. Continue?"),
-                 {},
-                 1}) != 0) {
-        password_kept(old.get());
-        return;
-    }
-    buffer.lock.reset();
-    bool done = false;
-    try {
-        done = save_text(text, {}, true);
-    } catch (...) {
-        buffer.lock = old;
-        throw;
-    }
-    if (done) {
-        message(say("Password removed, the file is open text"));
-    } else {
-        buffer.lock = old;
-        password_kept(old.get());
-    }
-}
-
-// Copies next to the file that can be read without the new password.
-void Editor::drop_old_copies(const path& file, bool changed) {
-    path backup = files::resolve(file);
-    backup += "~";
-    path rescued = file;
-    rescued += ".ded-recover";
-    std::vector<path> old;
-    Text names;
-    for (const path& name : {backup, rescued}) {
-        const auto entry = paths::find(name);
-        if (entry && !entry->folder && (changed || !crypt::is_encrypted_file(name))) {
-            old.push_back(name);
-            names += (names.empty() ? U"" : U"\n") + paths::base_name(name);
-        }
-    }
-    if (old.empty()) {
-        return;
-    }
-    if (ui_.ask({say("Old copies"),
-                 say("These copies do not need the new password:\n%s\nDelete them?", names),
-                 {}}) != 0) {
-        message(say(changed ? N_("Opens with the old password: %s") : N_("NOT encrypted: old copy %s"),
-                    paths::base_name(old[0])),
-                true);
-        return;
-    }
-    for (const path& name : old) {
-        std::error_code error;
-        if (!std::filesystem::remove(name, error) && error) {
-            ui_.message(say("Error"), paths::to_text(name) + U"\n" + unicode::from_utf8(error.message()),
-                        true);
-        }
-    }
-}
-
 // The text of an encrypted file is about to be written somewhere else.
 bool Editor::may_leave(const Text& title) {
     if (!doc().buffer.lock ||
@@ -897,18 +612,8 @@ void Editor::cmd_open() {
 }
 
 void Editor::cmd_recent() {
-    const std::vector<path> recent = state_.recent();
-    if (recent.empty()) {
-        message(say("No recent files"));
-        return;
-    }
-    Ui::List list{say("Recent files"), {}};
-    for (const path& name : recent) {
-        list.items.push_back(paths::shorten_home(paths::to_text(name)));
-    }
-    list.filter = true;
-    if (const auto i = ui_.choose(list)) {
-        open_path(recent[static_cast<size_t>(*i)]);
+    if (const auto file = office_.choose_recent(*this)) {
+        office_.open(*file, *this);
     }
 }
 
@@ -942,15 +647,19 @@ void Editor::cmd_close() {
     close_text(text());
 }
 
-void Editor::cmd_quit() {
+bool Editor::may_quit() {
     for (const TextPtr& text : std::vector<TextPtr>(texts_)) {
         if (text->is_unsaved()) {
             show_text(text);
             if (!may_close(text, say("Exit"))) {
-                return;
+                return false;
             }
         }
     }
+    return true;
+}
+
+void Editor::shut() {
     Json::Array names;
     int active = 0;
     for (const TextPtr& text : texts_) {
@@ -964,7 +673,34 @@ void Editor::cmd_quit() {
         }
     }
     state_.set_session(Json::Object{{U"files", std::move(names)}, {U"active", active}});
-    running_ = false;
+    copies_.close();
+    panes_.clear();
+    texts_.clear();
+    closed_ = true;
+}
+
+void Editor::cmd_quit() {
+    if (may_quit()) {
+        shut();
+        leave(nullptr);
+    }
+}
+
+void Editor::cmd_home() {
+    leave(nullptr);
+}
+void Editor::cmd_next_app() {
+    office_.switch_from(*this);
+}
+void Editor::cmd_exit_office() {
+    office_.ask_exit(*this);
+}
+
+void Editor::cmd_password() {
+    const TextPtr text = this->text();
+    passwords_.manage(
+        text->doc.buffer.lock, [&](bool unprotect) { return save_text(text, {}, unprotect); },
+        [&] { return text->doc.buffer.path; });
 }
 
 std::optional<Encoding> Editor::choose_encoding(const Text& title, Encoding selected) {

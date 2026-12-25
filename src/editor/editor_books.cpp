@@ -26,19 +26,16 @@ Text text_to_export(const Document& doc) {
 
 // ------------------------------------------------------------ books
 void Editor::read_book_file(const path& file, std::optional<Encoding> encoding) {
-    if (texts_.empty()) {
-        cmd_new();  // dialogs need a background
-    }
     path name = file;
     Bytes data;
     try {
         data = files::read(file).data;
         if (crypt::is_encrypted(data)) {
-            data = unlock(data, paths::base_name(file), {}).plain;
+            data = passwords_.unlock(data, paths::base_name(file)).plain;
             name = syntax::without_age(file);
         }
     } catch (const crypt::Error& error) {
-        tell(paths::base_name(file), error);
+        passwords_.tell(paths::base_name(file), error);
         return;
     } catch (const std::system_error& error) {
         ui_.message(say("Error"), say("Cannot open file:\n%s\n%s", paths::to_text(file), error_text(error)),

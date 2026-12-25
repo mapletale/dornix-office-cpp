@@ -25,6 +25,14 @@ enum class EditKind { type, space, backspace, erase, draw, newline, paste, edit 
 // Bookmarks: numbers of lines, sorted, without repeats.
 using Marks = std::vector<Index>;
 
+// A document of another format that is shown and edited as text
+class Converter {
+  public:
+    virtual ~Converter() = default;
+    virtual Text read(ByteView data) = 0;
+    virtual Bytes write(const Text& text) const = 0;
+};
+
 class Buffer {
   public:
     // ------------------------------------------------------------ the text
@@ -78,11 +86,12 @@ class Buffer {
         std::optional<Encoding> encoding;  // chosen by the person
         Guess guess;                       // used if there is no encoding; empty: encodings::detect
         Unlock unlock;                     // empty: read an encrypted file as it is
+        std::function<bool(ByteView)> is_locked = crypt::is_encrypted;
     };
     void load(const std::filesystem::path& path, const LoadOptions& options);
     void load(const std::filesystem::path& from) { load(from, LoadOptions{}); }
     void set_data(ByteView data, std::optional<Encoding> encoding = std::nullopt);
-    Bytes encode() const { return encode_text(lines_, format); }
+    Bytes encode() const { return converter ? converter->write(text()) : encode_text(lines_, format); }
 
     struct SaveOptions {
         bool backup = false;                     // keep the old file as "name~"
@@ -93,6 +102,7 @@ class Buffer {
 
     std::filesystem::path path;  // empty: a new document
     TextFormat format;
+    std::shared_ptr<Converter> converter;  // nothing: the file is text
     bool readonly = false;
     std::optional<files::Stamp> stamp;  // of the file when it was read or saved
     bool lossy = false;                 // the file has bytes that saving cannot write back

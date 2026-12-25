@@ -223,7 +223,7 @@ bool Document::match_bracket() {
 }
 
 // ================================================================ hidden lines
-const Rows* Document::hidden() const {
+const RowFlags* Document::hidden() const {
     if (buffer.filter) {
         return &buffer.filter->rows;
     }
@@ -231,14 +231,14 @@ const Rows* Document::hidden() const {
 }
 
 Index Document::next_row(Index row) const {
-    if (const Rows* rows = hidden()) {
+    if (const RowFlags* rows = hidden()) {
         return find_shown(*rows, row + 1);
     }
     return row + 1 < buffer.size() ? row + 1 : -1;
 }
 
 Index Document::previous_row(Index row) const {
-    const Rows* rows = hidden();
+    const RowFlags* rows = hidden();
     return rows != nullptr ? find_shown_before(*rows, row) : row - 1;
 }
 
@@ -267,7 +267,7 @@ std::vector<Index> Document::shown_rows(Index first, Index last) const {
 }
 
 std::pair<Index, Index> Document::shown_ends() const {
-    const Rows* rows = hidden();
+    const RowFlags* rows = hidden();
     const Index first = rows != nullptr ? find_shown(*rows, 0) : -1;
     return first < 0 ? std::pair<Index, Index>(0, buffer.size() - 1)
                      : std::pair(first, find_shown_before(*rows, std::ssize(*rows)));
@@ -275,7 +275,7 @@ std::pair<Index, Index> Document::shown_ends() const {
 
 // Move the cursor off a hidden line, to the nearest shown one.
 void Document::snap() {
-    const Rows* rows = hidden();
+    const RowFlags* rows = hidden();
     if (rows == nullptr || (*rows)[cursor_.row] == 0) {
         return;
     }
@@ -305,7 +305,7 @@ void Document::open_fold() {
 }
 
 Index Document::filter_lines(const Pattern& pattern, bool without) {
-    Rows rows;
+    RowFlags rows;
     rows.reserve(static_cast<size_t>(buffer.size()));
     for (const Text& text : buffer.lines()) {
         rows.push_back(pattern.search(text).has_value() == without ? 1 : 0);
@@ -357,7 +357,7 @@ FoldResult Document::toggle_fold() {
         return FoldResult::none;
     }
     if (!buffer.folds) {
-        buffer.folds.emplace(Rows(static_cast<size_t>(buffer.size())));
+        buffer.folds.emplace(RowFlags(static_cast<size_t>(buffer.size())));
     }
     if (!buffer.folds->fold(section->heading, section->last)) {
         return FoldResult::none;
@@ -582,7 +582,7 @@ void Document::remove_rows(const std::vector<Index>& rows) {
         const Index first = rows.front();
         const Index last = rows.back();
         std::vector<Text> kept;
-        Rows flags;
+        RowFlags flags;
         auto gone = rows.begin();
         for (Index row = first; row <= last; ++row) {
             if (*gone == row) {
@@ -849,23 +849,23 @@ Text Document::erase_line(bool keep_in_trash) {
     }
     const Index wanted = wanted_x_;
     place(std::min(row, buffer.size() - 1), 0);
-    const Rows* hidden_rows = hidden();
+    const RowFlags* hidden_rows = hidden();
     const bool moved = hidden_rows != nullptr && (*hidden_rows)[cursor_.row] != 0;
     snap();
     cursor_.col = textutil::x_to_col(line(), moved ? wanted_x_ : wanted, tabs());
     return text;
 }
 
-std::optional<Rows> Document::fold_part(Index first, Index last) const {
+std::optional<RowFlags> Document::fold_part(Index first, Index last) const {
     if (!buffer.folds) {
         return std::nullopt;
     }
     const auto begin = buffer.folds->rows.begin();
-    return Rows(begin + first, begin + last + 1);
+    return RowFlags(begin + first, begin + last + 1);
 }
 
 // Lines were moved or copied together with what is folded in them.
-void Document::set_fold_part(Index row, const std::optional<Rows>& part) {
+void Document::set_fold_part(Index row, const std::optional<RowFlags>& part) {
     if (part && buffer.folds) {
         std::copy(part->begin(), part->end(), buffer.folds->rows.begin() + row);
     }

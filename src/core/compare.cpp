@@ -176,7 +176,7 @@ double similarity(TextView x, TextView y) {
     return a.size() + b.size() > 2000 ? 0 : similarity_of<Text>(a, b);
 }
 
-// Rows for a changed part: similar lines stand opposite each other.
+// RowFlags for a changed part: similar lines stand opposite each other.
 void pair_lines(const Lines& a, const Lines& b, const Part& part, std::vector<ComparedRow>& out) {
     const Index n = part.width();
     const Index m = part.height();

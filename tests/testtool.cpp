@@ -91,7 +91,7 @@ std::string describe(Workbook& book) {
         std::sort(places.begin(), places.end());
         for (const Place& p : places) {
             const Cell& cell = s->cells.at(p);
-            const Style& look = *cell.style;
+            const CellStyle& look = *cell.style;
             out += "cell\t" + cell_name(p.r, p.c) + "\t" + show(cell.v) + "\t" + one_line(look.fmt) + "\t" + (look.bold ? "b" : "") + (look.italic ? "i" : "") +
                    (look.underline ? "u" : "") + (look.wrap ? "w" : "") + (look.border ? "o" : "") + "\t" + look.align + "\t" + look.color + "\t" +
                    look.fill + "\n";

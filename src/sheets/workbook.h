@@ -16,7 +16,7 @@
 namespace dornix {
 
 struct Extra;
-struct Style {
+struct CellStyle {
     std::string fmt;  // the number format; empty: general
     bool bold = false;
     bool italic = false;
@@ -27,15 +27,15 @@ struct Style {
     bool wrap = false;
     bool border = false;
     const Extra* extra = nullptr;  // of a file, see looks.h; the same look is one object
-    bool operator==(const Style&) const = default;
+    bool operator==(const CellStyle&) const = default;
 };
 // Equal styles are one object, so they are compared as pointers and are never deleted.
-using StylePtr = const Style*;
+using StylePtr = const CellStyle*;
 StylePtr plain();
-StylePtr intern(const Style& style);
+StylePtr intern(const CellStyle& style);
 template <typename Change>
 StylePtr restyled(StylePtr style, const Change& change) {
-    Style s = *style;
+    CellStyle s = *style;
     change(s);
     return intern(s);
 }
@@ -72,10 +72,10 @@ using Cells = std::unordered_map<Place, Cell, PlaceHash>;
 
 constexpr int kDefaultWidth = 10;
 
-struct Filter {
+struct AutoFilter {
     Area2 area;
     std::vector<std::pair<int, Value>> conditions;  // (column, condition)
-    bool operator==(const Filter&) const = default;
+    bool operator==(const AutoFilter&) const = default;
 };
 
 struct Sheet {
@@ -90,7 +90,7 @@ struct Sheet {
     std::vector<Area2> merges;
     std::map<Place, std::string> notes;
     std::vector<Chart> charts;
-    std::optional<Filter> filter;
+    std::optional<AutoFilter> filter;
     // Formula and value where we cannot calculate, from the file
     std::unordered_map<Place, std::pair<std::string, Value>, PlaceHash> known;
     std::map<std::string, std::string> keep;  // print settings and the like from a loaded file
@@ -179,7 +179,7 @@ class Workbook final : public FileDoc {
     void clear_range(Sheet& s, const Area2& a, bool values = true, bool styles = false);
     std::vector<Place> filled(const Sheet& s, const Area2& a) const;  // cells that exist, line by line
     Area2 used(const Sheet& s, const Area2& a) const;  // cut to the part that has cells
-    void restyle(Sheet& s, const Area2& a, const std::function<void(Style&)>& change);
+    void restyle(Sheet& s, const Area2& a, const std::function<void(CellStyle&)>& change);
     void set_width(Sheet& s, int c, int width);
     void fit_width(Sheet& s, int c);
     // n rows or columns before "at"; n < 0 deletes them. Throws FormatError if there is no room.
@@ -197,7 +197,7 @@ class Workbook final : public FileDoc {
     bool has_heads(const Sheet& s, const Area2& a) const;
     void sort(Sheet& s, const Area2& a, const std::vector<std::pair<int, bool>>& keys, bool heads);
     int unique(Sheet& s, const Area2& a, bool heads);
-    void set_filter(Sheet& s, const std::optional<Filter>& filter);
+    void set_filter(Sheet& s, const std::optional<AutoFilter>& filter);
 
     // ---------------------------------------------------------------- sheets and names
     std::string free_name(const std::string& base = "") const;

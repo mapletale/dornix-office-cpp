@@ -85,6 +85,7 @@ class Palette {
         return syntax_[static_cast<size_t>(kind)][current_line ? 1 : 0];
     }
     const std::string& name() const { return name_; }
+    ColorDepth depth() const { return depth_; }
 
     struct Border {
         char32_t top_left, top_right, bottom_left, bottom_right, horizontal, vertical, tee_left, tee_right;
@@ -98,6 +99,7 @@ class Palette {
     std::string name_;
     const Border* border_ = nullptr;
     bool tiles_ = false;
+    ColorDepth depth_ = ColorDepth::mono;
 };
 
 // Reduce a color of the palette of 256 to the 8 basic ones. bold: the color is a bright one.

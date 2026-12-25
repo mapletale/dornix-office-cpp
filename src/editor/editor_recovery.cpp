@@ -77,42 +77,6 @@ void Editor::drop_copy(OpenText& text) {
     text.copied.reset();
 }
 
-// Write the text next to its file, to the home folder or to the temporary one. Empty: nowhere.
-path Editor::rescue(const OpenText& text) const {
-    const Buffer& buffer = text.doc.buffer;
-    Bytes data;
-    try {
-        data = recovery::pack(buffer.lines());
-        if (buffer.lock) {
-            data = buffer.lock->seal_copy(data);
-        }
-    } catch (const std::exception&) {
-        return {};
-    }
-    std::vector<path> folders{paths::home(), paths::temporary_folder()};
-    if (!buffer.path.empty()) {
-        folders.insert(folders.begin(), paths::absolute(buffer.path).parent_path());
-    }
-    const path name = buffer.path.empty() ? path("ded-unnamed.txt") : buffer.path.filename();
-    for (const path& folder : folders) {
-        for (int n = 1; n < 1000; ++n) {
-            path file = folder / name;
-            file += (n > 1 ? "-" + std::to_string(n) : "") + ".ded-recover";
-            std::error_code error;
-            if (std::filesystem::exists(std::filesystem::symlink_status(file, error))) {
-                continue;  // from an earlier crash
-            }
-            try {
-                files::write_private(file, data);
-                return file;
-            } catch (const std::exception&) {
-                break;
-            }
-        }
-    }
-    return {};
-}
-
 // Nothing if the copy stays closed.
 std::optional<Editor::FoundCopy> Editor::read_copy(const recovery::Copy& copy, const Text& name,
                                                    const std::shared_ptr<crypt::Lock>& lock) {
@@ -126,7 +90,7 @@ std::optional<Editor::FoundCopy> Editor::read_copy(const recovery::Copy& copy, c
     try {
         Bytes data = files::read(file).data;
         if (file.extension() == ".age") {
-            crypt::Unlocked opened = unlock(data, say("Unsaved copy of %s", name), {lock});
+            crypt::Unlocked opened = passwords_.unlock(data, say("Unsaved copy of %s", name), {lock});
             data = std::move(opened.plain);
             found.lock = std::move(opened.lock);
         }
@@ -198,6 +162,17 @@ void Editor::offer_copy(const TextPtr& text, bool restore) {
     }
 }
 
+bool Editor::has_lost_texts() {
+    const recovery::Copies copies;
+    const auto all = copies.all();
+    return std::any_of(all.begin(), all.end(), [&](const recovery::Copy& copy) { return !copies.is_alive(copy); });
+}
+
+void Editor::recover_texts() {
+    recover_untitled();
+    recover_files(true);
+}
+
 void Editor::recover_untitled() {
     std::set<std::string> known;
     for (const TextPtr& text : texts_) {
@@ -244,7 +219,7 @@ void Editor::recover_untitled() {
 
 // Unsaved changes of files that are not open now: without this nobody would hear of them until the
 // file is opened again.
-void Editor::recover_files() {
+void Editor::recover_files(bool only_tell) {
     std::set<std::string> known{recovery::kUntitled};
     for (const TextPtr& text : texts_) {
         known.insert(recovery::key_of(text->doc.buffer.path));
@@ -265,7 +240,6 @@ void Editor::recover_files() {
     if (names.empty()) {
         return;
     }
-    const bool only_tell = !options_.files.empty();
     Text list;
     for (size_t i = 0; i < names.size(); ++i) {
         if (!only_tell && i == 5) {

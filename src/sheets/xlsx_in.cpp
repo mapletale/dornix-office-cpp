@@ -182,7 +182,7 @@ class Styles {
     }
 
     StylePtr make(const Node& xf) const {
-        Style s;
+        CellStyle s;
         Extra e;
         const int id = xf.number("numFmtId");
         if (const auto own = formats_.find(id); own != formats_.end()) {
@@ -237,7 +237,7 @@ class Styles {
             const Node clean = simple(*p);
             e.protection = clean.attributes.empty() ? "" : dom::write(clean);
         }
-        if (s == Style{} && e.font == normal_font && e.fill.empty() && e.border.empty() && e.alignment.empty() && e.protection.empty()) {
+        if (s == CellStyle{} && e.font == normal_font && e.fill.empty() && e.border.empty() && e.alignment.empty() && e.protection.empty()) {
             return plain();
         }
         return looks::with(s, std::move(e));
@@ -334,7 +334,7 @@ void filter_in(Sheet& s, const Node& el) {
     if (!area) {
         return;
     }
-    Filter filter{*area, {}};
+    AutoFilter filter{*area, {}};
     for (const Node* fc : el.all("s:filterColumn")) {
         const int c = area->c1 + fc->number("colId");
         if (const Node* own = fc->child("s:customFilters")) {
@@ -527,7 +527,7 @@ class SheetReader {
         }
     }
 
-    Value value(const std::string& kind, std::string& text, const Style& style) const {
+    Value value(const std::string& kind, std::string& text, const CellStyle& style) const {
         if (kind == "s") {
             const auto n = str::integer(text);
             if (!n || *n < 0 || static_cast<size_t>(*n) >= x_.strings.size()) {

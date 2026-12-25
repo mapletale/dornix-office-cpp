@@ -298,7 +298,7 @@ class Styles {
             return plain();
         }
         const Node& st = found->second;
-        Style s = *make(st.get("style:parent-style-name"), depth + 1);
+        CellStyle s = *make(st.get("style:parent-style-name"), depth + 1);
         if (const std::string format = st.get("style:data-style-name"); !format.empty()) {
             s.fmt = formats_.code(format);
         }
@@ -571,7 +571,7 @@ class SheetReader {
             v = v.text().empty() ? Value() : v;
         }
         if (!format.empty() && style->fmt.empty()) {
-            style = restyled(style, [&](Style& s) { s.fmt = format; });
+            style = restyled(style, [&](CellStyle& s) { s.fmt = format; });
         }
         const Place at{r_, c};
         for (const Node& k : x.kids) {
@@ -619,7 +619,7 @@ void filter_in(Workbook& book, const Node& range) {
     if (s == nullptr || (filter == nullptr && range.get("table:display-filter-buttons") != "true")) {
         return;
     }
-    Filter out{*area, {}};
+    AutoFilter out{*area, {}};
     range.visit([&](const Node& c) {
         if (c.is("table:filter-condition")) {
             const std::string op = c.get("table:operator", "=");
@@ -792,13 +792,13 @@ class Writer {
     }
 
     std::string style_of(StylePtr full) {
-        const StylePtr look = full->extra == nullptr ? full : restyled(full, [](Style& s) { s.extra = nullptr; });
+        const StylePtr look = full->extra == nullptr ? full : restyled(full, [](CellStyle& s) { s.extra = nullptr; });
         if (look == plain()) {
             return "";
         }
         const auto [found, added] = styles_.emplace(look, "ce" + std::to_string(styles_.size() + 1));
         if (added) {
-            const Style& s = *look;
+            const CellStyle& s = *look;
             const auto format = formats_.find(s.fmt);
             std::string data;
             if (format != formats_.end()) {

@@ -5,8 +5,6 @@
 #include <ctime>
 #include <utility>
 
-#include "clipboard.h"
-#include "console.h"
 #include "i18n.h"
 #include "journal.h"
 #include "paths.h"
@@ -107,6 +105,9 @@ constexpr Binding kBindings[] = {
     {"S-F8", "trash"},
     {"M--", "toggle_fold"},
     {"M-_", "fold_all"},
+    {"M-q", "home"},
+    {"F11", "home"},
+    {"C-F6", "next_app"},
 };
 
 // These commands move lines past each other or join them, so nothing may be hidden in between
@@ -150,111 +151,73 @@ const std::map<std::string, Editor::Command>& Editor::commands() {
     return all;
 }
 
-int run_editor(const EditorOptions& options) {
-    std::string words;
-    int status = 0;
-    {
-        const std::unique_ptr<Terminal> terminal = Terminal::open();
-        Editor editor(options, *terminal);
-        try {
-            editor.run();
-        } catch (const Stopped&) {
-            const int signal = terminal->stop_signal();
-            status = signal != 0 ? 128 + signal : 1;
-        } catch (const std::exception& error) {
-            editor.on_stop();
-            words = std::string("ded: ") + error_text(error) + "\n";
-            status = 1;
-        }
-        editor.finish();
-        words += editor.last_words();
-    }
-    if (!words.empty()) {
-        console::print_error(words.substr(0, words.find_last_not_of('\n') + 1));
-    }
-    return status;
-}
-
-Editor::Editor(const EditorOptions& options, Terminal& terminal)
-    : options_(options),
-      terminal_(terminal),
-      keyboard_(terminal),
-      ui_(*this, terminal, keyboard_),
-      config_(Config::load()),
-      state_(State::load()),
+Editor::Editor(Office& office)
+    : Program(office),
+      keyboard_(office.keyboard),
+      ui_(office.ui),
+      config_(office.config),
+      state_(office.state),
       settings_(std::make_shared<EditSettings>()) {
-    set_language(config_.language);
     autocorrect_.language = config_.language;
     autocorrect_.load();
     if (config_.spell_check) {
         speller();  // the dictionaries are loaded in the background
     }
-    keyboard_.on_event = [this](const Event& event) {
-        if (recording_ && !typing_password_) {
-            recording_->push_back(event);
-        }
-    };
+    load_key_bindings();
+    settings_changed();
+}
+
+void Editor::settings_changed() {
+    autocorrect_.language = config_.language;
     set_features();
     apply_edit_settings();
-    load_key_bindings();
     build_menus();
-    apply_theme();
 }
 
-void Editor::run() {
-    apply_mouse();
-    open_initial();
-    loop();
+void Editor::on_event(const Event& event) {
+    if (recording_) {
+        recording_->push_back(event);
+    }
 }
 
-void Editor::finish() {
-    copies_.close();
-    state_.save();
-    terminal_.write(cursor_sequence(terminal_.kind(), CursorShape::terminal));
-    terminal_.write(mouse_sequence(false));
-}
-
-void Editor::on_stop() {
-    int kept = 0;
-    Text elsewhere;
-    Text lost;
+void Editor::keep_all(Kept& kept) {
     for (const TextPtr& text : texts_) {
         try {
             if (!text->is_unsaved()) {
                 continue;
             }
             write_copy(*text);
-            ++kept;
+            ++kept.count;
             continue;
         } catch (const std::exception&) {  // NOLINT: another place is tried below
         }
         // The state folder is of no use, look for another place
-        if (const path file = rescue(*text); !file.empty()) {
-            elsewhere += U"\n  " + paths::to_text(file);
+        const Buffer& buffer = text->doc.buffer;
+        path file;
+        try {
+            const Bytes data = recovery::pack(buffer.lines());
+            file = rescue(buffer.path, "ded-unnamed.txt", buffer.lock ? buffer.lock->seal_copy(data) : data);
+        } catch (const std::exception&) {  // NOLINT: it is told below
+        }
+        if (!file.empty()) {
+            kept.elsewhere += U"\n  " + paths::to_text(file);
         } else {
-            lost += (lost.empty() ? U"" : U", ") + text->name();
+            kept.lost += (kept.lost.empty() ? U"" : U", ") + text->name();
         }
     }
-    Text words;
-    if (kept > 0) {
-        words += say("ded has stopped. Unsaved text is kept, start ded again to restore it.") + U"\n";
+    for (const TextPtr& text : texts_) {
+        remember(*text);
     }
-    if (!elsewhere.empty()) {
-        words += say("ded: crashed. Unsaved texts were written to:\n  ");
-        words.resize(words.find_last_not_of(U" \n") + 1);
-        words += elsewhere + U"\n";
+}
+
+std::vector<Program::Opened> Editor::documents() const {
+    std::vector<Opened> out;
+    for (const TextPtr& text : texts_) {
+        const Buffer& buffer = text->doc.buffer;
+        out.push_back({buffer.path.empty() ? text->name() : paths::shorten_home(paths::to_text(buffer.path)),
+                       buffer.modified()});
     }
-    if (!lost.empty()) {
-        words += say("ded could not write the unsaved text anywhere: %s", lost) + U"\n";
-    }
-    last_words_ = unicode::to_utf8(words);
-    try {
-        for (const TextPtr& text : texts_) {
-            remember(*text);
-        }
-        state_.save();
-    } catch (const std::exception&) {  // NOLINT: the texts are safe, that is what matters
-    }
+    return out;
 }
 
 // ------------------------------------------------------------ texts and windows
@@ -332,6 +295,11 @@ void Editor::message(const Text& text, bool error) {
 }
 
 void Editor::busy(const Text& text) {
+    if (!office_.is_current(*this)) {
+        office_.current().busy(text);
+        office_.current().quiet();
+        return;
+    }
     message(text);
     draw();
     ui_.show();
@@ -339,6 +307,9 @@ void Editor::busy(const Text& text) {
 
 // ------------------------------------------------------------ the main loop
 void Editor::loop() {
+    if (const Copied copied = office_.get_clip(); !copied.text.empty() && copied.text != *clip_.text) {
+        clip_ = {std::make_shared<const Text>(copied.text), false};  // in another program
+    }
     while (running_) {
         draw_and_show();
         auto event = ui_.read(milliseconds(1000));
@@ -369,6 +340,7 @@ void Editor::loop() {
 void Editor::on_idle() {
     check_other_programs();
     autosave();
+    office_.tick(*this);
 }
 
 void Editor::dispatch(const Event& event) {
@@ -438,7 +410,7 @@ void Editor::handle(const Event& event) {
     }
     if (const Text name = unicode::from_utf8(key); name.size() == 3 && name.starts_with(U"M-")) {
         const char32_t letter = name[2];
-        if (const int menu = menu_for_letter(letter); menu >= 0) {
+        if (const int menu = menu_bar_.for_letter(letter); menu >= 0) {
             run_menu(menu);
             return;
         }
@@ -639,8 +611,8 @@ void Editor::handle_mouse(const Mouse& mouse) {
         });
     };
     if (pressed && mouse.row == 0) {
-        if (const auto it = zone_at(menu_zones_); it != menu_zones_.end()) {
-            run_menu(static_cast<int>(it->index));
+        if (const int menu = menu_bar_.at(mouse.col); menu >= 0) {
+            run_menu(menu);
         }
         return;
     }
@@ -651,11 +623,8 @@ void Editor::handle_mouse(const Mouse& mouse) {
         return;
     }
     if (pressed && keys_row_ == mouse.row) {
-        if (const auto it = zone_at(key_zones_); it != key_zones_.end()) {
-            static constexpr const char* kCommands[] = {
-                "help",     "save", "open",        "draw_mode",   "insert_datetime",
-                "next_doc", "find", "delete_line", "format_para", "menu"};
-            execute(kCommands[it->index]);
+        if (const char* command = key_bar_.at(mouse.col)) {
+            execute(command);
         }
         return;
     }
