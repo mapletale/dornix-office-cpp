@@ -34,8 +34,9 @@ elseif(NOT MSVC)
   target_compile_definitions(dnx_options INTERFACE $<$<NOT:$<CONFIG:Debug>>:_FORTIFY_SOURCE=2>)
 endif()
 
-# The dictionaries are a part of the program.
-file(GLOB dictionaries CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/dictionaries/*.gz")
+# The dictionaries and tables of code pages are a part of the program.
+file(GLOB dictionaries CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/dictionaries/*.gz"
+                                     "${CMAKE_CURRENT_SOURCE_DIR}/data/*.gz")
 list(JOIN dictionaries "," dictionary_list)
 set(embedded "${CMAKE_CURRENT_BINARY_DIR}/embedded.cpp")
 add_custom_command(

@@ -2,6 +2,7 @@
 //
 //   language <code>            type <sheet> <cell> <text>     value <sheet> <cell>
 //   eval <formula>             show <format> <number>         input <text>
+//   locked <file>              unlock <file> <password> <new file>
 //   shift <formula> <dr> <dc>  local <formula>                english <formula>
 //
 // The parts of a line are separated by tabs; \n, \t and \\ in them are written as in C.
@@ -10,8 +11,10 @@
 #include <string>
 
 #include "engine.h"
+#include "file_store.h"
 #include "i18n.h"
 #include "numfmt.h"
+#include "protection.h"
 #include "str.h"
 #include "workbook.h"
 
@@ -107,6 +110,16 @@ std::string answer(Workbook& book, const std::vector<std::string>& q) {
     if (what == "input") {
         const auto in = numfmt::parse_input(q.at(1));
         return show(in.value) + "\t" + in.format;
+    }
+    if (what == "unlock") {  // file, password, where to write
+        const auto plain = protection::unlock(files::read(q.at(1)).data, q.at(2));
+        if (plain) {
+            files::store(q.at(3), *plain);
+        }
+        return plain ? "ok" : "wrong password";
+    }
+    if (what == "locked") {
+        return protection::is_locked(files::read(q.at(1)).data) ? "yes" : "no";
     }
     if (what == "shift") {
         return shift(q.at(1), static_cast<int>(str::to_int(q.at(2))), static_cast<int>(str::to_int(q.at(3))));

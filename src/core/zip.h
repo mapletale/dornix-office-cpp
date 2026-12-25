@@ -16,7 +16,7 @@ class Error : public std::runtime_error {
 };
 
 // Unpacked, of everything that is read from an archive; protects from "zip bombs".
-inline constexpr uint64_t kMostData = uint64_t{256} << 20;
+inline constexpr uint64_t kMostData = uint64_t{1} << 30;
 
 class Reader {
   public:
@@ -48,10 +48,16 @@ class Reader {
     uint64_t shift_ = 0;  // of all offsets, if something stands before the archive
 };
 
+// Unpack what is not in an archive; as much as can be read, up to the size
+Bytes inflate_some(ByteView packed, size_t most = kMostData);
+
 struct File {
     std::string name;
     Bytes data;
+    bool as_it_is = false;  // do not compress
 };
 Bytes pack(const std::vector<File>& files);
+// Everything that can still be read in an archive that was cut off or damaged
+std::vector<File> salvage(ByteView data);
 
 }  // namespace dornix::zip
