@@ -7,6 +7,7 @@
 #include "documents.h"
 #include "dom.h"
 #include "file_doc.h"
+#include "odf_text.h"
 #include "open_up.h"
 #include "str.h"
 
@@ -25,8 +26,9 @@ constexpr double kLetter = 0.21;  // the usual width of a letter, in cm
 constexpr double kFarRight = 3.3;
 constexpr int kFarthest = 60, kMostSpaces = 1000, kMostCells = 100;
 
-// "2.5cm", "1in", "12pt" in cm
-double length(const std::string& s) {
+}  // namespace
+
+double odf_length(const std::string& s) {
     static constexpr std::pair<const char*, double> kUnits[] = {{"cm", 1}, {"mm", 0.1}, {"inch", 2.54}, {"in", 2.54}, {"pt", 2.54 / 72}};
     for (const auto& [unit, size] : kUnits) {
         if (s.ends_with(unit)) {
@@ -36,14 +38,11 @@ double length(const std::string& s) {
     return 0;
 }
 
-class Reader {
+class OdfReader {
   public:
-    explicit Reader(const Package& package) {
+    explicit OdfReader(const Package& package) {
         root_ = formats::odf_part(package, "content.xml");
         text_ = root_.at("office:body/office:text");
-        if (text_ == nullptr) {
-            throw FormatError(_s("The file is damaged or is not a document"));
-        }
         read_styles(root_);
         if (package.contains("styles.xml")) {
             read_styles(formats::odf_part(package, "styles.xml"));
@@ -55,7 +54,19 @@ class Reader {
         }
     }
 
+    const Node& root() const { return root_; }
+
+    Blocks part(const Node& el) {
+        out_.blocks.clear();
+        walk(el, {});
+        markup::tidy_depths(out_.blocks);
+        return std::move(out_.blocks);
+    }
+
     Document run() {
+        if (text_ == nullptr) {
+            throw FormatError(_s("The file is damaged or is not a document"));
+        }
         std::set<std::string> lost;
         text_->visit([&](const Node& el) {
             if (el.is("draw:frame") || el.is("draw:image")) {
@@ -132,7 +143,7 @@ class Reader {
                 if (look != nullptr) {
                     style.align = look->get("fo:text-align");
                     style.new_page = look->get("fo:break-before") == "page";
-                    style.left = length(look->get("fo:margin-left"));
+                    style.left = odf_length(look->get("fo:margin-left"));
                 }
                 paragraphs_[name] = style;
             }
@@ -362,10 +373,19 @@ class Reader {
     Document out_;
 };
 
-}  // namespace
-
 Document read_odt(const Package& package) {
-    return Reader(package).run();
+    return OdfReader(package).run();
+}
+
+OdfText::OdfText(const Package& package) : reader_(std::make_unique<OdfReader>(package)) {}
+OdfText::~OdfText() = default;
+
+const Node& OdfText::root() const {
+    return reader_->root();
+}
+
+Blocks OdfText::blocks(const Node& el) {
+    return reader_->part(el);
 }
 
 }  // namespace dornix::documents

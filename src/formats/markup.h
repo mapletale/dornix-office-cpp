@@ -66,6 +66,8 @@ Blocks parse(std::string_view markdown);
 Spans parse_inline(std::string_view markdown);
 std::string show(const Blocks& blocks);  // Markdown that is pleasant to read and to edit
 std::string plain(const Spans& spans);
+// How long the mark of an item of a list is, with the spaces before it: "  - text" -> 4. 0: none
+size_t item_mark(std::string_view line);
 // Without empty pieces, neighbours that look the same are one.
 Spans join(const Spans& spans);
 bool is_blank(const Spans& spans);

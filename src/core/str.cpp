@@ -95,6 +95,11 @@ std::string trim(std::string_view s, std::string_view bytes) {
     return a == s.npos ? "" : std::string(s.substr(a, s.find_last_not_of(bytes) - a + 1));
 }
 
+std::string trim_start(std::string_view s, std::string_view bytes) {
+    const size_t a = s.find_first_not_of(bytes);
+    return a == s.npos ? "" : std::string(s.substr(a));
+}
+
 std::string trim_end(std::string_view s, std::string_view bytes) {
     const size_t b = s.find_last_not_of(bytes);
     return b == s.npos ? "" : std::string(s.substr(0, b + 1));

@@ -40,6 +40,7 @@ std::string upper(std::string_view s);
 bool same(std::string_view a, std::string_view b);  // in any case
 std::string trim(std::string_view s);               // spaces of any kind
 std::string trim(std::string_view s, std::string_view bytes);
+std::string trim_start(std::string_view s, std::string_view bytes = " \t\r\n");
 std::string trim_end(std::string_view s, std::string_view bytes = " \t\r\n");
 bool is_blank(std::string_view s);
 std::vector<std::string> split(std::string_view s, char at);
