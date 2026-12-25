@@ -32,7 +32,7 @@ const ThemeHues& hues_of(const std::string& theme) {
     return found != std::end(kHues) ? *found : kHues[0];
 }
 
-Style colored(int letters, int background, ColorDepth depth) {
+Style colored(int letters, int background, ColorDepth depth, bool must_differ = true) {
     Style out;
     if (depth == ColorDepth::basic) {
         if (letters >= 0) {
@@ -42,7 +42,7 @@ Style colored(int letters, int background, ColorDepth depth) {
         }
         background = background >= 0 ? to_basic(background, true).color : background;
     }
-    if (letters == background && letters >= 0) {
+    if (must_differ && letters == background && letters >= 0) {
         letters = to_basic(background, true).color == 0 ? 7 : 0;
     }
     out.foreground = static_cast<int16_t>(letters);
@@ -132,6 +132,10 @@ Style rgb_style(const Palette& palette, uint32_t letters, uint32_t background) {
         return palette[Role::text];
     }
     return colored(nearest_color(letters), nearest_color(background), palette.depth());
+}
+
+Style dots_style(const Palette& palette, uint32_t upper, uint32_t lower) {
+    return colored(nearest_color(upper), nearest_color(lower), palette.depth(), false);
 }
 
 int nearest_color(uint32_t rgb) {

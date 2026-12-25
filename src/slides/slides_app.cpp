@@ -268,7 +268,7 @@ void SlidesApp::draw_list(const Ui::Box& box) {
 
 std::vector<App::Part> SlidesApp::status_parts() const {
     const Deck& d = deck();
-    return {{say(" Slide %d of %d ", d.at + 1, d.slides.size()), Role::status_hi},
+    return {{U" " + say("Slide %d of %d", d.at + 1, d.slides.size()) + U" ", Role::status_hi},
             {U" " + say(deck_theme(d.theme).shown) + U" ", Role::status}};
 }
 

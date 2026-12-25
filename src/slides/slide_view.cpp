@@ -15,7 +15,7 @@ using markup::Block;
 using markup::Marks;
 using markup::Spans;
 
-constexpr int kWidestPicture = 72, kHighestPicture = 22;
+constexpr int kWidestPicture = 72, kHighestPicture = 22, kLowestPicture = 5;
 constexpr int kStored = 240;  // dots of a side, enough for every screen
 constexpr int kNarrowest = 3;  // column of a table
 
@@ -246,10 +246,11 @@ void SlideView::add_picture(const Deck& deck, const Chunk& chunk, int width, std
     if (picture.image && ui_.palette().depth() != ColorDepth::mono) {
         int w = std::clamp(picture.width, 1, std::min(std::max(1, width), kWidestPicture));
         int h = std::max(1, static_cast<int>(std::lround(static_cast<double>(w) * picture.height / picture.width / 2)));
-        if (h > kHighestPicture) {
-            w = std::max(1, w * kHighestPicture / h);
-            h = kHighestPicture;
+        if (h > highest_) {
+            w = std::max(1, w * highest_ / h);
+            h = highest_;
         }
+        shown_highest_ = std::max(shown_highest_, h);
         const pictures::Image dots = pictures::scaled(*picture.image, w, h * 2);
         for (int y = 0; y < h; ++y) {
             Row row;
@@ -317,7 +318,7 @@ void SlideView::draw_row(const Row& row, int y, int x, int width) {
             return;
         }
         const auto color = [&](const pictures::Dot& dot) { return dot.opaque ? dot.rgb() : theme_->background; };
-        ui_.screen().put(y, x++, U"▀", rgb_style(ui_.palette(), color(upper), color(lower)));
+        ui_.screen().put(y, x++, U"▀", dots_style(ui_.palette(), color(upper), color(lower)));
     }
     for (const Piece& piece : row.line) {
         if (width <= 0) {
@@ -344,16 +345,19 @@ int SlideView::draw(const Deck& deck, const Slide& slide, const Ui::Box& box, bo
 
     std::vector<std::vector<Row>> texts;
     int tall = 0;
-    for (const bool loose : {true, false}) {  // closer to each other if there is no room
+    const int free = box.height - static_cast<int>(head.size()) - (airy ? 4 : 2);
+    highest_ = kHighestPicture;
+    for (const bool loose : {true, false, false}) {  // closer to each other if there is no room, then smaller pictures
         texts.clear();
-        tall = 0;
+        tall = shown_highest_ = 0;
         for (const std::string& body : columns) {
             texts.push_back(lay_out(deck, body, column, loose, slide.cover));
             tall = std::max(tall, static_cast<int>(texts.back().size()));
         }
-        if (tall <= box.height - static_cast<int>(head.size()) - (airy ? 4 : 2)) {
+        if (tall <= free) {
             break;
         }
+        highest_ = loose ? highest_ : std::max(kLowestPicture, shown_highest_ - (tall - free));
     }
     int y = box.row + (slide.cover ? (top == 0 ? std::max(0, (box.height - static_cast<int>(head.size()) - tall - 2) / 2) : 0) : airy ? 1 : 0);
     Style title = ink(theme_->title);

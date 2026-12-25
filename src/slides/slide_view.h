@@ -53,6 +53,8 @@ class SlideView {
 
     Ui& ui_;
     const DeckTheme* theme_ = nullptr;
+    int highest_ = 0;        // allowed for a picture, in rows
+    int shown_highest_ = 0;  // of the pictures in this layout
     std::map<std::pair<const Deck*, std::string>, Stored> pictures_;
 };
 
