@@ -39,6 +39,14 @@ class TextArea {
     bool handle(const Event& event);
     void click(int row, int col);  // counted from the corner of the field
     void insert(TextView text);
+    void select(Position from, Position to);  // the cursor is at the second place
+    void clear_selection() { anchor_.reset(); }
+    std::optional<std::pair<Position, Position>> selection() const;
+    Text selected() const;
+    bool erase_selection();
+    // Is the cursor in the first or the last row on the screen? A long line has several.
+    bool on_first_row() const { return row_of_cursor(rows()) == 0; }
+    bool on_last_row() const { return row_of_cursor(rows()) + 1 == rows().size(); }
 
     // Returns the place of the cursor. look(line number) may give another style for a line.
     std::optional<Screen::Place> draw(Ui& ui, const Ui::Box& box, const Style& style, bool focused,
@@ -50,9 +58,6 @@ class TextArea {
     };
     std::vector<Row> rows() const;
     size_t row_of_cursor(const std::vector<Row>& rows) const;
-    std::optional<std::pair<Position, Position>> selection() const;
-    Text selected() const;
-    bool erase_selection();
     bool move_vertically(int step);
     bool move(const std::string& key);
     void remember(const char* kind);

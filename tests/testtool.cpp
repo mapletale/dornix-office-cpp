@@ -17,7 +17,9 @@
 #include <string>
 
 #include "agenda.h"
+#include "deck.h"
 #include "documents.h"
+#include "picture.h"
 #include "engine.h"
 #include "file_store.h"
 #include "i18n.h"
@@ -215,6 +217,29 @@ std::string answer(Workbook& book, const std::vector<std::string>& q) {
                             : ext == ".rtf"  ? documents::to_rtf(got.blocks, got.title)
                             : ext == ".html" ? markup::to_html(got.blocks, got.title)
                                              : markup::show(got.blocks));
+        return "ok";
+    }
+    if (what == "slides") {  // file, new file; Markdown says everything
+        const std::filesystem::path file(q.at(1)), other(q.at(2));
+        Deck deck;
+        deck.load(files::read(file).data, ext_of(file));
+        std::string text = to_markdown(deck.slides) + "\ntheme " + deck.theme + "\nmedia";
+        for (const auto& [name, data] : deck.media) {
+            text += " " + name;
+        }
+        files::store(other, ext_of(other) == ".txt" ? text : deck.dump(ext_of(other)));
+        return "ok";
+    }
+    if (what == "dots") {  // a picture, a PPM file
+        const auto image = pictures::read(files::read(q.at(1)).data);
+        if (!image) {
+            return "no picture";
+        }
+        Bytes out = str::format("P6 %d %d 255\n", image->width, image->height);
+        for (const pictures::Dot& dot : image->dots) {
+            out += dot.opaque ? Bytes{static_cast<char>(dot.red), static_cast<char>(dot.green), static_cast<char>(dot.blue)} : Bytes(3, '\xFF');
+        }
+        files::store(q.at(2), out);
         return "ok";
     }
     if (what == "markup") {

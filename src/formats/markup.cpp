@@ -789,6 +789,12 @@ Spans parse_inline(std::string_view markdown) {
     return inline_of(wide(markdown));
 }
 
+size_t item_mark(std::string_view line) {
+    const Text text = wide(line);
+    const auto point = point_of(text);
+    return point ? line.size() - narrow(point->rest).size() : 0;
+}
+
 std::string plain(const Spans& spans) {
     std::string out;
     for (const Span& s : spans) {

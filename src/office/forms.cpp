@@ -88,6 +88,13 @@ bool TextArea::erase_selection() {
     return true;
 }
 
+void TextArea::select(Position from, Position to) {
+    go_to(from);
+    const Position begin = at_;
+    go_to(to);
+    anchor_ = begin;
+}
+
 void TextArea::remember(const char* kind) {
     if (kind_ != kind || kind_ == "edit") {
         undo_.push_back({lines_, at_});
