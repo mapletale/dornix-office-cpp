@@ -4,6 +4,8 @@
 //   eval <formula>             show <format> <number>         input <text>
 //   locked <file>              unlock <file> <password> <new file>
 //   book <file> <text file>    convert <file> <new file>
+//   document <file> <text file>           rewrite <file> <new file>: a text through its blocks
+//   markup <text file> <text file>        Markdown to blocks and back
 //   repeat <start> <end> <rule> <from> <to>: starts of an event
 //   shift <formula> <dr> <dc>  local <formula>                english <formula>
 //
@@ -15,6 +17,7 @@
 #include <string>
 
 #include "agenda.h"
+#include "documents.h"
 #include "engine.h"
 #include "file_store.h"
 #include "i18n.h"
@@ -195,6 +198,27 @@ std::string answer(Workbook& book, const std::vector<std::string>& q) {
         Workbook other;
         load(other, q.at(1));
         files::store(q.at(2), describe(other));
+        return "ok";
+    }
+    if (what == "document") {  // file, where to write its text
+        const std::filesystem::path file(q.at(1));
+        const auto got = documents::read(files::read(file).data, ext_of(file));
+        files::store(q.at(2), "title " + one_line(got.title) + "\nlost " + str::join(got.lost, ", ") + "\n" + markup::show(got.blocks));
+        return "ok";
+    }
+    if (what == "rewrite") {
+        const std::filesystem::path file(q.at(1)), other(q.at(2));
+        const auto got = documents::read(files::read(file).data, ext_of(file));
+        const std::string ext = ext_of(other);
+        files::store(other, ext == ".docx"   ? documents::to_docx(got.blocks, got.title)
+                            : ext == ".odt"  ? documents::to_odt(got.blocks, got.title)
+                            : ext == ".rtf"  ? documents::to_rtf(got.blocks, got.title)
+                            : ext == ".html" ? markup::to_html(got.blocks, got.title)
+                                             : markup::show(got.blocks));
+        return "ok";
+    }
+    if (what == "markup") {
+        files::store(q.at(2), markup::show(markup::parse(files::read(q.at(1)).data)));
         return "ok";
     }
     if (what == "convert") {  // file, new file
