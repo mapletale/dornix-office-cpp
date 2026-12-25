@@ -540,7 +540,8 @@ void add_lookup(Table& def) {
         return eng.ref(*tree, s);
     });
     def("TRANSPOSE", "range", "lookup", refs, [](const Args& a) -> Value {
-        const Rows& rows = table(a[0])->rows();
+        const ArrPtr source = table(a[0]);
+        const Rows& rows = source->rows();
         Rows out(rows.empty() ? 0 : rows[0].size());
         for (const auto& row : rows) {
             for (size_t j = 0; j < out.size(); ++j) {

@@ -413,7 +413,9 @@ std::pair<const Section*, double> pick(const std::vector<Section>& all, double v
     if (std::any_of(all.begin(), all.end(), [](const Section& s) { return !s.condition.empty(); })) {
         for (const Section& s : all) {
             if (!s.condition.empty() && holds(s, v)) {
-                return {&s, v};
+                // a section only for negative numbers says itself how they look
+                const bool negative = s.condition[0] == '<' && s.condition != "<>" && s.limit <= 0;
+                return {&s, negative ? std::fabs(v) : v};
             }
         }
         for (const Section& s : all) {
