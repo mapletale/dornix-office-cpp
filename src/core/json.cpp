@@ -3,8 +3,10 @@
 #include <algorithm>
 #include <array>
 #include <charconv>
+#include <cmath>
 #include <limits>
 
+#include "str.h"
 #include "unicode.h"
 
 namespace dornix {
@@ -339,6 +341,17 @@ Json Json::parse(ByteView data) {
         throw Error("the file is not in UTF-8");
     }
     return JsonParser(unicode::from_utf8(data)).parse();
+}
+
+Json::Json(double value) {
+    if (std::isfinite(value)) {
+        value_ = Number{str::shortest(value)};
+    }
+}
+
+std::optional<double> Json::number() const {
+    const auto* number = std::get_if<Number>(&value_);
+    return number != nullptr ? str::number(number->digits) : std::nullopt;
 }
 
 std::optional<int64_t> Json::integer() const {
