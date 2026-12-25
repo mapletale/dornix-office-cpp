@@ -1,0 +1,40 @@
+# "cmake --install" and "cpack": one folder with the program, its description and all the licenses.
+# DNX_PACKAGE is the name of the platform, for example linux-x64.
+set(DNX_PACKAGE "" CACHE STRING "Platform in the name of the package")
+
+include(GNUInstallDirs)
+if(DNX_PACKAGE)
+  set(program_folder .)
+  set(text_folder .)
+else()
+  set(program_folder "${CMAKE_INSTALL_BINDIR}")
+  set(text_folder "${CMAKE_INSTALL_DOCDIR}")
+endif()
+
+install(TARGETS dornix RUNTIME DESTINATION "${program_folder}")
+install(FILES README.md LICENSE THIRD_PARTY.md DESTINATION "${text_folder}")
+install(DIRECTORY dictionaries/ DESTINATION "${text_folder}/dictionaries" FILES_MATCHING PATTERN "*.LICENSE")
+
+# The libraries inside the program want their licenses to go with it.
+if(VCPKG_INSTALLED_DIR)
+  foreach(library IN ITEMS hunspell libsodium pcre2 utf8proc zlib)
+    set(license "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/share/${library}/copyright")
+    if(NOT EXISTS "${license}")
+      message(FATAL_ERROR "No license of ${library}: ${license}")
+    endif()
+    install(FILES "${license}" DESTINATION "${text_folder}/licenses" RENAME "${library}.txt")
+  endforeach()
+elseif(DNX_PACKAGE)
+  message(FATAL_ERROR "A package is made only with the libraries from vcpkg")
+endif()
+
+set(CPACK_PACKAGE_NAME dornix-office)
+set(CPACK_PACKAGE_VENDOR "mapletale")
+set(CPACK_PACKAGE_FILE_NAME "dornix-office-${PROJECT_VERSION}-${DNX_PACKAGE}")
+set(CPACK_STRIP_FILES ON)
+if(WIN32)
+  set(CPACK_GENERATOR ZIP)
+else()
+  set(CPACK_GENERATOR TGZ)
+endif()
+include(CPack)
