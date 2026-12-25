@@ -15,6 +15,7 @@
 
 namespace dornix {
 
+struct Extra;
 struct Style {
     std::string fmt;  // the number format; empty: general
     bool bold = false;
@@ -25,6 +26,7 @@ struct Style {
     std::string fill;
     bool wrap = false;
     bool border = false;
+    const Extra* extra = nullptr;  // of a file, see looks.h; the same look is one object
     bool operator==(const Style&) const = default;
 };
 // Equal styles are one object, so they are compared as pointers and are never deleted.

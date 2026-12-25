@@ -26,6 +26,7 @@ struct StyleHash {
         size_t out = h(s.fmt) * 31 + h(s.align);
         out = out * 31 + h(s.color);
         out = out * 31 + h(s.fill);
+        out ^= std::hash<const void*>{}(s.extra);
         return out * 64 + (s.bold ? 1 : 0) + (s.italic ? 2 : 0) + (s.underline ? 4 : 0) + (s.wrap ? 8 : 0) +
                (s.border ? 16 : 0);
     }
@@ -586,6 +587,11 @@ void Workbook::rewrite_all(const std::function<std::string(const std::string&, c
         if (charts != s->charts) {
             assign(s->charts, std::move(charts));
         }
+        for (const char* key : {"_xlnm.Print_Area", "_xlnm.Print_Titles"}) {
+            if (const auto kept = s->keep.find(key); kept != s->keep.end()) {
+                put(s->keep, std::string(key), change(kept->second, s->name));
+            }
+        }
     }
     const auto all = names;
     for (const auto& [name, target] : all) {
@@ -652,6 +658,14 @@ void Workbook::insert(Sheet& s, bool rows, int at, int n) {
     assign(s.notes, std::move(notes));
     if (rows) {
         assign(s.hidden_rows, hidden(s.hidden_rows));
+        if (const auto kept = s.keep.find("heights"); kept != s.keep.end()) {
+            std::string heights;
+            for (const std::string& item : str::words(kept->second)) {
+                const int r = now(static_cast<int>(str::to_int(item.substr(0, item.find(':')))));
+                heights += r < 0 ? "" : std::to_string(r) + item.substr(std::min(item.find(':'), item.size())) + " ";
+            }
+            put(s.keep, std::string("heights"), heights);
+        }
     } else {
         assign(s.widths, lines(s.widths));
         assign(s.col_styles, lines(s.col_styles));

@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cfloat>
 #include <cmath>
+#include <map>
 #include <cstdlib>
 #include <unordered_map>
 
@@ -876,6 +877,116 @@ Shown show(const Value& value, const std::string& code_, int width) {
             }
             return {out, s->color};
     }
+}
+
+namespace {
+// The parts of one section and what kind of style it is: "number", "date" ...
+std::pair<std::string, std::string> odf_parts(const Section& s) {
+    std::string out, tag;
+    const auto literal = [&](const std::string& text) { out += "<number:text>" + str::escape(text) + "</number:text>"; };
+    static const std::map<std::string, std::string> kColors = {{"red", "ff0000"}, {"blue", "0000ff"}, {"green", "00ff00"}, {"yellow", "ffff00"},
+                                                               {"cyan", "00ffff"}, {"magenta", "ff00ff"}, {"white", "ffffff"}, {"black", "000000"}};
+    if (const auto color = kColors.find(s.color); color != kColors.end()) {
+        out += "<style:text-properties fo:color=\"#" + color->second + "\"/>";
+    }
+    const auto number_part = [&](const char* name, int places, int whole, const std::string& more) {
+        out += std::string("<number:") + name + str::format(" number:decimal-places=\"%d\" number:min-integer-digits=\"%d\"", places, whole) + more + "/>";
+    };
+    if (s.kind == Section::date) {
+        tag = "time";
+        bool clock = false;
+        for (size_t i = 0; i < s.items.size(); ++i) {
+            const Item& item = s.items[i];
+            if (item.kind == Item::half_day) {
+                out += "<number:am-pm/>";
+            } else if (item.kind != Item::date && item.kind != Item::elapsed) {
+                literal(item.text);
+            } else {
+                const char kind = item.text[0];
+                const auto later = std::find_if(s.items.begin() + static_cast<long>(i) + 1, s.items.end(), [](const Item& x) { return x.kind == Item::date; });
+                const size_t point = item.text.find('.');
+                const size_t size = std::min(point, item.text.size());
+                const std::string style = size == 2 || size == 4 ? " number:style=\"long\"" : "";
+                if (item.kind == Item::date && (kind == 'y' || kind == 'd')) {
+                    tag = "date";
+                }
+                if (kind == 'm' && (clock || item.kind == Item::elapsed || (later != s.items.end() && later->text[0] == 's'))) {
+                    out += "<number:minutes" + style + "/>";
+                } else if (kind == 'm') {
+                    tag = "date";
+                    out += "<number:month" + style + (size > 2 ? " number:textual=\"true\"" : "") + "/>";
+                } else if (kind == 'd' && size > 2) {
+                    out += "<number:day-of-week" + style + "/>";
+                } else {
+                    out += std::string("<number:") + (kind == 'y' ? "year" : kind == 'd' ? "day" : kind == 'h' ? "hours" : "seconds") + style +
+                           (point != item.text.npos ? " number:decimal-places=\"" + std::to_string(item.text.size() - point - 1) + "\"" : "") + "/>";
+                }
+                clock = kind == 'h';
+            }
+        }
+        return {tag, out};
+    }
+    tag = s.percent > 0 ? "percentage" : "number";
+    const int whole = static_cast<int>(std::count(s.whole.begin(), s.whole.end(), '0'));
+    bool done = false;
+    for (const Item& item : s.items) {
+        if (item.kind == Item::literal || item.is(Item::number, "%")) {
+            literal(item.text);
+        } else if (item.kind == Item::general) {
+            out += "<number:number number:min-integer-digits=\"1\"/>";
+        } else if (item.kind == Item::at) {
+            tag = "text";
+            out += "<number:text-content/>";
+        } else if (item.kind == Item::number && !done) {
+            const auto power = std::find_if(s.items.begin(), s.items.end(), [](const Item& i) { return i.kind == Item::exponent; });
+            if (s.fraction) {
+                out += "<number:fraction number:min-integer-digits=\"0\" number:min-numerator-digits=\"1\" number:min-denominator-digits=\"" +
+                       std::to_string(std::max<size_t>(1, (s.whole.size() - (s.whole.starts_with('#') ? 1 : 0)) / 2)) + "\"/>";
+            } else if (power != s.items.end()) {
+                number_part("scientific-number", static_cast<int>(s.frac.size()), whole,
+                            " number:min-exponent-digits=\"" + std::to_string(power->text.size() - 2) + "\"");
+            } else {
+                number_part("number", static_cast<int>(s.frac.size()), whole,
+                            std::string(" number:min-decimal-places=\"") + std::to_string(std::count(s.frac.begin(), s.frac.end(), '0')) + "\"" +
+                                (s.groups ? " number:grouping=\"true\"" : "") +
+                                (s.scale > 0 ? " number:display-factor=\"1" + std::string(static_cast<size_t>(3 * std::min(s.scale, 4)), '0') + "\"" : ""));
+            }
+            done = true;
+        }
+    }
+    return {tag, out};
+}
+}  // namespace
+
+std::string to_odf(const std::string& code, const std::string& name) {
+    if (code.empty()) {
+        return "";
+    }
+    const auto& all = sections(code);
+    const auto style = [&](const Section& s, const std::string& own_name, const std::string& more, const std::string& maps) {
+        const auto [tag, parts] = odf_parts(s);
+        return "<number:" + tag + "-style style:name=\"" + own_name + "\"" + (s.elapsed ? " number:truncate-on-overflow=\"false\"" : "") + more + ">" + parts +
+               maps + "</number:" + tag + "-style>";
+    };
+    // The whole code is kept in the title: OpenDocument cannot say everything.
+    const std::string title = " number:title=\"" + str::escape("Dornix: " + code) + "\"";
+    const size_t count = std::min<size_t>(all.size(), 3);
+    std::string out, maps;
+    for (size_t i = 0; i + 1 < count; ++i) {
+        std::string condition = all[i].condition.empty() ? (i == 1 ? "<0" : count == 2 ? ">=0" : ">0") : all[i].condition + str::shortest(all[i].limit);
+        if (condition.starts_with("<>")) {
+            condition = "!=" + condition.substr(2);
+        }
+        const std::string part = name + "P" + std::to_string(i);
+        out += style(all[i], part, " style:volatile=\"true\"", "");
+        maps += "<style:map style:condition=\"value()" + str::escape(condition) + "\" style:apply-style-name=\"" + part + "\"/>";
+    }
+    Section last = all[count - 1];
+    if (count == 2 && all[0].condition.empty() && last.condition.empty() &&
+        !std::any_of(last.items.begin(), last.items.end(), [](const Item& i) { return i.kind == Item::literal && (i.text == "-" || i.text == "("); })) {
+        last.items.insert(last.items.begin(), {Item::literal, ""});
+    }
+    return out + style(last, name, title, maps);
 }
 
 std::string fixed(double v, int digits, Round how) {

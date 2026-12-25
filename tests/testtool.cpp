@@ -3,10 +3,13 @@
 //   language <code>            type <sheet> <cell> <text>     value <sheet> <cell>
 //   eval <formula>             show <format> <number>         input <text>
 //   locked <file>              unlock <file> <password> <new file>
+//   book <file> <text file>    convert <file> <new file>
 //   shift <formula> <dr> <dc>  local <formula>                english <formula>
 //
 // The parts of a line are separated by tabs; \n, \t and \\ in them are written as in C.
+#include <algorithm>
 #include <cstdio>
+#include <filesystem>
 #include <iostream>
 #include <string>
 
@@ -35,7 +38,7 @@ std::string plain_text(const std::string& s) {
     return out;
 }
 
-std::string quoted(const std::string& s) {
+std::string one_line(const std::string& s) {
     return str::replace(str::replace(str::replace(s, "\\", "\\\\"), "\n", "\\n"), "\t", "\\t");
 }
 
@@ -53,7 +56,7 @@ std::string show(const Value& v) {
         return std::string("error ") + code(v.error());
     }
     if (v.is_text()) {
-        return "text " + quoted(v.text());
+        return "text " + one_line(v.text());
     }
     std::string out = "array";
     for (const auto& row : v.array()->rows()) {
@@ -74,6 +77,70 @@ SheetPtr sheet_of(Workbook& book, const std::string& name) {
         return book.sheets[0];
     }
     return book.add_sheet(name, static_cast<int>(book.sheets.size()));
+}
+
+// Everything in a workbook, one thing on a line
+std::string describe(Workbook& book) {
+    std::string out;
+    for (const SheetPtr& s : book.sheets) {
+        out += "sheet\t" + one_line(s->name) + "\n";
+        std::vector<Place> places;
+        for (const auto& [p, cell] : s->cells) {
+            places.push_back(p);
+        }
+        std::sort(places.begin(), places.end());
+        for (const Place& p : places) {
+            const Cell& cell = s->cells.at(p);
+            const Style& look = *cell.style;
+            out += "cell\t" + cell_name(p.r, p.c) + "\t" + show(cell.v) + "\t" + one_line(look.fmt) + "\t" + (look.bold ? "b" : "") + (look.italic ? "i" : "") +
+                   (look.underline ? "u" : "") + (look.wrap ? "w" : "") + (look.border ? "o" : "") + "\t" + look.align + "\t" + look.color + "\t" +
+                   look.fill + "\n";
+            if (const auto known = s->known.find(p); known != s->known.end()) {
+                out += "known\t" + cell_name(p.r, p.c) + "\t" + show(known->second.second) + "\n";
+            }
+        }
+        for (const auto& [c, w] : s->widths) {
+            out += "width\t" + std::to_string(c) + "\t" + std::to_string(w) + "\n";
+        }
+        for (const int r : s->hidden_rows) {
+            out += "row\t" + std::to_string(r) + "\n";
+        }
+        for (const int c : s->hidden_cols) {
+            out += "col\t" + std::to_string(c) + "\n";
+        }
+        auto merges = s->merges;
+        std::sort(merges.begin(), merges.end());
+        for (const Area2& a : merges) {
+            out += "merge\t" + range_name(a) + "\n";
+        }
+        out += "freeze\t" + std::to_string(s->freeze.first) + "\t" + std::to_string(s->freeze.second) + "\n";
+        for (const auto& [p, note] : s->notes) {
+            out += "note\t" + cell_name(p.r, p.c) + "\t" + one_line(note) + "\n";
+        }
+        for (const Chart& c : s->charts) {
+            out += "chart\t" + c.kind + "\t" + one_line(c.title);
+            for (const Series& q : c.series) {
+                out += "\t" + one_line(q.name) + "|" + q.cats + "|" + q.vals;
+            }
+            out += "\n";
+        }
+        if (s->filter) {
+            out += "filter\t" + range_name(s->filter->area);
+            for (const auto& [c, v] : s->filter->conditions) {
+                out += "\t" + std::to_string(c) + " " + show(v);
+            }
+            out += "\n";
+        }
+    }
+    for (const auto& [name, target] : book.names) {
+        out += "name\t" + one_line(name) + "\t" + one_line(target) + "\n";
+    }
+    return out + "active\t" + std::to_string(book.active) + "\nlossy\t" + one_line(book.lossy) + "\n";
+}
+
+void load(Workbook& book, const std::string& name) {
+    book.file = std::filesystem::path(name);
+    book.load(files::read(book.file).data, ext_of(book.file));
 }
 
 std::string answer(Workbook& book, const std::vector<std::string>& q) {
@@ -105,11 +172,23 @@ std::string answer(Workbook& book, const std::vector<std::string>& q) {
     }
     if (what == "show") {
         const auto out = numfmt::show(str::to_double(q.at(2)), q.at(1));
-        return quoted(out.text) + "\t" + out.color;
+        return one_line(out.text) + "\t" + out.color;
     }
     if (what == "input") {
         const auto in = numfmt::parse_input(q.at(1));
         return show(in.value) + "\t" + in.format;
+    }
+    if (what == "book") {  // file, where to write what is in it
+        Workbook other;
+        load(other, q.at(1));
+        files::store(q.at(2), describe(other));
+        return "ok";
+    }
+    if (what == "convert") {  // file, new file
+        Workbook other;
+        load(other, q.at(1));
+        files::store(q.at(2), other.dump(ext_of(q.at(2))));
+        return "ok";
     }
     if (what == "unlock") {  // file, password, where to write
         const auto plain = protection::unlock(files::read(q.at(1)).data, q.at(2));
@@ -125,10 +204,10 @@ std::string answer(Workbook& book, const std::vector<std::string>& q) {
         return shift(q.at(1), static_cast<int>(str::to_int(q.at(2))), static_cast<int>(str::to_int(q.at(3))));
     }
     if (what == "local") {
-        return quoted(book.show_formula(q.at(1)));
+        return one_line(book.show_formula(q.at(1)));
     }
     if (what == "english") {
-        return quoted(book.read_formula(q.at(1)));
+        return one_line(book.read_formula(q.at(1)));
     }
     return "unknown";
 }
@@ -146,7 +225,7 @@ int main() {
         try {
             std::cout << answer(book, parts) << "\n";
         } catch (const std::exception& e) {
-            std::cout << "exception " << quoted(e.what()) << "\n";
+            std::cout << "exception " << one_line(e.what()) << "\n";
         }
         std::cout.flush();
     }
