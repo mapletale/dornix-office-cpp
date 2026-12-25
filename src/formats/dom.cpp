@@ -15,6 +15,7 @@ const char* usual_prefix(std::string_view uri) {
     static const std::map<std::string, const char*, std::less<>> kKnown = {
         {"http://schemas.openxmlformats.org/wordprocessingml/2006/main", "w"},
         {"http://schemas.openxmlformats.org/spreadsheetml/2006/main", "s"},
+        {"http://schemas.microsoft.com/office/excel/2006/2", "s"},  // of a beta version
         {"http://schemas.openxmlformats.org/presentationml/2006/main", "p"},
         {"http://schemas.openxmlformats.org/drawingml/2006/main", "a"},
         {"http://schemas.openxmlformats.org/drawingml/2006/chart", "c"},

@@ -40,6 +40,9 @@ std::string general(double v, int width = 0);  // width 0: any
 std::string precise(double v);                 // for editing, without the noise of binary fractions
 std::string bool_text(bool v);
 
+// The format as styles of OpenDocument; empty for the usual one
+std::string to_odf(const std::string& code, const std::string& name);
+
 struct Shown {
     std::string text;
     std::string color;  // a name, or empty
