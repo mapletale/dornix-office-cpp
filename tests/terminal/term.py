@@ -28,7 +28,8 @@ KEYS = {"Esc": "\x1b", "Enter": "\r", "Tab": "\t", "S-Tab": "\x1b[Z", "Up": "\x1
         "F11": "\x1b[23~", "F12": "\x1b[24~", "S-Up": "\x1b[1;2A", "S-Down": "\x1b[1;2B", "S-Right": "\x1b[1;2C",
         "S-Left": "\x1b[1;2D", "C-PgDn": "\x1b[6;5~", "C-PgUp": "\x1b[5;5~", "C-F6": "\x1b[17;5~", "S-F2": "\x1b[1;2Q",
         "S-F3": "\x1b[1;2R", "S-F4": "\x1b[1;2S", "S-F9": "\x1b[20;2~", "C-Home": "\x1b[1;5H", "C-End": "\x1b[1;5F",
-        "S-F5": "\x1b[15;2~", "S-F7": "\x1b[18;2~", "Space": " "}
+        "S-F5": "\x1b[15;2~", "S-Home": "\x1b[1;2H", "S-End": "\x1b[1;2F", "M-Down": "\x1b[1;3B", "M-Up": "\x1b[1;3A",
+        "M-Right": "\x1b[1;3C", "M-Left": "\x1b[1;3D", "S-F7": "\x1b[18;2~", "Space": " "}
 
 
 def seq(key):

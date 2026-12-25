@@ -25,6 +25,7 @@ struct IconColors {
 Style icon_style(const Palette& palette, const IconColors& colors);
 
 Style rgb_style(const Palette& palette, uint32_t letters, uint32_t background);
+Style dots_style(const Palette& palette, uint32_t upper, uint32_t lower);  // for "▀"
 int nearest_color(uint32_t rgb);  // of the 256 colors of a terminal
 
 // Icons of the programs, drawn with characters that every terminal font has.
