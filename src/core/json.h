@@ -34,6 +34,7 @@ class Json {
     Json(bool value) : value_(value) {}                             // NOLINT
     Json(int value) : Json(static_cast<int64_t>(value)) {}          // NOLINT
     Json(int64_t value) : value_(Number{std::to_string(value)}) {}  // NOLINT
+    Json(double value);                                             // NOLINT: NaN and so on are null
     Json(Text value) : value_(std::move(value)) {}                  // NOLINT
     Json(Array value) : value_(std::move(value)) {}                 // NOLINT
     Json(Object value) : value_(std::move(value)) {}                // NOLINT
@@ -51,6 +52,7 @@ class Json {
     Object* object() { return std::get_if<Object>(&value_); }
     // A whole number; one that is too large becomes the largest possible.
     std::optional<int64_t> integer() const;
+    std::optional<double> number() const;
     // The value of a key; null if this is not an object or there is no such key.
     const Json* find(TextView key) const;
 

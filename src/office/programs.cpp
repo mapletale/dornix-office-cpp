@@ -1,4 +1,5 @@
 // The programs of the office.
+#include "database.h"
 #include "editor.h"
 #include "i18n.h"
 #include "office.h"
@@ -12,6 +13,8 @@ const std::vector<ProgramInfo>& all_programs() {
          N_("Texts, documents"), "F2", [](Office& office) -> std::unique_ptr<Program> { return std::make_unique<Editor>(office); }},
         {"sheets", N_("Sheets"), N_("Calculations, lists, charts: Excel, LibreOffice, CSV"), N_("Tables, charts"), "F4",
          [](Office& office) -> std::unique_ptr<Program> { return std::make_unique<SheetsApp>(office); }},
+        {"base", N_("Database"), N_("Card files: forms, filters, reports, mail merge"), N_("Cards, reports"), "F5",
+         [](Office& office) -> std::unique_ptr<Program> { return std::make_unique<Database>(office); }},
     };
     return all;
 }

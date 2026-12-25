@@ -23,7 +23,9 @@ if(MSVC)
 else()
   target_compile_options(dnx_options INTERFACE -Wall -Wextra -Wpedantic -Wnon-virtual-dtor
                                                -fstack-protector-strong $<$<BOOL:${DNX_WERROR}>:-Werror>
-                                               $<$<CXX_COMPILER_ID:GNU>:-Wshadow=local>)
+                                               $<$<CXX_COMPILER_ID:GNU>:-Wshadow=local>
+                                               # GCC is mistaken about std::optional and std::variant
+                                               $<$<CXX_COMPILER_ID:GNU>:-Wno-maybe-uninitialized>)
 endif()
 if(DNX_SANITIZE)
   target_compile_options(dnx_options INTERFACE -fsanitize=${DNX_SANITIZE} -fno-omit-frame-pointer
