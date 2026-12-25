@@ -2,6 +2,7 @@
 #include "editor.h"
 #include "i18n.h"
 #include "office.h"
+#include "sheets_app.h"
 
 namespace dornix {
 
@@ -9,6 +10,8 @@ const std::vector<ProgramInfo>& all_programs() {
     static const std::vector<ProgramInfo> all{
         {"writer", "Dornix Editor (DED)", N_("Letters, notes and documents: Word, LibreOffice, RTF, PDF, any text"),
          N_("Texts, documents"), "F2", [](Office& office) -> std::unique_ptr<Program> { return std::make_unique<Editor>(office); }},
+        {"sheets", N_("Sheets"), N_("Calculations, lists, charts: Excel, LibreOffice, CSV"), N_("Tables, charts"), "F4",
+         [](Office& office) -> std::unique_ptr<Program> { return std::make_unique<SheetsApp>(office); }},
     };
     return all;
 }

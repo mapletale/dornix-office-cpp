@@ -324,7 +324,7 @@ void Home::draw_recent(const Ui::Box& box) {
     }
 }
 
-Text Home::status_left() const {
+Text Home::status_left(int /*width*/) const {
     return say("Enter - start   Tab - recent files   1-9 - program   F10 - menu");
 }
 

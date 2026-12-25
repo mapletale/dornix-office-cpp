@@ -24,6 +24,10 @@ void LineEdit::set(Text text) {
     fresh_ = false;
 }
 
+void LineEdit::go_to(Index at) {
+    at_ = std::clamp<Index>(at, 0, std::ssize(text_));
+}
+
 void LineEdit::insert(TextView text) {
     if (fresh_) {
         text_.clear();

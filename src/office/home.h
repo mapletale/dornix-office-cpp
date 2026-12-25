@@ -20,7 +20,7 @@ class Home final : public App {
     bool is_checked(const std::string& command) const override;
     bool is_available(const std::string& command) const override;
     std::optional<Screen::Place> draw_body(const Ui::Box& box) override;
-    Text status_left() const override;
+    Text status_left(int width) const override;
     bool on_key(const Event& event) override;
     void on_mouse(const Mouse& mouse) override;
     void settings_changed() override;

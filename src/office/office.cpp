@@ -187,6 +187,7 @@ path rescue(const path& file, const std::string& usual_name, ByteView data) {
 
 // ------------------------------------------------------------ programs
 void Program::leave(Program* to) {
+    on_leave();
     office_.show(to);
     stop();
 }

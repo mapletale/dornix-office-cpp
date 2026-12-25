@@ -21,6 +21,8 @@ class LineEdit {
 
     const Text& text() const { return text_; }
     void set(Text text);
+    Index position() const { return at_; }  // of the cursor
+    void go_to(Index at);
     // The first key replaces the text that was offered. Off: it is only the start of a longer one.
     void keep_text() { fresh_ = false; }
     void show_stars(bool on) { stars_ = on; }

@@ -84,6 +84,7 @@ class Program {
 
   protected:
     virtual void loop() = 0;
+    virtual void on_leave() {}  // another program will be shown
 
     Office& office_;
     bool running_ = false;

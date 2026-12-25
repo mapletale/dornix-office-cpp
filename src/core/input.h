@@ -68,6 +68,13 @@ class InputParser {
     bool ctrl_backspace_;
 };
 
+// "C-S-Left" as Ctrl, Shift and "Left"
+struct KeyParts {
+    explicit KeyParts(const std::string& key);
+    bool ctrl = false, alt = false, shift = false;
+    std::string base;
+};
+
 // The name of a key with a letter or a sign: 'x' with Alt is "M-x".
 std::string character_name(char32_t ch);
 

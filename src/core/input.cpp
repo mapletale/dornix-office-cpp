@@ -252,6 +252,13 @@ Text clean_paste(ByteView data) {
 
 }  // namespace
 
+KeyParts::KeyParts(const std::string& key) : base(key) {
+    while (base.size() > 2 && base[1] == '-' && (base[0] == 'C' || base[0] == 'M' || base[0] == 'S')) {
+        (base[0] == 'C' ? ctrl : base[0] == 'M' ? alt : shift) = true;
+        base.erase(0, 2);
+    }
+}
+
 std::string character_name(char32_t ch) {
     std::string out;
     unicode::append_utf8(out, ch);
