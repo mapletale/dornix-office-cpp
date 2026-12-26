@@ -7,6 +7,7 @@
 #include "app.h"
 #include "editor.h"
 #include "i18n.h"
+#include "office_help.h"
 #include "journal.h"
 #include "paths.h"
 #include "unicode.h"
@@ -1562,7 +1563,7 @@ void Editor::delete_journal(const std::optional<std::string>& day) {
 
 // ------------------------------------------------------------ help
 void Editor::cmd_help() {
-    ui_.view_text(say("Help - keys (Esc - close)"), wide(office_help(name())));
+    ui_.view_text(say("Help - keys (Esc - close)"), wide(office_help(name(), ui_.screen().size().cols - 8)));
 }
 
 void Editor::cmd_about() {

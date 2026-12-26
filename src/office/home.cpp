@@ -39,7 +39,7 @@ Home::Home(Office& office) : App(office) {
         command(std::string("p_") + info.name, [this, name = info.name] { office_.start(name, *this); });
         bind(info.key, std::string("p_") + info.name);
     }
-    command("templates", [this] { choose_template(*this); });
+    command("templates", [this] { choose_template(*this, office_); });
     command("read_book", [this] {
         if (const auto file = ui().choose_file({say("Open book"), paths::current_folder()})) {
             office_.read_book(*file);

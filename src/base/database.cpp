@@ -11,12 +11,9 @@
 namespace dornix {
 namespace {
 
-struct Sample {
-    std::string name;
-    std::vector<CardField> fields;
-};
-
 // Ready databases
+}  // namespace
+
 std::vector<Sample> samples() {
     const auto text = [](const char* name) { return CardField{.name = _s(name)}; };
     const auto of = [](const char* name, const char* type, const char* usual = "") {
@@ -59,6 +56,8 @@ std::vector<Sample> samples() {
           of(N_("Minutes"), "number"), of(N_("Portions"), "number"), of(N_("Products"), "memo"), of(N_("How to cook"), "memo")}},
     };
 }
+
+namespace {
 
 bool is_one_of(const std::string& key, std::initializer_list<const char*> keys) {
     return std::any_of(keys.begin(), keys.end(), [&](const char* k) { return key == k; });

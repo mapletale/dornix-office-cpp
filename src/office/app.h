@@ -46,6 +46,8 @@ class App : public Program {
 
     bool restore(const recovery::Copy& copy);  // open a recovery copy as a changed document
 
+    void add(const std::shared_ptr<FileDoc>& doc);  // a new document in a window of its own
+
   protected:
     using path = std::filesystem::path;
     using DocPtr = std::shared_ptr<FileDoc>;
@@ -97,7 +99,6 @@ class App : public Program {
 
     FileDoc& doc() const { return *docs_[active_]; }
     bool has_doc() const { return !docs_.empty(); }
-    void add(const DocPtr& doc);
     void show(const DocPtr& doc);
     DocPtr new_doc();
     virtual path folder() const;  // where to look for files
@@ -178,7 +179,6 @@ class App : public Program {
 
 std::string error_text(const std::exception& error);  // for people
 // Which program the text of "help" is about is told by its name.
-std::string office_help(const std::string& program);
 void show_about(Office& office);
 
 }  // namespace dornix
