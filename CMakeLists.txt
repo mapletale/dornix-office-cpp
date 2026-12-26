@@ -25,7 +25,13 @@ else()
                                                -fstack-protector-strong $<$<BOOL:${DNX_WERROR}>:-Werror>
                                                $<$<CXX_COMPILER_ID:GNU>:-Wshadow=local>
                                                # GCC is mistaken about std::optional and std::variant
-                                               $<$<CXX_COMPILER_ID:GNU>:-Wno-maybe-uninitialized>)
+                                               $<$<CXX_COMPILER_ID:GNU>:-Wno-maybe-uninitialized>
+                                               # and about containers of the standard library
+                                               $<$<CXX_COMPILER_ID:GNU>:-Wno-free-nonheap-object>
+                                               $<$<CXX_COMPILER_ID:GNU>:-Wno-array-bounds>
+                                               $<$<CXX_COMPILER_ID:GNU>:-Wno-stringop-overflow>
+                                               $<$<CXX_COMPILER_ID:GNU>:-Wno-stringop-overread>
+                                               $<$<CXX_COMPILER_ID:GNU>:-Wno-restrict>)
 endif()
 if(DNX_SANITIZE)
   target_compile_options(dnx_options INTERFACE -fsanitize=${DNX_SANITIZE} -fno-omit-frame-pointer
