@@ -91,11 +91,16 @@ void Editor::draw() {
     draw_status();
     if (keys_row_) {
         static const std::vector<FunctionKey> keys{
-            {"1", N_("Help"), "help"},        {"2", N_("Save"), "save"},
-            {"3", N_("Open"), "open"},        {"4", N_("Box"), "draw_mode"},
-            {"5", N_("Date"), "insert_datetime"}, {"6", N_("Window"), "next_doc"},
-            {"7", N_("Search"), "find"},      {"8", N_("DelLn"), "delete_line"},
-            {"9", N_("Para"), "format_para"}, {"10", N_("Menu"), "menu"},
+            {"1", N_("Help"), "help"},
+            {"2", N_("Save"), "save"},
+            {"3", N_("Open"), "open"},
+            {"4", N_("Box"), "draw_mode"},
+            {"5", N_("Date"), "insert_datetime"},
+            {"6", N_("Window"), "next_doc"},
+            {"7", N_("Search"), "find"},
+            {"8", N_("DelLn"), "delete_line"},
+            {"9", N_("Para"), "format_para"},
+            {"10", N_("Menu"), "menu"},
         };
         key_bar_.draw(ui_, *keys_row_, keys);
     }
@@ -202,7 +207,9 @@ void Editor::draw_status() {
         const auto ch = static_cast<uint32_t>(d.line()[static_cast<size_t>(d.cursor().col)]);
         parts.push_back({say(" U+%04X ", ch), Role::status, 3});
     }
-    parts.push_back({b.converter ? U" " + wide(str::upper(ext_of(b.path).substr(1))) + U" " : say(" %s ", encodings::short_name(b.format.encoding)), Role::status, 3});
+    parts.push_back({b.converter ? U" " + wide(str::upper(ext_of(b.path).substr(1))) + U" "
+                                 : say(" %s ", encodings::short_name(b.format.encoding)),
+                     Role::status, 3});
     if (b.lock) {
         parts.push_back({say(" CRYPT "), Role::status_acc, 1});
     }

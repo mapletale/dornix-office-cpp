@@ -29,7 +29,7 @@ class Font {
 
     const File& file_;
     bool is_composite_ = false;
-    std::string page_;              // composite: an old code page, "utf-16be", or empty: by numbers
+    std::string page_;                // composite: an old code page, "utf-16be", or empty: by numbers
     std::vector<std::string> names_;  // simple: the text of every byte
     std::map<unsigned, std::string> unicode_;
     std::map<unsigned, double> widths_;

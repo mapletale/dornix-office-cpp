@@ -22,18 +22,24 @@ using markup::Spans;
 
 // groups without text for the reader
 const std::set<std::string, std::less<>> kSkipped = {
-    "colortbl", "info", "pict", "object", "objdata", "header", "headerl", "headerr", "headerf", "footer", "footerl", "footerr", "footerf",
-    "revtbl", "rsidtbl", "generator", "themedata", "colorschememapping", "datastore", "latentstyles", "xmlnstbl", "filetbl", "bkmkstart",
-    "bkmkend", "comment", "annotation", "atnid", "atnauthor", "atndate", "atnref", "atntime", "atnparent", "template", "userprops",
-    "mmathPr", "pntext", "pntxta", "pntxtb", "pnseclvl", "listtext", "nonshppict", "shpinst", "panose", "falt", "wgrffmtfilter",
-    "private1", "background", "do", "ftnsep", "ftnsepc", "ftncn", "aftnsep", "aftnsepc", "aftncn", "defchp", "defpap", "docvar",
-    "nonesttables", "sp"};
+    "colortbl",  "info",         "pict",          "object",       "objdata",    "header",
+    "headerl",   "headerr",      "headerf",       "footer",       "footerl",    "footerr",
+    "footerf",   "revtbl",       "rsidtbl",       "generator",    "themedata",  "colorschememapping",
+    "datastore", "latentstyles", "xmlnstbl",      "filetbl",      "bkmkstart",  "bkmkend",
+    "comment",   "annotation",   "atnid",         "atnauthor",    "atndate",    "atnref",
+    "atntime",   "atnparent",    "template",      "userprops",    "mmathPr",    "pntext",
+    "pntxta",    "pntxtb",       "pnseclvl",      "listtext",     "nonshppict", "shpinst",
+    "panose",    "falt",         "wgrffmtfilter", "private1",     "background", "do",
+    "ftnsep",    "ftnsepc",      "ftncn",         "aftnsep",      "aftnsepc",   "aftncn",
+    "defchp",    "defpap",       "docvar",        "nonesttables", "sp"};
 // extensions that are read; others are passed over with their group
-const std::set<std::string, std::less<>> kExtensions = {"shppict", "listtable", "listoverridetable", "fldinst", "cs", "ts", "pn", "shpinst",
-                                                         "shptxt", "listpicture", "upr", "ud"};
+const std::set<std::string, std::less<>> kExtensions = {
+    "shppict", "listtable", "listoverridetable", "fldinst", "cs", "ts", "pn",
+    "shpinst", "shptxt",    "listpicture",       "upr",     "ud"};
 const std::map<std::string, const char*, std::less<>> kLetters = {
-    {"line", "\n"}, {"tab", "\t"}, {"emdash", "—"}, {"endash", "–"}, {"lquote", "‘"}, {"rquote", "’"}, {"ldblquote", "“"},
-    {"rdblquote", "”"}, {"bullet", "•"}, {"emspace", "\u2003"}, {"enspace", "\u2002"}, {"qmspace", "\u2005"}};
+    {"line", "\n"},  {"tab", "\t"},         {"emdash", "—"},       {"endash", "–"},
+    {"lquote", "‘"}, {"rquote", "’"},       {"ldblquote", "“"},    {"rdblquote", "”"},
+    {"bullet", "•"}, {"emspace", "\u2003"}, {"enspace", "\u2002"}, {"qmspace", "\u2005"}};
 
 constexpr int kNoOutline = 9;
 
@@ -54,9 +60,15 @@ class Reader {
     Document run() {
         for (Token t = next(); t.kind != Token::end; t = next()) {
             switch (t.kind) {
-                case Token::text: read_text(t.name); break;
-                case Token::byte: read_byte(static_cast<char>(*t.value)); break;
-                case Token::open: open_group(); break;
+                case Token::text:
+                    read_text(t.name);
+                    break;
+                case Token::byte:
+                    read_byte(static_cast<char>(*t.value));
+                    break;
+                case Token::open:
+                    open_group();
+                    break;
                 case Token::close:
                     if (stack_.empty()) {
                         at_ = data_.size();
@@ -64,9 +76,14 @@ class Reader {
                         close_group();
                     }
                     break;
-                case Token::sign: read_sign(static_cast<char>(*t.value)); break;
-                case Token::word: read_word(std::string(t.name), t.value); break;
-                case Token::end: break;
+                case Token::sign:
+                    read_sign(static_cast<char>(*t.value));
+                    break;
+                case Token::word:
+                    read_word(std::string(t.name), t.value);
+                    break;
+                case Token::end:
+                    break;
             }
         }
         flush();
@@ -136,7 +153,9 @@ class Reader {
         ++at_;
         const char d = at_ < data_.size() ? data_[at_] : ' ';
         const auto is_letter = [](char k) { return (k >= 'a' && k <= 'z') || (k >= 'A' && k <= 'Z'); };
-        const auto is_digit = [&](size_t i) { return i < data_.size() && data_[i] >= '0' && data_[i] <= '9'; };
+        const auto is_digit = [&](size_t i) {
+            return i < data_.size() && data_[i] >= '0' && data_[i] <= '9';
+        };
         if (is_letter(d)) {
             const size_t from = at_;
             while (at_ < data_.size() && is_letter(data_[at_])) {
@@ -246,7 +265,8 @@ class Reader {
             ch = half_ == 0 ? U'\uFFFD' : 0x10000 + ((half_ - 0xD800) << 10) + (ch - 0xDC00);
         }
         half_ = 0;
-        const std::string text = ch >= 0xF000 && ch <= 0xF0FF ? symbol(ch, font_now().name) : narrow(Text(1, ch));
+        const std::string text =
+            ch >= 0xF000 && ch <= 0xF0FF ? symbol(ch, font_now().name) : narrow(Text(1, ch));
         if (s_.place == Place::title) {
             title_ += text;
         } else if (!in_table_of_file()) {
@@ -258,7 +278,8 @@ class Reader {
     void open_group() {
         flush();
         stack_.push_back(s_);
-        const bool goes_on = s_.place == Place::fonts || s_.place == Place::styles || s_.place == Place::lists || s_.place == Place::overrides;
+        const bool goes_on = s_.place == Place::fonts || s_.place == Place::styles ||
+                             s_.place == Place::lists || s_.place == Place::overrides;
         if (!goes_on) {
             s_.place = Place::text;
         } else if (s_.place != Place::lists) {
@@ -285,7 +306,8 @@ class Reader {
             int level = style_outline_ < kNoOutline ? style_outline_ + 1 : 0;
             for (const char* word : {"heading ", "заголовок ", "titre "}) {
                 const std::string_view w = word;
-                if (name.starts_with(w) && name.size() > w.size() && name[w.size()] > '0' && name[w.size()] <= '9') {
+                if (name.starts_with(w) && name.size() > w.size() && name[w.size()] > '0' &&
+                    name[w.size()] <= '9') {
                     level = name[w.size()] - '0';
                 }
             }
@@ -343,8 +365,10 @@ class Reader {
                 const char d = data_[i + 1];
                 if ((d >= 'a' && d <= 'z') || (d >= 'A' && d <= 'Z')) {
                     size_t end = i + 1;
-                    while (end < data_.size() && ((data_[end] >= 'a' && data_[end] <= 'z') || (data_[end] >= 'A' && data_[end] <= 'Z') ||
-                                                  (data_[end] >= '0' && data_[end] <= '9') || data_[end] == '-')) {
+                    while (end < data_.size() &&
+                           ((data_[end] >= 'a' && data_[end] <= 'z') ||
+                            (data_[end] >= 'A' && data_[end] <= 'Z') ||
+                            (data_[end] >= '0' && data_[end] <= '9') || data_[end] == '-')) {
                         ++end;
                     }
                     if (data_.substr(i, end - i) == "\\l") {
@@ -352,7 +376,8 @@ class Reader {
                     }
                     i = end < data_.size() && data_[end] == ' ' ? end : end - 1;
                 } else if (d == '\'' && i + 3 < data_.size()) {
-                    instruction_ += static_cast<char>(std::strtol(std::string(data_.substr(i + 2, 2)).c_str(), nullptr, 16));
+                    instruction_ += static_cast<char>(
+                        std::strtol(std::string(data_.substr(i + 2, 2)).c_str(), nullptr, 16));
                     i += 3;
                 } else {
                     instruction_ += d == '*' ? "" : std::string(1, d);
@@ -375,7 +400,8 @@ class Reader {
                 text += data_[i];
                 continue;
             }
-            while (i + 1 < data_.size() && (data_[i + 1] == '-' || std::isalnum(static_cast<unsigned char>(data_[i + 1])) != 0)) {
+            while (i + 1 < data_.size() &&
+                   (data_[i + 1] == '-' || std::isalnum(static_cast<unsigned char>(data_[i + 1])) != 0)) {
                 ++i;
             }
             i += i + 1 < data_.size() && data_[i + 1] == ' ' ? 1 : 0;
@@ -420,8 +446,12 @@ class Reader {
         } else if (str::contains(style.name, "quote")) {
             builder_.quote(line);
         } else if (levels != levels_.end() && !levels->second.empty()) {
-            const Level& how = levels->second[std::min(static_cast<size_t>(look_.level), levels->second.size() - 1)];
-            builder_.item(look_.level, is_bullet(how.kind) ? std::nullopt : std::optional(number(std::to_string(look_.list), how.start)), line);
+            const Level& how =
+                levels->second[std::min(static_cast<size_t>(look_.level), levels->second.size() - 1)];
+            builder_.item(look_.level,
+                          is_bullet(how.kind) ? std::nullopt
+                                              : std::optional(number(std::to_string(look_.list), how.start)),
+                          line);
         } else if (look_.numbered) {
             builder_.item(look_.level, *look_.numbered ? std::optional(number("pn", 1)) : std::nullopt, line);
         } else {
@@ -445,7 +475,8 @@ class Reader {
             while (end < data_.size() && data_[end] >= 'a' && data_[end] <= 'z') {
                 ++end;
             }
-            const std::string_view word = i < data_.size() && data_[i] == '\\' ? data_.substr(i + 1, end - i - 1) : ByteView();
+            const std::string_view word =
+                i < data_.size() && data_[i] == '\\' ? data_.substr(i + 1, end - i - 1) : ByteView();
             s_.skip = s_.skip || !kExtensions.contains(word);
             if (word == "ud") {  // the same once more, in Unicode
                 title_.clear();
@@ -600,8 +631,9 @@ class Reader {
             page_ = w == "mac" ? "mac_roman" : w == "pc" ? "cp437" : "cp850";
             return true;
         }
-        static const std::set<std::string, std::less<>> kLooks = {"b", "i", "ul", "strike", "striked", "ulnone", "uld", "uldb", "ulw",
-                                                                   "plain", "f", "v", "deleted", "revised", "deff"};
+        static const std::set<std::string, std::less<>> kLooks = {
+            "b",   "i",     "ul", "strike", "striked", "ulnone",  "uld", "uldb",
+            "ulw", "plain", "f",  "v",      "deleted", "revised", "deff"};
         if (!kLooks.contains(w)) {
             return false;
         }
@@ -679,9 +711,9 @@ class Reader {
     Look look_;
     Builder builder_;
     Spans spans_;
-    Bytes raw_;            // in an old code page, waiting to be decoded
-    int skip_ = 0;         // so many bytes stand for a letter that is read already
-    char32_t half_ = 0;    // the first half of a letter outside of the main plane
+    Bytes raw_;          // in an old code page, waiting to be decoded
+    int skip_ = 0;       // so many bytes stand for a letter that is read already
+    char32_t half_ = 0;  // the first half of a letter outside of the main plane
     std::string page_ = "cp1252";
     std::string title_;
     std::set<std::string> lost_;
@@ -788,8 +820,10 @@ Document read_rtf(ByteView data) {
 
 Bytes to_rtf(const Blocks& blocks, const std::string& title) {
     static constexpr int kSizes[] = {36, 30, 26, 24, 24, 24};
-    std::string out = "{\\rtf1\\ansi\\ansicpg1252\\uc1\\deff0{\\fonttbl{\\f0\\fswiss\\fcharset0 Calibri;}{\\f1\\fmodern\\fcharset0 Courier New;}}"
-                      "{\\colortbl;\\red31\\green79\\blue191;}{\\stylesheet{\\s0 Normal;}{\\s10 Quote;}{\\s11 Code;}";
+    std::string out =
+        "{\\rtf1\\ansi\\ansicpg1252\\uc1\\deff0{\\fonttbl{\\f0\\fswiss\\fcharset0 "
+        "Calibri;}{\\f1\\fmodern\\fcharset0 Courier New;}}"
+        "{\\colortbl;\\red31\\green79\\blue191;}{\\stylesheet{\\s0 Normal;}{\\s10 Quote;}{\\s11 Code;}";
     for (int i = 1; i <= 6; ++i) {
         out += str::format("{\\s%d\\outlinelevel%d\\b\\fs%d heading %d;}", i, i - 1, kSizes[i - 1], i);
     }
@@ -799,23 +833,39 @@ Bytes to_rtf(const Blocks& blocks, const std::string& title) {
         switch (b.kind) {
             case Block::heading: {
                 const int level = std::clamp(b.level, 1, 6);
-                out += str::format("\\pard\\s%d\\outlinelevel%d\\keepn\\sb240\\sa80{\\b\\fs%d ", level, level - 1, kSizes[level - 1]) +
+                out += str::format("\\pard\\s%d\\outlinelevel%d\\keepn\\sb240\\sa80{\\b\\fs%d ", level,
+                                   level - 1, kSizes[level - 1]) +
                        runs(b.spans) + "}\\par\n";
                 break;
             }
             case Block::paragraph:
-                out += "\\pard" + (b.indent > 0 ? "\\li" + std::to_string(b.indent * 120) : side(b.align)) + "\\sa120 " + runs(b.spans) + "\\par\n";
+                out += "\\pard" + (b.indent > 0 ? "\\li" + std::to_string(b.indent * 120) : side(b.align)) +
+                       "\\sa120 " + runs(b.spans) + "\\par\n";
                 break;
             case Block::item:
-                out += b.number ? str::format("\\pard{\\pntext %d.\\tab}{\\*\\pn\\pnlvlbody\\pndec\\pnstart%d{\\pntxta.}}", *b.number, *b.number)
-                                : "\\pard{\\pntext \\bullet\\tab}{\\*\\pn\\pnlvlblt\\pnf0{\\pntxtb\\bullet}}";
-                out += str::format("\\ilvl%d\\li%d\\fi-360 ", b.level, 360 * (b.level + 1)) + runs(b.spans) + "\\par\n";
+                out += b.number
+                           ? str::format(
+                                 "\\pard{\\pntext %d.\\tab}{\\*\\pn\\pnlvlbody\\pndec\\pnstart%d{\\pntxta.}}",
+                                 *b.number, *b.number)
+                           : "\\pard{\\pntext \\bullet\\tab}{\\*\\pn\\pnlvlblt\\pnf0{\\pntxtb\\bullet}}";
+                out += str::format("\\ilvl%d\\li%d\\fi-360 ", b.level, 360 * (b.level + 1)) + runs(b.spans) +
+                       "\\par\n";
                 break;
-            case Block::quote: out += "\\pard\\s10\\li720\\sa120 " + runs(b.spans) + "\\par\n"; break;
-            case Block::code: out += "\\pard\\s11\\sa120{\\f1\\fs20 " + escaped(str::join(b.lines, "\n")) + "}\\par\n"; break;
-            case Block::rule: out += "\\pard\\brdrb\\brdrs\\brdrw10\\brsp20\\par\\pard\n"; break;
-            case Block::page: out += "\\page\n"; break;
-            case Block::table: out += table(b); break;
+            case Block::quote:
+                out += "\\pard\\s10\\li720\\sa120 " + runs(b.spans) + "\\par\n";
+                break;
+            case Block::code:
+                out += "\\pard\\s11\\sa120{\\f1\\fs20 " + escaped(str::join(b.lines, "\n")) + "}\\par\n";
+                break;
+            case Block::rule:
+                out += "\\pard\\brdrb\\brdrs\\brdrw10\\brsp20\\par\\pard\n";
+                break;
+            case Block::page:
+                out += "\\page\n";
+                break;
+            case Block::table:
+                out += table(b);
+                break;
         }
     }
     return out + "}";

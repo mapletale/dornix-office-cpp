@@ -19,11 +19,11 @@
 #include "agenda.h"
 #include "deck.h"
 #include "documents.h"
-#include "picture.h"
 #include "engine.h"
 #include "file_store.h"
 #include "i18n.h"
 #include "numfmt.h"
+#include "picture.h"
 #include "protection.h"
 #include "str.h"
 #include "workbook.h"
@@ -99,9 +99,10 @@ std::string describe(Workbook& book) {
         for (const Place& p : places) {
             const Cell& cell = s->cells.at(p);
             const CellStyle& look = *cell.style;
-            out += "cell\t" + cell_name(p.r, p.c) + "\t" + show(cell.v) + "\t" + one_line(look.fmt) + "\t" + (look.bold ? "b" : "") + (look.italic ? "i" : "") +
-                   (look.underline ? "u" : "") + (look.wrap ? "w" : "") + (look.border ? "o" : "") + "\t" + look.align + "\t" + look.color + "\t" +
-                   look.fill + "\n";
+            out += "cell\t" + cell_name(p.r, p.c) + "\t" + show(cell.v) + "\t" + one_line(look.fmt) + "\t" +
+                   (look.bold ? "b" : "") + (look.italic ? "i" : "") + (look.underline ? "u" : "") +
+                   (look.wrap ? "w" : "") + (look.border ? "o" : "") + "\t" + look.align + "\t" + look.color +
+                   "\t" + look.fill + "\n";
             if (const auto known = s->known.find(p); known != s->known.end()) {
                 out += "known\t" + cell_name(p.r, p.c) + "\t" + show(known->second.second) + "\n";
             }
@@ -205,7 +206,8 @@ std::string answer(Workbook& book, const std::vector<std::string>& q) {
     if (what == "document") {  // file, where to write its text
         const std::filesystem::path file(q.at(1));
         const auto got = documents::read(files::read(file).data, ext_of(file));
-        files::store(q.at(2), "title " + one_line(got.title) + "\nlost " + str::join(got.lost, ", ") + "\n" + markup::show(got.blocks));
+        files::store(q.at(2), "title " + one_line(got.title) + "\nlost " + str::join(got.lost, ", ") + "\n" +
+                                  markup::show(got.blocks));
         return "ok";
     }
     if (what == "rewrite") {
@@ -237,7 +239,9 @@ std::string answer(Workbook& book, const std::vector<std::string>& q) {
         }
         Bytes out = str::format("P6 %d %d 255\n", image->width, image->height);
         for (const pictures::Dot& dot : image->dots) {
-            out += dot.opaque ? Bytes{static_cast<char>(dot.red), static_cast<char>(dot.green), static_cast<char>(dot.blue)} : Bytes(3, '\xFF');
+            out += dot.opaque ? Bytes{static_cast<char>(dot.red), static_cast<char>(dot.green),
+                                      static_cast<char>(dot.blue)}
+                              : Bytes(3, '\xFF');
         }
         files::store(q.at(2), out);
         return "ok";

@@ -115,11 +115,13 @@ TEST_CASE("dBase files are read") {
     };
     const auto padded = [](Bytes text, size_t size) { return text += Bytes(size - text.size(), '\0'); };
     const auto field = [&](const char* name, char type, int width, int digits) {
-        return padded(padded(name, 11) + type + word(0, 4) + static_cast<char>(width) + static_cast<char>(digits), 32);
+        return padded(
+            padded(name, 11) + type + word(0, 4) + static_cast<char>(width) + static_cast<char>(digits), 32);
     };
-    const Bytes data = padded(Bytes("\x03\x7e\x0c\x19") + word(2, 4) + word(32 + 64 + 1, 2) + word(17, 2), 32) +
-                       field("NAME", 'C', 10, 0) + field("SUM", 'N', 6, 2) + "\r" + " Ann       " + " 10.50" +
-                       "*Gone      " + "  1.00" + "\x1a";
+    const Bytes data =
+        padded(Bytes("\x03\x7e\x0c\x19") + word(2, 4) + word(32 + 64 + 1, 2) + word(17, 2), 32) +
+        field("NAME", 'C', 10, 0) + field("SUM", 'N', 6, 2) + "\r" + " Ann       " + " 10.50" +
+        "*Gone      " + "  1.00" + "\x1a";
     Cards d;
     d.load(data, ".dbf");
     REQUIRE(d.records.size() == 1);
@@ -128,7 +130,8 @@ TEST_CASE("dBase files are read") {
 }
 
 TEST_CASE("a damaged database is refused") {
-    for (const Bytes& data : {Bytes("PK\3\4 broken"), Bytes("text"), Bytes(100, '\0'), Bytes("{\"format\": \"dornix-database\", \"fields\": 1}")}) {
+    for (const Bytes& data : {Bytes("PK\3\4 broken"), Bytes("text"), Bytes(100, '\0'),
+                              Bytes("{\"format\": \"dornix-database\", \"fields\": 1}")}) {
         CHECK_THROWS_AS(Cards().load(data, ".dxdb"), FormatError);
     }
 }

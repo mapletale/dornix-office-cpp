@@ -29,7 +29,8 @@ constexpr int kFarthest = 60, kMostSpaces = 1000, kMostCells = 100;
 }  // namespace
 
 double odf_length(const std::string& s) {
-    static constexpr std::pair<const char*, double> kUnits[] = {{"cm", 1}, {"mm", 0.1}, {"inch", 2.54}, {"in", 2.54}, {"pt", 2.54 / 72}};
+    static constexpr std::pair<const char*, double> kUnits[] = {
+        {"cm", 1}, {"mm", 0.1}, {"inch", 2.54}, {"in", 2.54}, {"pt", 2.54 / 72}};
     for (const auto& [unit, size] : kUnits) {
         if (s.ends_with(unit)) {
             return str::to_double(s.substr(0, s.size() - std::string_view(unit).size())) * size;
@@ -116,7 +117,8 @@ class OdfReader {
                 for (const Node& level : s.kids) {
                     if (level.find("text:level") != nullptr) {
                         levels[level.number("text:level", 1) - 1] =
-                            level.is("text:list-level-style-number") && level.get("style:num-format", "1")[0] != 0;
+                            level.is("text:list-level-style-number") &&
+                            level.get("style:num-format", "1")[0] != 0;
                     }
                 }
                 return false;
@@ -124,15 +126,18 @@ class OdfReader {
             if (!s.is("style:style")) {
                 return true;
             }
-            const Node *letters = s.child("style:text-properties"), *look = s.child("style:paragraph-properties");
+            const Node *letters = s.child("style:text-properties"),
+                       *look = s.child("style:paragraph-properties");
             Style style;
             if (letters != nullptr) {
-                const std::string weight = letters->get("fo:font-weight"), font = letters->get("fo:font-family");
+                const std::string weight = letters->get("fo:font-weight"),
+                                  font = letters->get("fo:font-family");
                 style.marks.bold = weight == "bold" || (str::is_digits(weight) && str::to_int(weight) >= 600);
                 style.marks.italic = letters->get("fo:font-style") == "italic";
                 style.marks.underline = letters->get("style:text-underline-style", "none") != "none";
                 style.marks.strike = letters->get("style:text-line-through-style", "none") != "none";
-                style.marks.code = is_fixed_font(str::trim(font.empty() ? letters->get("style:font-name") : font, "'\""));
+                style.marks.code =
+                    is_fixed_font(str::trim(font.empty() ? letters->get("style:font-name") : font, "'\""));
             }
             const std::string name = s.get("style:name"), family = s.get("style:family");
             if (family == "text") {
@@ -164,7 +169,9 @@ class OdfReader {
             name = s.parent;
         }
         out.names.insert(str::lower(str::replace(name, "_20_", " ")));
-        out.align = align == "center" ? Align::center : align == "end" || align == "right" ? Align::right : Align::left;
+        out.align = align == "center"                    ? Align::center
+                    : align == "end" || align == "right" ? Align::right
+                                                         : Align::left;
         return out;
     }
 
@@ -270,7 +277,8 @@ class OdfReader {
             if (tag == "h") {
                 const Spans spans = spans_of(k, true);
                 if (!markup::is_blank(spans)) {
-                    out_.blocks.push_back(Block::of_heading(std::clamp(k.number("text:outline-level", 1), 1, 6), spans));
+                    out_.blocks.push_back(
+                        Block::of_heading(std::clamp(k.number("text:outline-level", 1), 1, 6), spans));
                 }
             } else if (tag == "p") {
                 paragraph(k, list);
@@ -278,8 +286,8 @@ class OdfReader {
                 read_list(k, list);
             } else if (tag == "table") {
                 table(k);
-            } else if (tag == "section" || tag == "table-of-content" || tag == "index-body" || tag == "list-item" ||
-                       tag == "numbered-paragraph") {
+            } else if (tag == "section" || tag == "table-of-content" || tag == "index-body" ||
+                       tag == "list-item" || tag == "numbered-paragraph") {
                 walk(k, {list.depth, list.style, false, std::nullopt});
             } else if (tag == "frame") {
                 add_boxes(k);
@@ -315,7 +323,8 @@ class OdfReader {
             blocks.push_back(Block::of_heading(1, spans));
         } else {
             const int indent = look.align == Align::left && look.left >= kFarRight
-                                   ? std::min(kFarthest, static_cast<int>(look.left / kLetter + 0.5)) : 0;
+                                   ? std::min(kFarthest, static_cast<int>(look.left / kLetter + 0.5))
+                                   : 0;
             blocks.push_back(Block::of_text(spans, look.align, indent));
         }
     }
@@ -324,7 +333,8 @@ class OdfReader {
         const std::string style = el.get("text:style-name", outer.style.c_str());
         const auto levels = lists_.find(style);
         const int depth = outer.depth + 1;
-        const bool is_ordered = levels != lists_.end() && levels->second.contains(depth) && levels->second.at(depth);
+        const bool is_ordered =
+            levels != lists_.end() && levels->second.contains(depth) && levels->second.at(depth);
         int number = 0;
         for (const Node& item : el.kids) {
             if (item.is("text:list-item") || item.is("text:list-header")) {
@@ -345,7 +355,10 @@ class OdfReader {
             for (const Node& cell : line.kids) {
                 if (cell.is("table:table-cell") || cell.is("table:covered-table-cell")) {
                     const Spans inside = paragraphs(cell, &columns, row.size());
-                    row.insert(row.end(), static_cast<size_t>(std::clamp(cell.number("table:number-columns-repeated", 1), 1, kMostCells)), inside);
+                    row.insert(row.end(),
+                               static_cast<size_t>(std::clamp(cell.number("table:number-columns-repeated", 1),
+                                                              1, kMostCells)),
+                               inside);
                 }
             }
             if (!row.empty()) {

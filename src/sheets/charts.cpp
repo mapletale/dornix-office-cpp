@@ -17,7 +17,8 @@ namespace {
 
 constexpr TextView kFills = U"█▓▒░█▓▒░";
 constexpr TextView kMarks = U"■♦•○▲▼◊□";
-constexpr const char* kHex[] = {"#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"};
+constexpr const char* kHex[] = {"#257de0", "#f47230", "#00b894", "#f2a600",
+                                "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"};
 constexpr double kPi = 3.14159265358979323846;
 
 using List = std::vector<std::optional<double>>;
@@ -168,14 +169,22 @@ void draw_bars(Canvas& canvas, int top, const Strings& cats, const AllSeries& se
         row += gap;
     }
     if (shown < count) {
-        canvas.put(canvas.height() - 1, 0, str::pad(str::say("... and %d more", count - shown), canvas.width()), kMuted);
+        canvas.put(canvas.height() - 1, 0,
+                   str::pad(str::say("... and %d more", count - shown), canvas.width()), kMuted);
     }
 }
 
 class Plot {
   public:
-    Plot(Canvas& canvas, int top, const std::string& kind, const Strings& cats, const AllSeries& series, const Limits& all)
-        : canvas_(canvas), top_(top), kind_(kind), cats_(cats), series_(series), low_(all.low), high_(all.high) {}
+    Plot(Canvas& canvas, int top, const std::string& kind, const Strings& cats, const AllSeries& series,
+         const Limits& all)
+        : canvas_(canvas),
+          top_(top),
+          kind_(kind),
+          cats_(cats),
+          series_(series),
+          low_(all.low),
+          high_(all.high) {}
 
     void draw() {
         const bool line = kind_ == "line";
@@ -261,7 +270,8 @@ class Plot {
                 }
                 return sum;
             };
-            std::stable_sort(order.begin(), order.end(), [&](size_t a, size_t b) { return size(a) > size(b); });
+            std::stable_sort(order.begin(), order.end(),
+                             [&](size_t a, size_t b) { return size(a) > size(b); });
         }
         for (const size_t k : order) {
             const int slot = static_cast<int>(k);
@@ -288,7 +298,8 @@ class Plot {
             }
             if (line) {
                 for (const auto& [x, v] : points) {
-                    canvas_.put(base_ - iround(height_of(v) / 2), static_cast<int>(x), Text(1, kMarks[k]), slot);
+                    canvas_.put(base_ - iround(height_of(v) / 2), static_cast<int>(x), Text(1, kMarks[k]),
+                                slot);
                 }
             }
         }
@@ -297,12 +308,15 @@ class Plot {
     // Names of the points: all that fit without touching
     void draw_names() {
         const int longest = std::min(std::max(1, widest(cats_, cats_.size())), 12);
-        const size_t every = static_cast<size_t>(std::max(1.0, std::ceil((longest + 1) / std::max(slot_, 0.01))));
+        const size_t every =
+            static_cast<size_t>(std::max(1.0, std::ceil((longest + 1) / std::max(slot_, 0.01))));
         int end = -1;
         for (size_t i = 0; i < cats_.size(); i += every) {
-            const std::string name = left_part(cats_[i], std::max(static_cast<int>(slot_ * static_cast<double>(every)) - 1, 1));
+            const std::string name =
+                left_part(cats_[i], std::max(static_cast<int>(slot_ * static_cast<double>(every)) - 1, 1));
             const int width = str::width(name);
-            const int x = std::max(0, std::min(static_cast<int>(centers_[i]) - width / 2, canvas_.width() - width));
+            const int x =
+                std::max(0, std::min(static_cast<int>(centers_[i]) - width / 2, canvas_.width() - width));
             if (x > end) {
                 canvas_.put(base_ + 1, x, name);
                 end = x + width;
@@ -324,7 +338,11 @@ class Plot {
 }  // namespace
 
 std::vector<std::pair<std::string, std::string>> kind_names() {
-    return {{"column", _s("Columns")}, {"bar", _s("Bars")}, {"line", _s("Lines")}, {"area", _s("Areas")}, {"pie", _s("Shares (pie)")}};
+    return {{"column", _s("Columns")},
+            {"bar", _s("Bars")},
+            {"line", _s("Lines")},
+            {"area", _s("Areas")},
+            {"pie", _s("Shares (pie)")}};
 }
 
 std::vector<double> ticks(double low, double high, int n) {
@@ -334,7 +352,8 @@ std::vector<double> ticks(double low, double high, int n) {
         high = low == high ? 1 : high;
     }
     // halves: the difference of the largest numbers is more than a number can be
-    const double raw = std::max((high / 2 - low / 2) / std::max(1, n) * 2, std::numeric_limits<double>::min());
+    const double raw =
+        std::max((high / 2 - low / 2) / std::max(1, n) * 2, std::numeric_limits<double>::min());
     if (!std::isfinite(raw)) {
         return {low, high};
     }
@@ -363,7 +382,8 @@ std::string label(double v) {
         double from, unit;
         const char* name;
     };
-    for (const Size& size : {Size{1e12, 1e12, N_("T")}, {1e9, 1e9, N_("B")}, {1e6, 1e6, N_("M")}, {1e4, 1e3, N_("K")}}) {
+    for (const Size& size :
+         {Size{1e12, 1e12, N_("T")}, {1e9, 1e9, N_("B")}, {1e6, 1e6, N_("M")}, {1e4, 1e3, N_("K")}}) {
         if (std::abs(v) >= size.from) {
             return numfmt::show(rounded(v / size.unit, 4)).text + _s(size.name);
         }
@@ -372,7 +392,9 @@ std::string label(double v) {
 }
 
 Canvas::Canvas(int width, int height)
-    : width_(std::max(1, width)), height_(std::max(1, height)), cells_(static_cast<size_t>(width_) * static_cast<size_t>(height_)) {}
+    : width_(std::max(1, width)),
+      height_(std::max(1, height)),
+      cells_(static_cast<size_t>(width_) * static_cast<size_t>(height_)) {}
 
 bool Canvas::is_free(int row, int col) const {
     return row >= 0 && row < height_ && col >= 0 && col < width_ && at(row, col).text == U" ";
@@ -500,16 +522,19 @@ std::string svg_pie(const Data& data, int height) {
             out += str::format("<circle cx=\"%g\" cy=\"%g\" r=\"%g\" fill=\"%s\">", cx, cy, radius, kHex[0]) +
                    tip("", name, value) + "</circle>";
         } else {
-            out += str::format("<path d=\"M%g %gL%.2f %.2fA%g %g 0 %d 1 %.2f %.2fZ\" fill=\"%s\" stroke=\"#ffffff\" "
-                               "stroke-width=\"2\">",
-                               cx, cy, cx + radius * std::cos(a), cy + radius * std::sin(a), radius, radius,
-                               b - a > kPi ? 1 : 0, cx + radius * std::cos(b), cy + radius * std::sin(b), kHex[i]) +
+            out += str::format(
+                       "<path d=\"M%g %gL%.2f %.2fA%g %g 0 %d 1 %.2f %.2fZ\" fill=\"%s\" stroke=\"#ffffff\" "
+                       "stroke-width=\"2\">",
+                       cx, cy, cx + radius * std::cos(a), cy + radius * std::sin(a), radius, radius,
+                       b - a > kPi ? 1 : 0, cx + radius * std::cos(b), cy + radius * std::sin(b), kHex[i]) +
                    tip("", name, value) + "</path>";
         }
         a = b;
         const int y = 60 + static_cast<int>(i) * 24;
-        out += str::format("<rect x=\"400\" y=\"%d\" width=\"12\" height=\"12\" rx=\"2\" fill=\"%s\"/><text x=\"420\" y=\"%d\">",
-                           y, kHex[i], y + 11) +
+        out += str::format(
+                   "<rect x=\"400\" y=\"%d\" width=\"12\" height=\"12\" rx=\"2\" fill=\"%s\"/><text "
+                   "x=\"420\" y=\"%d\">",
+                   y, kHex[i], y + 11) +
                str::escape(name) + " - " + str::escape(numfmt::show(value / total, "0.0%").text) + "</text>";
     }
     return out;
@@ -523,13 +548,16 @@ size_t longest(const Strings& texts) {
     return out;
 }
 
-std::string svg_plot(const Chart& chart, const Data& data, const AllSeries& series, const Limits& all, int width, int height) {
+std::string svg_plot(const Chart& chart, const Data& data, const AllSeries& series, const Limits& all,
+                     int width, int height) {
     std::string out;
     if (series.size() > 1) {
         int x = 60;
         for (size_t i = 0; i < series.size(); ++i) {
-            out += str::format("<rect x=\"%d\" y=\"34\" width=\"12\" height=\"12\" rx=\"2\" fill=\"%s\"/><text x=\"%d\" y=\"44\">",
-                               x, kHex[i], x + 17) +
+            out += str::format(
+                       "<rect x=\"%d\" y=\"34\" width=\"12\" height=\"12\" rx=\"2\" fill=\"%s\"/><text "
+                       "x=\"%d\" y=\"44\">",
+                       x, kHex[i], x + 17) +
                    str::escape(series[i].first) + "</text>";
             x += 34 + 7 * static_cast<int>(str::length(series[i].first));
         }
@@ -554,22 +582,30 @@ std::string svg_plot(const Chart& chart, const Data& data, const AllSeries& seri
     };
     for (size_t i = 0; i < marks.size(); ++i) {
         const double p = place(marks[i]);
-        out += flat ? str::format("<line x1=\"%.1f\" y1=\"%d\" x2=\"%.1f\" y2=\"%d\" stroke=\"#e4e4e4\"/><text x=\"%.1f\" "
-                                  "y=\"%d\" fill=\"#666666\" text-anchor=\"middle\">",
-                                  p, top, p, bottom, p, bottom + 18)
-                    : str::format("<line x1=\"%d\" y1=\"%.1f\" x2=\"%d\" y2=\"%.1f\" stroke=\"#e4e4e4\"/><text x=\"%d\" "
-                                  "y=\"%.1f\" fill=\"#666666\" text-anchor=\"end\">",
-                                  left, p, right, p, left - 8, p + 4);
+        out +=
+            flat ? str::format(
+                       "<line x1=\"%.1f\" y1=\"%d\" x2=\"%.1f\" y2=\"%d\" stroke=\"#e4e4e4\"/><text "
+                       "x=\"%.1f\" "
+                       "y=\"%d\" fill=\"#666666\" text-anchor=\"middle\">",
+                       p, top, p, bottom, p, bottom + 18)
+                 : str::format(
+                       "<line x1=\"%d\" y1=\"%.1f\" x2=\"%d\" y2=\"%.1f\" stroke=\"#e4e4e4\"/><text x=\"%d\" "
+                       "y=\"%.1f\" fill=\"#666666\" text-anchor=\"end\">",
+                       left, p, right, p, left - 8, p + 4);
         out += str::escape(labels[i]) + "</text>";
     }
     const size_t count = data.cats.size();
     const double slot = static_cast<double>(flat ? bottom - top : right - left) / static_cast<double>(count);
-    const auto every = static_cast<size_t>(std::max(1.0, std::ceil((flat ? 16 : 8 * std::min(12, names) + 8) / slot)));
+    const auto every =
+        static_cast<size_t>(std::max(1.0, std::ceil((flat ? 16 : 8 * std::min(12, names) + 8) / slot)));
     const auto middle = [&](size_t i) { return slot * (static_cast<double>(i) + 0.5); };
     for (size_t i = 0; i < count; i += every) {
-        const std::string name = str::length(data.cats[i]) <= 24 ? data.cats[i] : str::part(data.cats[i], 0, 23) + "…";
-        out += flat ? str::format("<text x=\"%d\" y=\"%.1f\" text-anchor=\"end\">", left - 8, top + middle(i) + 4)
-                    : str::format("<text x=\"%.1f\" y=\"%d\" text-anchor=\"middle\">", left + middle(i), bottom + 18);
+        const std::string name =
+            str::length(data.cats[i]) <= 24 ? data.cats[i] : str::part(data.cats[i], 0, 23) + "…";
+        out += flat ? str::format("<text x=\"%d\" y=\"%.1f\" text-anchor=\"end\">", left - 8,
+                                  top + middle(i) + 4)
+                    : str::format("<text x=\"%.1f\" y=\"%d\" text-anchor=\"middle\">", left + middle(i),
+                                  bottom + 18);
         out += str::escape(name) + "</text>";
     }
     const bool columns = flat || chart.kind == "column";
@@ -587,23 +623,27 @@ std::string svg_plot(const Chart& chart, const Data& data, const AllSeries& seri
             }
             const double v = *list[i];
             if (columns) {
-                const double start = (flat ? top : left) + middle(i) + (static_cast<double>(k) - per / 2) * (thick + 2) + 1;
+                const double start =
+                    (flat ? top : left) + middle(i) + (static_cast<double>(k) - per / 2) * (thick + 2) + 1;
                 const double a = std::min(place(0), place(v));
                 const double size = std::max(place(0), place(v)) - a;
-                out += str::format("<rect x=\"%.1f\" y=\"%.1f\" width=\"%.1f\" height=\"%.1f\" rx=\"%g\" fill=\"%s\">",
-                                   flat ? a : start, flat ? start : a, flat ? size : thick, flat ? thick : size,
-                                   std::min(3.0, thick / 3), kHex[k]) +
-                       tip(name, data.cats[i], v) + "</rect>";
+                out +=
+                    str::format(
+                        "<rect x=\"%.1f\" y=\"%.1f\" width=\"%.1f\" height=\"%.1f\" rx=\"%g\" fill=\"%s\">",
+                        flat ? a : start, flat ? start : a, flat ? size : thick, flat ? thick : size,
+                        std::min(3.0, thick / 3), kHex[k]) +
+                    tip(name, data.cats[i], v) + "</rect>";
                 continue;
             }
             const double x = left + middle(i);
             path += str::format("%s%.1f,%.1f", path.empty() ? "" : " ", x, place(v));
             first = first < 0 ? x : first;
             last = x;
-            const std::string dot =
-                str::format("<circle cx=\"%.1f\" cy=\"%.1f\" r=\"4\" fill=\"%s\" stroke=\"#ffffff\" stroke-width=\"2\">", x,
-                            place(v), kHex[k]) +
-                tip(name, data.cats[i], v) + "</circle>";
+            const std::string dot = str::format(
+                                        "<circle cx=\"%.1f\" cy=\"%.1f\" r=\"4\" fill=\"%s\" "
+                                        "stroke=\"#ffffff\" stroke-width=\"2\">",
+                                        x, place(v), kHex[k]) +
+                                    tip(name, data.cats[i], v) + "</circle>";
             dots = points <= 60 ? dots + dot : dot;
         }
         if (columns || path.empty()) {
@@ -614,8 +654,10 @@ std::string svg_plot(const Chart& chart, const Data& data, const AllSeries& seri
                    str::format(" %.1f,%.1f\" fill=\"%s\" opacity=\"0.12\"/>", last, place(0), kHex[k]);
         }
         out += "<polyline points=\"" + path +
-               str::format("\" fill=\"none\" stroke=\"%s\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>",
-                           kHex[k]) +
+               str::format(
+                   "\" fill=\"none\" stroke=\"%s\" stroke-width=\"2\" stroke-linejoin=\"round\" "
+                   "stroke-linecap=\"round\"/>",
+                   kHex[k]) +
                dots;
     }
     return out;
@@ -629,14 +671,17 @@ std::string to_svg(const Chart& chart, const Data& data, int width, int height) 
         series.resize(std::size(kHex));
     }
     const Limits all = limits(series);
-    std::string out = str::format("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 %d %d\" width=\"%d\" height=\"%d\" "
-                                  "role=\"img\" font-family=\"Calibri,Arial,sans-serif\" font-size=\"12\" fill=\"#191919\">"
-                                  "<rect width=\"100%%\" height=\"100%%\" fill=\"#ffffff\"/>"
-                                  "<text x=\"%d\" y=\"22\" font-size=\"16\" text-anchor=\"middle\">",
-                                  width, height, width, height, width / 2) +
-                      str::escape(chart.title) + "</text>";
+    std::string out =
+        str::format(
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 %d %d\" width=\"%d\" height=\"%d\" "
+            "role=\"img\" font-family=\"Calibri,Arial,sans-serif\" font-size=\"12\" fill=\"#191919\">"
+            "<rect width=\"100%%\" height=\"100%%\" fill=\"#ffffff\"/>"
+            "<text x=\"%d\" y=\"22\" font-size=\"16\" text-anchor=\"middle\">",
+            width, height, width, height, width / 2) +
+        str::escape(chart.title) + "</text>";
     if (!all.empty() && !data.cats.empty()) {
-        out += chart.kind == "pie" ? svg_pie(data, height) : svg_plot(chart, data, series, all, width, height);
+        out +=
+            chart.kind == "pie" ? svg_pie(data, height) : svg_plot(chart, data, series, all, width, height);
     }
     return out + "</svg>";
 }

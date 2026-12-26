@@ -44,7 +44,8 @@ const Func* function(const std::string& name) {
 }
 
 const std::vector<std::string>& function_groups() {
-    static const std::vector<std::string> all = {"math", "stat", "logic", "text", "date", "lookup", "money", "info"};
+    static const std::vector<std::string> all = {"math", "stat",   "logic", "text",
+                                                 "date", "lookup", "money", "info"};
     return all;
 }
 

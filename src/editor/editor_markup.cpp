@@ -113,7 +113,9 @@ void Editor::cmd_markup() {
         width = std::max(width, str::width(_s(row.title)));
     }
     for (const Row& row : kRows) {
-        const Text sample = *row.before == 0 ? U"" : row.act == Act::below ? Text(row.before) : row.before + Text(U"...") + row.after;
+        const Text sample = *row.before == 0        ? U""
+                            : row.act == Act::below ? Text(row.before)
+                                                    : row.before + Text(U"...") + row.after;
         items.push_back(str::trim_end(str::pad(_s(row.title), width) + "   " + narrow(sample)));
     }
     const auto chosen = choose_one(ui_, _s("Headings, lists, tables"), items, 0, true);
@@ -126,10 +128,18 @@ void Editor::cmd_markup() {
         case Act::look:
             show_book({}, path("text.md"), unicode::to_utf8(d.buffer.text()), Encoding::utf8);
             return;
-        case Act::link: insert_link(); break;
-        case Act::table: insert_table(); break;
-        case Act::contents: insert_contents(); break;
-        case Act::lines: mark_lines(row.before, row.after); break;
+        case Act::link:
+            insert_link();
+            break;
+        case Act::table:
+            insert_table();
+            break;
+        case Act::contents:
+            insert_contents();
+            break;
+        case Act::lines:
+            mark_lines(row.before, row.after);
+            break;
         case Act::below:
             d.clear_selection();
             d.set_cursor({d.cursor().row, std::ssize(d.line())});
@@ -175,7 +185,8 @@ void Editor::insert_contents() {
     }
     std::string text;
     for (const markup::Block& head : heads) {
-        text += std::string(static_cast<size_t>(head.level - top) * 3, ' ') + "- " + markup::plain(head.spans) + "\n";
+        text += std::string(static_cast<size_t>(head.level - top) * 3, ' ') + "- " +
+                markup::plain(head.spans) + "\n";
     }
     doc().insert_text(wide(text));
 }
@@ -212,7 +223,9 @@ void Editor::mark_lines(const Text& before, const Text& after) {
 void Editor::insert_table() {
     Form form(ui_, _s("Table"));
     form.edit("cols", _s("&Columns:"), "3").edit("rows", _s("&Rows:"), "3").verify([](const Form& f) {
-        return is_small_number(f.trimmed("cols")) && is_small_number(f.trimmed("rows")) ? "" : _s("Not a suitable number");
+        return is_small_number(f.trimmed("cols")) && is_small_number(f.trimmed("rows"))
+                   ? ""
+                   : _s("Not a suitable number");
     });
     if (!form.run()) {
         return;
@@ -239,8 +252,11 @@ void Editor::insert_table() {
 
 // ------------------------------------------------------------ export
 void Editor::cmd_export_document() {
-    const std::vector<std::pair<std::string, std::string>> kinds{
-        {".docx", "Word (DOCX)"}, {".odt", "LibreOffice (ODT)"}, {".rtf", "RTF"}, {".html", "HTML"}, {".pdf", "PDF"}};
+    const std::vector<std::pair<std::string, std::string>> kinds{{".docx", "Word (DOCX)"},
+                                                                 {".odt", "LibreOffice (ODT)"},
+                                                                 {".rtf", "RTF"},
+                                                                 {".html", "HTML"},
+                                                                 {".pdf", "PDF"}};
     std::vector<std::string> items;
     for (const auto& [ext, title] : kinds) {
         items.push_back(title);
@@ -352,8 +368,9 @@ void Editor::cmd_merge() {
     const std::string text = narrow(doc().buffer.text());
     const std::vector<std::string> used = letters::fields(text);
     if (used.empty()) {
-        ui_.message(say("Letters"), say("There are no fields in the text yet. Choose Tools - Field of a letter: "
-                                        "it puts {{Name}} where the name should be."));
+        ui_.message(say("Letters"),
+                    say("There are no fields in the text yet. Choose Tools - Field of a letter: "
+                        "it puts {{Name}} where the name should be."));
         return;
     }
     if (!choose_records()) {
@@ -363,9 +380,9 @@ void Editor::cmd_merge() {
     std::vector<std::string> wrong;
     for (const std::string& field : used) {
         const std::string name = str::lower(field);
-        if (name != str::lower(_s("Today")) && std::none_of(records[0].begin(), records[0].end(), [&](const auto& item) {
-                return str::lower(item.first) == name;
-            })) {
+        if (name != str::lower(_s("Today")) &&
+            std::none_of(records[0].begin(), records[0].end(),
+                         [&](const auto& item) { return str::lower(item.first) == name; })) {
             wrong.push_back(field);
         }
     }
@@ -375,8 +392,9 @@ void Editor::cmd_merge() {
                                    1)) {
         return;
     }
-    const auto how = choose_one(ui_, str::say("Letters: %d", records.size()),
-                                {_s("All in one new text, each from a new page"), _s("Every letter in a file of its own...")});
+    const auto how = choose_one(
+        ui_, str::say("Letters: %d", records.size()),
+        {_s("All in one new text, each from a new page"), _s("Every letter in a file of its own...")});
     if (!how) {
         return;
     }
@@ -411,14 +429,17 @@ void Editor::cmd_merge() {
                 }
             }
             for (char& ch : who) {
-                if (static_cast<unsigned char>(ch) < 32 || std::string_view("\\/:*?\"<>|").find(ch) != std::string_view::npos) {
+                if (static_cast<unsigned char>(ch) < 32 ||
+                    std::string_view("\\/:*?\"<>|").find(ch) != std::string_view::npos) {
                     ch = ' ';
                 }
             }
-            const Text name = wide(str::zfill(std::to_string(written + 1), 3) + " " + str::trim(who)).substr(0, 64);
+            const Text name =
+                wide(str::zfill(std::to_string(written + 1), 3) + " " + str::trim(who)).substr(0, 64);
             const path file = folder / paths::from_text(name + wide(ext));
             if (paths::find(file)) {
-                throw FormatError(str::say("There is a file with this name already: %s", paths::to_text(file)));
+                throw FormatError(
+                    str::say("There is a file with this name already: %s", paths::to_text(file)));
             }
             write_over(file, ext == ".txt" ? made[written] : WordDocument::encode(wide(made[written]), ext));
             ++written;

@@ -219,10 +219,12 @@ Bytes pack(const std::vector<File>& files) {
 std::vector<File> salvage(ByteView data) {
     std::vector<File> out;
     uint64_t left = kMostData;
-    for (size_t at = data.find(kFileMark); at != data.npos && at + kFileHeader <= data.size() && out.size() < 20000;) {
+    for (size_t at = data.find(kFileMark);
+         at != data.npos && at + kFileHeader <= data.size() && out.size() < 20000;) {
         const auto method = number(data, at + 8, 2);
         const auto size = number(data, at + 18, 4);
-        const auto name = static_cast<size_t>(number(data, at + 26, 2)), more = static_cast<size_t>(number(data, at + 28, 2));
+        const auto name = static_cast<size_t>(number(data, at + 26, 2)),
+                   more = static_cast<size_t>(number(data, at + 28, 2));
         const size_t start = at + kFileHeader + name + more;
         if (start > data.size()) {
             break;
@@ -231,10 +233,12 @@ std::vector<File> salvage(ByteView data) {
         if (method == stored) {
             file.data = data.substr(start, static_cast<size_t>(size));
         } else if (method == deflated) {
-            file.data = inflate_some(data.substr(start), static_cast<size_t>(std::min<uint64_t>(left, uint64_t{200} << 20)));
+            file.data = inflate_some(data.substr(start),
+                                     static_cast<size_t>(std::min<uint64_t>(left, uint64_t{200} << 20)));
         }
         left -= std::min<uint64_t>(left, file.data.size());
-        const bool is_new = std::none_of(out.begin(), out.end(), [&](const File& f) { return f.name == file.name; });
+        const bool is_new =
+            std::none_of(out.begin(), out.end(), [&](const File& f) { return f.name == file.name; });
         if (!file.data.empty() && !file.name.ends_with('/') && is_new) {
             out.push_back(std::move(file));
         }

@@ -24,14 +24,14 @@ using markup::Span;
 using markup::Spans;
 using pdf::Object;
 
-constexpr int kDeepestForm = 12;     // forms in forms
-constexpr double kWordGap = 0.18;    // of the size of letters: a space
-constexpr double kColumnGap = 2.0;   // a column of a table
+constexpr int kDeepestForm = 12;    // forms in forms
+constexpr double kWordGap = 0.18;   // of the size of letters: a space
+constexpr double kColumnGap = 2.0;  // a column of a table
 
 using Matrix = std::array<double, 6>;
 Matrix times(const Matrix& a, const Matrix& b) {
-    return {a[0] * b[0] + a[1] * b[2],        a[0] * b[1] + a[1] * b[3],        a[2] * b[0] + a[3] * b[2],
-            a[2] * b[1] + a[3] * b[3],        a[4] * b[0] + a[5] * b[2] + b[4], a[4] * b[1] + a[5] * b[3] + b[5]};
+    return {a[0] * b[0] + a[1] * b[2], a[0] * b[1] + a[1] * b[3],        a[2] * b[0] + a[3] * b[2],
+            a[2] * b[1] + a[3] * b[3], a[4] * b[0] + a[5] * b[2] + b[4], a[4] * b[1] + a[5] * b[3] + b[5]};
 }
 
 struct Line {
@@ -43,7 +43,8 @@ struct Line {
 // ==================================================================== lines of a page
 class Page {
   public:
-    Page(const pdf::File& file, const Object& page, std::map<const Object*, std::unique_ptr<pdf::Font>>& fonts)
+    Page(const pdf::File& file, const Object& page,
+         std::map<const Object*, std::unique_ptr<pdf::Font>>& fonts)
         : file_(file), fonts_(fonts) {
         read_links(page);
         const Object& contents = file.get(page, "Contents");
@@ -77,7 +78,8 @@ class Page {
                 for (size_t i = 0; i < 4; ++i) {
                     v[i] = file_.follow(r[i]).value;
                 }
-                links_.push_back({std::min(v[0], v[2]), std::min(v[1], v[3]), std::max(v[0], v[2]), std::max(v[1], v[3]), address});
+                links_.push_back({std::min(v[0], v[2]), std::min(v[1], v[3]), std::max(v[0], v[2]),
+                                  std::max(v[1], v[3]), address});
             }
         }
     }
@@ -102,7 +104,9 @@ class Page {
         pdf::Lexer lexer(content);
         std::vector<Object> args;
         const auto number = [&](size_t i) { return i < args.size() ? args[i].value : 0; };
-        const auto matrix = [&] { return Matrix{number(0), number(1), number(2), number(3), number(4), number(5)}; };
+        const auto matrix = [&] {
+            return Matrix{number(0), number(1), number(2), number(3), number(4), number(5)};
+        };
         const auto move = [&](double x, double y) { text = line = times({1, 0, 0, 1, x, y}, line); };
         for (Object o = lexer.next(); !(o.is(Object::word) && o.text.empty()); o = lexer.next()) {
             if (!o.is(Object::word)) {
@@ -167,13 +171,16 @@ class Page {
                         own[i] = file_.follow(m[i]).value;
                     }
                     const Object& inside = file_.get(form, "Resources");
-                    run(file_.content(form), inside.dict ? inside : resources, times(own, s.matrix), depth + 1);
+                    run(file_.content(form), inside.dict ? inside : resources, times(own, s.matrix),
+                        depth + 1);
                 }
             } else if (op == "BI") {  // a picture in the text
                 size_t end = content.find("ID", lexer.at());
                 while (end != content.npos) {
                     end = content.find("EI", end + 2);
-                    const auto blank = [&](size_t i) { return i >= content.size() || ByteView(" \n\r\t").find(content[i]) != ByteView::npos; };
+                    const auto blank = [&](size_t i) {
+                        return i >= content.size() || ByteView(" \n\r\t").find(content[i]) != ByteView::npos;
+                    };
                     if (end == content.npos || (blank(end - 1) && blank(end + 2))) {
                         break;
                     }
@@ -190,7 +197,8 @@ class Page {
         }
         for (const pdf::Font::Letter& letter : s.font->read(string)) {
             const Matrix all = times(times({s.size * s.scale, 0, 0, s.size, 0, s.rise}, text), s.matrix);
-            const double advance = letter.width * s.size * s.scale + (s.letter_space + (letter.is_space ? s.word_space : 0)) * s.scale;
+            const double advance = letter.width * s.size * s.scale +
+                                   (s.letter_space + (letter.is_space ? s.word_space : 0)) * s.scale;
             text = times({1, 0, 0, 1, advance, 0}, text);
             add(letter, all, *s.font);
         }
@@ -205,10 +213,12 @@ class Page {
         // along the line of the text and across it, for turned texts as well
         const double dx = m[0] / along, dy = m[1] / along;
         const double u = m[4] * dx + m[5] * dy, v = m[5] * dx - m[4] * dy;
-        const bool same_line = !line_.spans.empty() && std::abs(dx - dx_) + std::abs(dy - dy_) < 0.1 && std::abs(v - line_.y) < 0.6 * std::max(size, line_.size) &&
+        const bool same_line = !line_.spans.empty() && std::abs(dx - dx_) + std::abs(dy - dy_) < 0.1 &&
+                               std::abs(v - line_.y) < 0.6 * std::max(size, line_.size) &&
                                u > end_ - 4 * std::max(size, line_.size);
         // the same letter once more, a bit to the side: this is how poor programs make bold ones
-        if (same_line && u < last_ + 0.4 * letter.width * along && u > last_ - 0.1 * size && letter.text == last_text_ && letter.width > 0.1 && letter.text != " ") {
+        if (same_line && u < last_ + 0.4 * letter.width * along && u > last_ - 0.1 * size &&
+            letter.text == last_text_ && letter.width > 0.1 && letter.text != " ") {
             return;
         }
         if (!same_line) {
@@ -219,7 +229,8 @@ class Page {
             dy_ = dy;
         } else if (u - end_ > kColumnGap * size && !ends_with_tab()) {
             line_.spans.push_back({"\t", {}, ""});
-        } else if (u - end_ > kWordGap * size && !line_.spans.back().text.ends_with(' ') && !ends_with_tab()) {
+        } else if (u - end_ > kWordGap * size && !line_.spans.back().text.ends_with(' ') &&
+                   !ends_with_tab()) {
             line_.spans.push_back({" ", line_.spans.back().marks, line_.spans.back().link});
         }
         const double width = letter.width * along;
@@ -310,7 +321,8 @@ std::optional<Point> point_of(const std::string& line) {
 class Paragraphs {
   public:
     // levels: sizes of headings
-    Paragraphs(const std::vector<Line>& lines, const std::map<double, int>& levels, double usual) : levels_(levels) {
+    Paragraphs(const std::vector<Line>& lines, const std::map<double, int>& levels, double usual)
+        : levels_(levels) {
         std::vector<size_t> widths;
         std::map<long, int> steps;
         for (const Line& line : lines) {
@@ -324,11 +336,13 @@ class Paragraphs {
         wide_ = widths.empty() ? 0 : static_cast<double>(widths[widths.size() * 4 / 5]);
         for (size_t i = 1; i < lines.size(); ++i) {
             const double step = lines[i - 1].y - lines[i].y;
-            if (step > 0 && step < 4 * usual && static_cast<double>(str::length(lines[i - 1].text())) > wide_ * 0.75) {
+            if (step > 0 &&
+                step<4 * usual&& static_cast<double>(str::length(lines[i - 1].text()))> wide_ * 0.75) {
                 ++steps[std::lround(step)];
             }
         }
-        const auto most = std::max_element(steps.begin(), steps.end(), [](const auto& a, const auto& b) { return a.second < b.second; });
+        const auto most = std::max_element(steps.begin(), steps.end(),
+                                           [](const auto& a, const auto& b) { return a.second < b.second; });
         step_ = most != steps.end() && most->second > 1 ? static_cast<double>(most->first) : usual * 1.35;
         for (const Line& line : lines) {
             add(line);
@@ -376,8 +390,10 @@ class Paragraphs {
             const Line& last = buffer_.back();
             const double gap = last.y - line.y;
             const bool other_size = line.size != last.size && (level(line) > 0 || level(last) > 0);
-            const bool short_line = static_cast<double>(str::length(last.text())) < wide_ * 0.6 && level(last) == 0;
-            if (other_size || point_of(text) || gap > step_ * 1.3 || gap < 0 || std::abs(line.x - last.x) > 60 || short_line) {
+            const bool short_line =
+                static_cast<double>(str::length(last.text())) < wide_ * 0.6 && level(last) == 0;
+            if (other_size || point_of(text) || gap > step_ * 1.3 || gap < 0 ||
+                std::abs(line.x - last.x) > 60 || short_line) {
                 flush();
             }
         }
@@ -440,7 +456,10 @@ class Paragraphs {
             }
             int depth = 0;
             for (size_t i = 0; i < places_.size(); ++i) {
-                depth = std::abs(places_[i] - buffer_[0].x) < std::abs(places_[static_cast<size_t>(depth)] - buffer_[0].x) ? static_cast<int>(i) : depth;
+                depth = std::abs(places_[i] - buffer_[0].x) <
+                                std::abs(places_[static_cast<size_t>(depth)] - buffer_[0].x)
+                            ? static_cast<int>(i)
+                            : depth;
             }
             out.push_back(Block::of_item(std::min(depth, 5), point->number, spans));
         } else {
@@ -453,11 +472,12 @@ class Paragraphs {
     static void join_line(std::string& before, const std::string& next) {
         const Text a = wide(before), b = wide(next);
         const char32_t last = a.empty() ? U' ' : a.back();
-        const bool divided = a.size() > 1 && (last == U'-' || last == U'\u2010' || last == U'\u00AD') && unicode::is_letter(a[a.size() - 2]) &&
-                             !b.empty() && unicode::is_lower(b[0]);
+        const bool divided = a.size() > 1 && (last == U'-' || last == U'\u2010' || last == U'\u00AD') &&
+                             unicode::is_letter(a[a.size() - 2]) && !b.empty() && unicode::is_lower(b[0]);
         if (divided) {
             before = narrow(TextView(a).substr(0, a.size() - 1));
-        } else if (!b.empty() && !(last >= 0x3000 && last < 0xE000 && b[0] >= 0x3000 && b[0] < 0xE000)) {  // no spaces in Chinese
+        } else if (!b.empty() && !(last >= 0x3000 && last < 0xE000 && b[0] >= 0x3000 &&
+                                   b[0] < 0xE000)) {  // no spaces in Chinese
             before += " ";
         }
     }
@@ -485,7 +505,9 @@ Document read_pdf(ByteView data) {
     if (sizes.empty()) {
         throw formats::Final(_s("There is no text in this PDF, only pictures of pages"));
     }
-    const double usual = std::max_element(sizes.begin(), sizes.end(), [](const auto& a, const auto& b) { return a.second < b.second; })->first;
+    const double usual = std::max_element(sizes.begin(), sizes.end(), [](const auto& a, const auto& b) {
+                             return a.second < b.second;
+                         })->first;
     std::set<double, std::greater<>> big;
     for (const auto& page : pages) {
         for (const Line& line : page) {

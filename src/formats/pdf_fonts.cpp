@@ -24,29 +24,157 @@ unsigned code_of(ByteView bytes) {
 
 // "Eacute", "afii10017", "uni0416", "a.sc"
 std::string letter_by_name(std::string name) {
-    static const std::map<std::string, const char*, std::less<>> kNames = {
-        {"space", " "}, {"exclam", "!"}, {"quotedbl", "\""}, {"numbersign", "#"}, {"dollar", "$"}, {"percent", "%"}, {"ampersand", "&"},
-        {"quotesingle", "'"}, {"parenleft", "("}, {"parenright", ")"}, {"asterisk", "*"}, {"plus", "+"}, {"comma", ","}, {"hyphen", "-"},
-        {"period", "."}, {"slash", "/"}, {"zero", "0"}, {"one", "1"}, {"two", "2"}, {"three", "3"}, {"four", "4"}, {"five", "5"}, {"six", "6"},
-        {"seven", "7"}, {"eight", "8"}, {"nine", "9"}, {"colon", ":"}, {"semicolon", ";"}, {"less", "<"}, {"equal", "="}, {"greater", ">"},
-        {"question", "?"}, {"at", "@"}, {"bracketleft", "["}, {"backslash", "\\"}, {"bracketright", "]"}, {"asciicircum", "^"}, {"underscore", "_"},
-        {"grave", "`"}, {"braceleft", "{"}, {"bar", "|"}, {"braceright", "}"}, {"asciitilde", "~"}, {"quoteleft", "‘"}, {"quoteright", "’"},
-        {"quotesinglbase", "‚"}, {"quotedblleft", "“"}, {"quotedblright", "”"}, {"quotedblbase", "„"}, {"guillemotleft", "«"},
-        {"guillemotright", "»"}, {"guilsinglleft", "‹"}, {"guilsinglright", "›"}, {"endash", "–"}, {"emdash", "—"}, {"bullet", "•"},
-        {"ellipsis", "…"}, {"fi", "fi"}, {"fl", "fl"}, {"ff", "ff"}, {"ffi", "ffi"}, {"ffl", "ffl"}, {"dagger", "†"}, {"daggerdbl", "‡"},
-        {"section", "§"}, {"paragraph", "¶"}, {"degree", "°"}, {"minus", "−"}, {"multiply", "×"}, {"divide", "÷"}, {"plusminus", "±"},
-        {"Euro", "€"}, {"sterling", "£"}, {"yen", "¥"}, {"cent", "¢"}, {"currency", "¤"}, {"copyright", "©"}, {"registered", "®"},
-        {"trademark", "™"}, {"germandbls", "ß"}, {"dotlessi", "ı"}, {"Lslash", "Ł"}, {"lslash", "ł"}, {"Dcroat", "Đ"}, {"dcroat", "đ"},
-        {"nbspace", " "}, {"nonbreakingspace", " "}, {"sfthyphen", ""}, {"softhyphen", ""}, {"exclamdown", "¡"}, {"questiondown", "¿"},
-        {"periodcentered", "·"}, {"middot", "·"}, {"onehalf", "½"}, {"onequarter", "¼"}, {"threequarters", "¾"}, {"onesuperior", "¹"},
-        {"twosuperior", "²"}, {"threesuperior", "³"}, {"ordfeminine", "ª"}, {"ordmasculine", "º"}, {"acute", "´"}, {"dieresis", "¨"},
-        {"cedilla", "¸"}, {"macron", "¯"}, {"circumflex", "ˆ"}, {"tilde", "˜"}, {"caron", "ˇ"}, {"breve", "˘"}, {"ring", "˚"}, {"ogonek", "˛"},
-        {"brokenbar", "¦"}, {"logicalnot", "¬"}, {"mu", "µ"}, {"florin", "ƒ"}, {"fraction", "⁄"}, {"perthousand", "‰"}, {"infinity", "∞"},
-        {"notequal", "≠"}, {"lessequal", "≤"}, {"greaterequal", "≥"}, {"summation", "∑"}, {"product", "∏"}, {"radical", "√"}, {"integral", "∫"},
-        {"partialdiff", "∂"}, {"approxequal", "≈"}, {"lozenge", "◊"}, {"arrowright", "→"}, {"arrowleft", "←"}, {"arrowup", "↑"},
-        {"arrowdown", "↓"}, {"afii61352", "№"}, {"afii10023", "Ё"}, {"afii10071", "ё"}, {"afii10050", "Ґ"}, {"afii10098", "ґ"},
-        {"afii10053", "Є"}, {"afii10101", "є"}, {"afii10055", "І"}, {"afii10103", "і"}, {"afii10056", "Ї"}, {"afii10104", "ї"},
-        {"afii10062", "Ў"}, {"afii10110", "ў"}, {"Scaron", "Š"}, {"scaron", "š"}, {"Zcaron", "Ž"}, {"zcaron", "ž"}, {"OE", "Œ"}, {"oe", "œ"}};
+    static const std::map<std::string, const char*, std::less<>> kNames = {{"space", " "},
+                                                                           {"exclam", "!"},
+                                                                           {"quotedbl", "\""},
+                                                                           {"numbersign", "#"},
+                                                                           {"dollar", "$"},
+                                                                           {"percent", "%"},
+                                                                           {"ampersand", "&"},
+                                                                           {"quotesingle", "'"},
+                                                                           {"parenleft", "("},
+                                                                           {"parenright", ")"},
+                                                                           {"asterisk", "*"},
+                                                                           {"plus", "+"},
+                                                                           {"comma", ","},
+                                                                           {"hyphen", "-"},
+                                                                           {"period", "."},
+                                                                           {"slash", "/"},
+                                                                           {"zero", "0"},
+                                                                           {"one", "1"},
+                                                                           {"two", "2"},
+                                                                           {"three", "3"},
+                                                                           {"four", "4"},
+                                                                           {"five", "5"},
+                                                                           {"six", "6"},
+                                                                           {"seven", "7"},
+                                                                           {"eight", "8"},
+                                                                           {"nine", "9"},
+                                                                           {"colon", ":"},
+                                                                           {"semicolon", ";"},
+                                                                           {"less", "<"},
+                                                                           {"equal", "="},
+                                                                           {"greater", ">"},
+                                                                           {"question", "?"},
+                                                                           {"at", "@"},
+                                                                           {"bracketleft", "["},
+                                                                           {"backslash", "\\"},
+                                                                           {"bracketright", "]"},
+                                                                           {"asciicircum", "^"},
+                                                                           {"underscore", "_"},
+                                                                           {"grave", "`"},
+                                                                           {"braceleft", "{"},
+                                                                           {"bar", "|"},
+                                                                           {"braceright", "}"},
+                                                                           {"asciitilde", "~"},
+                                                                           {"quoteleft", "‘"},
+                                                                           {"quoteright", "’"},
+                                                                           {"quotesinglbase", "‚"},
+                                                                           {"quotedblleft", "“"},
+                                                                           {"quotedblright", "”"},
+                                                                           {"quotedblbase", "„"},
+                                                                           {"guillemotleft", "«"},
+                                                                           {"guillemotright", "»"},
+                                                                           {"guilsinglleft", "‹"},
+                                                                           {"guilsinglright", "›"},
+                                                                           {"endash", "–"},
+                                                                           {"emdash", "—"},
+                                                                           {"bullet", "•"},
+                                                                           {"ellipsis", "…"},
+                                                                           {"fi", "fi"},
+                                                                           {"fl", "fl"},
+                                                                           {"ff", "ff"},
+                                                                           {"ffi", "ffi"},
+                                                                           {"ffl", "ffl"},
+                                                                           {"dagger", "†"},
+                                                                           {"daggerdbl", "‡"},
+                                                                           {"section", "§"},
+                                                                           {"paragraph", "¶"},
+                                                                           {"degree", "°"},
+                                                                           {"minus", "−"},
+                                                                           {"multiply", "×"},
+                                                                           {"divide", "÷"},
+                                                                           {"plusminus", "±"},
+                                                                           {"Euro", "€"},
+                                                                           {"sterling", "£"},
+                                                                           {"yen", "¥"},
+                                                                           {"cent", "¢"},
+                                                                           {"currency", "¤"},
+                                                                           {"copyright", "©"},
+                                                                           {"registered", "®"},
+                                                                           {"trademark", "™"},
+                                                                           {"germandbls", "ß"},
+                                                                           {"dotlessi", "ı"},
+                                                                           {"Lslash", "Ł"},
+                                                                           {"lslash", "ł"},
+                                                                           {"Dcroat", "Đ"},
+                                                                           {"dcroat", "đ"},
+                                                                           {"nbspace", " "},
+                                                                           {"nonbreakingspace", " "},
+                                                                           {"sfthyphen", ""},
+                                                                           {"softhyphen", ""},
+                                                                           {"exclamdown", "¡"},
+                                                                           {"questiondown", "¿"},
+                                                                           {"periodcentered", "·"},
+                                                                           {"middot", "·"},
+                                                                           {"onehalf", "½"},
+                                                                           {"onequarter", "¼"},
+                                                                           {"threequarters", "¾"},
+                                                                           {"onesuperior", "¹"},
+                                                                           {"twosuperior", "²"},
+                                                                           {"threesuperior", "³"},
+                                                                           {"ordfeminine", "ª"},
+                                                                           {"ordmasculine", "º"},
+                                                                           {"acute", "´"},
+                                                                           {"dieresis", "¨"},
+                                                                           {"cedilla", "¸"},
+                                                                           {"macron", "¯"},
+                                                                           {"circumflex", "ˆ"},
+                                                                           {"tilde", "˜"},
+                                                                           {"caron", "ˇ"},
+                                                                           {"breve", "˘"},
+                                                                           {"ring", "˚"},
+                                                                           {"ogonek", "˛"},
+                                                                           {"brokenbar", "¦"},
+                                                                           {"logicalnot", "¬"},
+                                                                           {"mu", "µ"},
+                                                                           {"florin", "ƒ"},
+                                                                           {"fraction", "⁄"},
+                                                                           {"perthousand", "‰"},
+                                                                           {"infinity", "∞"},
+                                                                           {"notequal", "≠"},
+                                                                           {"lessequal", "≤"},
+                                                                           {"greaterequal", "≥"},
+                                                                           {"summation", "∑"},
+                                                                           {"product", "∏"},
+                                                                           {"radical", "√"},
+                                                                           {"integral", "∫"},
+                                                                           {"partialdiff", "∂"},
+                                                                           {"approxequal", "≈"},
+                                                                           {"lozenge", "◊"},
+                                                                           {"arrowright", "→"},
+                                                                           {"arrowleft", "←"},
+                                                                           {"arrowup", "↑"},
+                                                                           {"arrowdown", "↓"},
+                                                                           {"afii61352", "№"},
+                                                                           {"afii10023", "Ё"},
+                                                                           {"afii10071", "ё"},
+                                                                           {"afii10050", "Ґ"},
+                                                                           {"afii10098", "ґ"},
+                                                                           {"afii10053", "Є"},
+                                                                           {"afii10101", "є"},
+                                                                           {"afii10055", "І"},
+                                                                           {"afii10103", "і"},
+                                                                           {"afii10056", "Ї"},
+                                                                           {"afii10104", "ї"},
+                                                                           {"afii10062", "Ў"},
+                                                                           {"afii10110", "ў"},
+                                                                           {"Scaron", "Š"},
+                                                                           {"scaron", "š"},
+                                                                           {"Zcaron", "Ž"},
+                                                                           {"zcaron", "ž"},
+                                                                           {"OE", "Œ"},
+                                                                           {"oe", "œ"}};
     if (const size_t dot = name.find('.'); dot > 0) {
         name = name.substr(0, dot);
     }
@@ -107,7 +235,8 @@ Font::Font(const File& file, const Object& font) : file_(file) {
     std::string name = file.get(font, "BaseFont").text;
     is_composite_ = file.get(font, "Subtype").is_name("Type0");
     const std::string low = str::lower(name);
-    bold = str::contains(low, "bold") || str::contains(low, "black") || str::contains(low, "heavy") || str::contains(low, "demi");
+    bold = str::contains(low, "bold") || str::contains(low, "black") || str::contains(low, "heavy") ||
+           str::contains(low, "demi");
     italic = str::contains(low, "italic") || str::contains(low, "oblique");
     name = name.size() > 7 && name[6] == '+' ? name.substr(7) : name;
     fixed = documents::is_fixed_font(name);
@@ -119,15 +248,19 @@ Font::Font(const File& file, const Object& font) : file_(file) {
 
 void Font::read_simple(const Object& font) {
     const Object& encoding = file_.get(font, "Encoding");
-    const std::string base = encoding.is(Object::name) ? encoding.text : file_.get(encoding, "BaseEncoding").text;
+    const std::string base =
+        encoding.is(Object::name) ? encoding.text : file_.get(encoding, "BaseEncoding").text;
     const std::string name = str::lower(file_.get(font, "BaseFont").text);
     const bool pictures = base.empty() && (str::contains(name, "symbol") || str::contains(name, "dingbat"));
     names_.resize(256);
     for (int i = 0; i < 256; ++i) {
         const char c = static_cast<char>(i);
-        names_[static_cast<size_t>(i)] = pictures ? documents::symbol(static_cast<char32_t>(i), str::contains(name, "symbol") ? "symbol" : "dingbats")
-                                         : i < 32 ? ""
-                                                  : codepages::decode(ByteView(&c, 1), base == "MacRomanEncoding" ? "mac_roman" : "cp1252");
+        names_[static_cast<size_t>(i)] =
+            pictures ? documents::symbol(static_cast<char32_t>(i),
+                                         str::contains(name, "symbol") ? "symbol" : "dingbats")
+            : i < 32
+                ? ""
+                : codepages::decode(ByteView(&c, 1), base == "MacRomanEncoding" ? "mac_roman" : "cp1252");
     }
     if (encoding.dict) {
         int code = 0;
@@ -146,7 +279,8 @@ void Font::read_simple(const Object& font) {
     }
     const bool own_units = file_.get(font, "Subtype").is_name("Type3");
     const Object& matrix = file_.get(font, "FontMatrix");
-    const double unit = own_units && matrix.items.size() == 6 ? std::abs(file_.follow(matrix.items[0]).value) : 0.001;
+    const double unit =
+        own_units && matrix.items.size() == 6 ? std::abs(file_.follow(matrix.items[0]).value) : 0.001;
     unsigned code = static_cast<unsigned>(std::max(0, file_.get(font, "FirstChar").integer()));
     for (const Object& w : file_.get(font, "Widths").items) {
         widths_[code++] = file_.follow(w).value * unit;
@@ -170,7 +304,8 @@ void Font::read_composite(const Object& font) {
             }
             i += 2;
         } else {
-            const auto last = std::min(static_cast<unsigned>(std::max(0, second.integer())), code + kMostRange);
+            const auto last =
+                std::min(static_cast<unsigned>(std::max(0, second.integer())), code + kMostRange);
             const double width = i + 2 < w.size() ? file_.follow(w[i + 2]).value * 0.001 : 1;
             for (; code <= last; ++code) {
                 widths_[code] = width;
@@ -183,12 +318,12 @@ void Font::read_composite(const Object& font) {
     const std::string& name = encoding.text;
     if (encoding.is(Object::name) && !name.starts_with("Identity")) {
         const auto has = [&](std::string_view s) { return name.find(s) != name.npos; };
-        page_ = has("UCS2") || has("UTF16")            ? "utf-16be"
-                : has("RKSJ")                          ? "cp932"
+        page_ = has("UCS2") || has("UTF16")                  ? "utf-16be"
+                : has("RKSJ")                                ? "cp932"
                 : has("GBK") || has("GB-EUC") || has("GBpc") ? "gb18030"
-                : has("KSC")                           ? "cp949"
-                : has("B5") || has("HKscs")            ? "cp950"
-                                                       : "";
+                : has("KSC")                                 ? "cp949"
+                : has("B5") || has("HKscs")                  ? "cp950"
+                                                             : "";
     }
 }
 
@@ -206,11 +341,14 @@ void Font::read_unicode(ByteView map) {
             bytes_ = std::clamp(before.back().text.size(), size_t{1}, size_t{4});
         } else if (o.text == "endbfchar") {
             for (size_t i = 0; i + 1 < before.size(); i += 2) {
-                unicode_[code_of(before[i].text)] = before[i + 1].is(Object::name) ? letter_by_name(before[i + 1].text) : text(before[i + 1].text);
+                unicode_[code_of(before[i].text)] = before[i + 1].is(Object::name)
+                                                        ? letter_by_name(before[i + 1].text)
+                                                        : text(before[i + 1].text);
             }
         } else if (o.text == "endbfrange") {
             for (size_t i = 0; i + 2 < before.size(); i += 3) {
-                const unsigned first = code_of(before[i].text), last = std::min(code_of(before[i + 1].text), first + kMostRange);
+                const unsigned first = code_of(before[i].text),
+                               last = std::min(code_of(before[i + 1].text), first + kMostRange);
                 Bytes letter = before[i + 2].text;
                 for (unsigned code = first; code <= last; ++code) {
                     if (before[i + 2].is(Object::array)) {

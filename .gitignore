@@ -10,3 +10,4 @@ CMakeUserPresets.json
 *.ded-recover
 .ded-*
 fuzz-corpus/
+.pytest_cache/

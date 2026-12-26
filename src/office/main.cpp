@@ -24,7 +24,8 @@ struct Option {
     const char* about;
 };
 constexpr Option kOptions[] = {
-    {"-c, --convert NEW-FILE", N_("convert the file without opening a window: dornix table.xlsx -c table.csv")},
+    {"-c, --convert NEW-FILE",
+     N_("convert the file without opening a window: dornix table.xlsx -c table.csv")},
     {"-e, --encoding NAME", N_("file encoding (utf-8, cp1251, koi8-r, cp866 ...)")},
     {"-r, --read", N_("open the files in reading mode (FB2, EPUB, DOCX, ODT, TXT, HTML, Markdown)")},
     {"-d, --diff", N_("compare two texts side by side")},
@@ -34,10 +35,11 @@ constexpr Option kOptions[] = {
 };
 
 void print_help() {
-    std::string text = _s("usage: dornix [program] [options] [files]") + "\n\n" +
-                       _s("Dornix Office - text, sheets, database, slides, calendar and contacts in the terminal.") +
-                       "\n\n" + _s("name of a program, files to open, or both; nothing - the home screen") + "\n\n" +
-                       _s("Programs:") + "\n";
+    std::string text =
+        _s("usage: dornix [program] [options] [files]") + "\n\n" +
+        _s("Dornix Office - text, sheets, database, slides, calendar and contacts in the terminal.") +
+        "\n\n" + _s("name of a program, files to open, or both; nothing - the home screen") + "\n\n" +
+        _s("Programs:") + "\n";
     for (const ProgramInfo& info : all_programs()) {
         text += "  " + str::pad(info.name, 12) + _s(info.about) + "\n";
     }

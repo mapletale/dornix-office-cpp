@@ -111,13 +111,16 @@ class Reader {
             return std::nullopt;
         }
         const Node* color = p.at("a:r/a:rPr/a:solidFill/a:schemeClr");
-        const bool heading = color != nullptr && color->get("val") == "accent1", quote = about->number("marL") > 0;
+        const bool heading = color != nullptr && color->get("val") == "accent1",
+                   quote = about->number("marL") > 0;
         for (Span& s : spans) {
             s.marks.bold = s.marks.bold && !heading;
             s.marks.italic = s.marks.italic && !quote;
         }
         spans = markup::join(spans);
-        return heading ? std::optional(Block::of_heading(3, spans)) : quote ? std::optional(Block::of_quote(spans)) : std::nullopt;
+        return heading ? std::optional(Block::of_heading(3, spans))
+               : quote ? std::optional(Block::of_quote(spans))
+                       : std::nullopt;
     }
 
     // points: is a paragraph an item of a list if nothing else is said?
@@ -140,7 +143,9 @@ class Reader {
             const int depth = about == nullptr ? 0 : std::clamp(about->number("lvl"), 0, 8);
             const Node* number = nullptr;
             bool item = points;
-            for (const Node* from : {style == nullptr ? nullptr : style->child("a:lvl" + std::to_string(depth + 1) + "pPr"), about}) {
+            for (const Node* from :
+                 {style == nullptr ? nullptr : style->child("a:lvl" + std::to_string(depth + 1) + "pPr"),
+                  about}) {
                 if (from == nullptr) {
                     continue;
                 }
@@ -206,7 +211,12 @@ class Reader {
         if (!root) {
             return;
         }
-        State s{.part = part, .relations = package_.relations(part), .places = {}, .slide = {}, .has_title = false, .found = {}};
+        State s{.part = part,
+                .relations = package_.relations(part),
+                .places = {},
+                .slide = {},
+                .has_title = false,
+                .found = {}};
         bool two_columns = false;
         for (const auto& [id, r] : s.relations) {
             const auto layout = r.type == "slideLayout" ? package_.xml(r.target) : std::nullopt;
@@ -228,7 +238,11 @@ class Reader {
         if (s.slide.title.empty() && !out.is_own) {
             s.slide.title = title_from(s.found);
         }
-        s.slide.body = arrange(s.found, {.width = width_, .near = kNear * width_ / kUsualWidth, .cover = s.slide.cover, .two_columns = two_columns, .in_order = out.is_own});
+        s.slide.body = arrange(s.found, {.width = width_,
+                                         .near = kNear * width_ / kUsualWidth,
+                                         .cover = s.slide.cover,
+                                         .two_columns = two_columns,
+                                         .in_order = out.is_own});
         for (const auto& [id, r] : s.relations) {
             if (const auto notes = r.type == "notesSlide" ? package_.xml(r.target) : std::nullopt) {
                 s.slide.notes = notes_of(*notes);
@@ -261,7 +275,8 @@ class Reader {
         for (const Node& el : tree.kids) {
             if (el.is("p:grpSp")) {
                 walk(s, el);
-            } else if (el.is("mc:AlternateContent")) {  // a new kind of thing and how old programs should show it
+            } else if (el.is("mc:AlternateContent")) {  // a new kind of thing and how old programs should
+                                                        // show it
                 if (!el.kids.empty()) {
                     walk(s, el.kids.back());
                 }
@@ -316,7 +331,9 @@ class Reader {
 
     void frame(State& s, const Node& el) {
         const Node* off = el.at("p:xfrm/a:off");
-        const Placed at = off == nullptr ? Placed() : Placed{str::to_double(off->get("x")), str::to_double(off->get("y")), ""};
+        const Placed at = off == nullptr
+                              ? Placed()
+                              : Placed{str::to_double(off->get("x")), str::to_double(off->get("y")), ""};
         const Node* table = el.first("a:tbl");
         if (table == nullptr) {
             add(s, at, drawn(s, el));
@@ -370,7 +387,9 @@ class Reader {
         }
         out.media[shown] = std::move(*data);
         std::string alt = about == nullptr ? "" : about->get("descr");
-        std::replace_if(alt.begin(), alt.end(), [](char c) { return c == '[' || c == ']' || c == '(' || c == ')' || c == '\n'; }, ' ');
+        std::replace_if(
+            alt.begin(), alt.end(),
+            [](char c) { return c == '[' || c == ']' || c == '(' || c == ')' || c == '\n'; }, ' ');
         add(s, place(s, el, nullptr), "![" + str::trim(alt) + "](" + shown + ")");
     }
 
@@ -433,7 +452,8 @@ class Reader {
             if (str::is_digits(index) && str::to_int(index) < kMostPoints) {
                 std::string text = v == nullptr ? "" : v->all_text();
                 const size_t dot = text.find('.');
-                const bool is_long = text.find_first_of("eE") != text.npos || (dot != text.npos && text.size() - dot > 6);
+                const bool is_long =
+                    text.find_first_of("eE") != text.npos || (dot != text.npos && text.size() - dot > 6);
                 if (const auto number = is_long ? str::number(text) : std::nullopt) {
                     text = str::format("%.6g", *number);
                 }
@@ -455,10 +475,14 @@ class Reader {
             if (!el.is("c:ser")) {
                 return true;
             }
-            const auto either = [&](const char* a, const char* b) { return el.child(a) != nullptr ? el.child(a) : el.child(b); };
+            const auto either = [&](const char* a, const char* b) {
+                return el.child(a) != nullptr ? el.child(a) : el.child(b);
+            };
             auto name = points(el.child("c:tx"));
-            all.push_back({name.empty() ? "" : name.begin()->second, points(either("c:cat", "c:xVal")), points(either("c:val", "c:yVal"))});
-            count = all.back().values.empty() ? count : std::max(count, all.back().values.rbegin()->first + 1);
+            all.push_back({name.empty() ? "" : name.begin()->second, points(either("c:cat", "c:xVal")),
+                           points(either("c:val", "c:yVal"))});
+            count =
+                all.back().values.empty() ? count : std::max(count, all.back().values.rbegin()->first + 1);
             return false;
         });
         Blocks blocks;
@@ -473,9 +497,14 @@ class Reader {
             blocks.push_back(Block::of_text({{title, {.bold = true}, ""}}));
         }
         if (count > 0) {
-            const auto cell = [](const std::string& text) { return text.empty() ? Spans() : Spans{{text, {}, ""}}; };
-            const auto get = [](const std::map<int, std::string>& from, int i) { return from.contains(i) ? from.at(i) : ""; };
-            const auto named = std::find_if(all.begin(), all.end(), [](const Series& one) { return !one.labels.empty(); });
+            const auto cell = [](const std::string& text) {
+                return text.empty() ? Spans() : Spans{{text, {}, ""}};
+            };
+            const auto get = [](const std::map<int, std::string>& from, int i) {
+                return from.contains(i) ? from.at(i) : "";
+            };
+            const auto named =
+                std::find_if(all.begin(), all.end(), [](const Series& one) { return !one.labels.empty(); });
             std::vector<std::vector<Spans>> rows{{Spans()}};
             std::vector<Align> columns{Align::left};
             for (const Series& one : all) {

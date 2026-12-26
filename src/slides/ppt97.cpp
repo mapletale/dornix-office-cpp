@@ -126,7 +126,9 @@ class Reader {
     std::optional<Record> find(uint16_t kind, Range range, uint16_t inside = 0) const {
         range.end = std::min(range.end, data_.size());
         for (size_t i = range.begin; i + 8 <= range.end;) {
-            const Record r{u16(data_, i + 2), u16(data_, i) >> 4, {i + 8, std::min(i + 8 + u32(data_, i + 4), range.end)}};
+            const Record r{u16(data_, i + 2),
+                           u16(data_, i) >> 4,
+                           {i + 8, std::min(i + 8 + u32(data_, i + 4), range.end)}};
             if (r.kind == kind) {
                 return r;
             }
@@ -142,7 +144,8 @@ class Reader {
 
     std::optional<Range> object(uint32_t number, uint16_t kind) const {
         const auto at = places_.find(number);
-        if (at == places_.end() || size_t{at->second} + 8 > data_.size() || u16(data_, at->second + 2) != kind) {
+        if (at == places_.end() || size_t{at->second} + 8 > data_.size() ||
+            u16(data_, at->second + 2) != kind) {
             return std::nullopt;
         }
         const size_t begin = size_t{at->second} + 8;
@@ -152,7 +155,9 @@ class Reader {
     // Every time the file is saved, a new table says where the objects are now. Returns the number of
     // the document.
     std::optional<uint32_t> read_places(size_t at) {
-        const auto is_edit = [&](size_t i) { return i > 0 && i + 36 <= data_.size() && u16(data_, i + 2) == kUserEdit; };
+        const auto is_edit = [&](size_t i) {
+            return i > 0 && i + 36 <= data_.size() && u16(data_, i + 2) == kUserEdit;
+        };
         if (!is_edit(at)) {  // look for the last one
             at = 0;
             for (const char* sign : {"\xF5\x0F\x1C\0\0\0", "\xF5\x0F\x20\0\0\0"}) {
@@ -193,7 +198,8 @@ class Reader {
         Text text;
         for (size_t i = 0; i < units.size(); ++i) {
             const char32_t c = units[i];
-            if (c >= 0xD800 && c < 0xDC00 && i + 1 < units.size() && units[i + 1] >= 0xDC00 && units[i + 1] < 0xE000) {
+            if (c >= 0xD800 && c < 0xDC00 && i + 1 < units.size() && units[i + 1] >= 0xDC00 &&
+                units[i + 1] < 0xE000) {
                 text += static_cast<char32_t>(0x10000 + ((c - 0xD800) << 10) + (units[++i] - 0xDC00U));
             } else {
                 text += c >= 0xD800 && c < 0xE000 ? U'\uFFFD' : c;
@@ -234,7 +240,9 @@ class Reader {
         const auto store = group ? find(kPictureStore, group->in, 0xF000) : std::nullopt;
         if (store) {
             each(store->in, [&](const Record& r) {
-                stored_.push_back(r.kind == kPictureEntry && r.in.size() >= 36 ? std::optional(u32(data_, r.in.begin + 28)) : std::nullopt);
+                stored_.push_back(r.kind == kPictureEntry && r.in.size() >= 36
+                                      ? std::optional(u32(data_, r.in.begin + 28))
+                                      : std::nullopt);
             });
         }
     }
@@ -277,7 +285,8 @@ class Reader {
         const size_t first = texts.size();
         each(range, [&](const Record& r) {
             if (r.kind == kTextHeader) {
-                texts.push_back({r.in.size() >= 4 ? static_cast<int>(u32(data_, r.in.begin)) : 4, {}, std::nullopt, {}});
+                texts.push_back(
+                    {r.in.size() >= 4 ? static_cast<int>(u32(data_, r.in.begin)) : 4, {}, std::nullopt, {}});
                 return;
             }
             if (texts.size() == first) {
@@ -298,7 +307,8 @@ class Reader {
                 text.style = r.in;
             } else if (r.kind == kAction) {
                 const auto atom = find(kActionAtom, r.in);
-                const auto known = atom && atom->in.size() >= 8 ? links_.find(u32(data_, atom->in.begin + 4)) : links_.end();
+                const auto known =
+                    atom && atom->in.size() >= 8 ? links_.find(u32(data_, atom->in.begin + 4)) : links_.end();
                 link = known == links_.end() ? "" : known->second;
             } else if (r.kind == kLinkRange && r.in.size() >= 8) {
                 if (!link.empty()) {
@@ -319,7 +329,8 @@ class Reader {
         size_t count;
         Marks marks;
     };
-    void read_looks(const TextPart& text, std::vector<ParagraphLook>& paragraphs, std::vector<LetterLook>& letters) const {
+    void read_looks(const TextPart& text, std::vector<ParagraphLook>& paragraphs,
+                    std::vector<LetterLook>& letters) const {
         if (!text.style) {
             return;
         }
@@ -336,7 +347,8 @@ class Reader {
                 }
                 i += 2;
             }
-            static constexpr std::pair<int, int> kSizes[] = {{7, 2}, {4, 2}, {6, 2}, {5, 4}, {11, 2}, {12, 2}, {13, 2}, {14, 2}, {8, 2}, {10, 2}, {15, 2}};
+            static constexpr std::pair<int, int> kSizes[] = {
+                {7, 2}, {4, 2}, {6, 2}, {5, 4}, {11, 2}, {12, 2}, {13, 2}, {14, 2}, {8, 2}, {10, 2}, {15, 2}};
             for (const auto& [bit, size] : kSizes) {
                 if (!has(bit)) {
                     continue;
@@ -350,7 +362,8 @@ class Reader {
             if (has(20) && i + 2 <= end) {
                 i += 2 + size_t{4} * u16(data_, i);
             }
-            i += 2 * (static_cast<size_t>(has(16)) + static_cast<size_t>((mask & 0xE0000) != 0) + static_cast<size_t>(has(21)));
+            i += 2 * (static_cast<size_t>(has(16)) + static_cast<size_t>((mask & 0xE0000) != 0) +
+                      static_cast<size_t>(has(21)));
             paragraphs.push_back(look);
             n += std::max<size_t>(1, look.count);
         }
@@ -365,7 +378,8 @@ class Reader {
                 look.marks.underline = (flags & 4) != 0;
                 i += 2;
             }
-            static constexpr std::pair<int, int> kSizes[] = {{16, 2}, {21, 2}, {22, 2}, {23, 2}, {17, 2}, {18, 4}, {19, 2}};
+            static constexpr std::pair<int, int> kSizes[] = {{16, 2}, {21, 2}, {22, 2}, {23, 2},
+                                                             {17, 2}, {18, 4}, {19, 2}};
             for (const auto& [bit, size] : kSizes) {
                 i += (mask >> bit & 1) != 0 ? static_cast<size_t>(size) : 0;
             }
@@ -399,7 +413,8 @@ class Reader {
             Spans spans;
             for (size_t i = from; i < end; ++i) {
                 char32_t c = text.letters[i];
-                if (c >= 0xD800 && c < 0xDC00 && i + 1 < end && text.letters[i + 1] >= 0xDC00 && text.letters[i + 1] < 0xE000) {
+                if (c >= 0xD800 && c < 0xDC00 && i + 1 < end && text.letters[i + 1] >= 0xDC00 &&
+                    text.letters[i + 1] < 0xE000) {
                     c = 0x10000 + ((c - 0xD800) << 10) + (text.letters[++i] - 0xDC00);
                 }
                 c = c == 0x0B ? U'\n' : c >= 0xD800 && c < 0xE000 ? U'\uFFFD' : c;
@@ -417,7 +432,8 @@ class Reader {
             if (!markup::is_blank(spans)) {
                 const ParagraphLook look = from < own.size() ? *own[from] : ParagraphLook{0, 0, std::nullopt};
                 const bool point = look.point.value_or(is_body(text.kind) && !no_points);
-                blocks.push_back(point ? Block::of_item(look.level, std::nullopt, spans) : Block::of_text(spans, look.align));
+                blocks.push_back(point ? Block::of_item(look.level, std::nullopt, spans)
+                                       : Block::of_text(spans, look.align));
             }
             from = end + 1;
         }
@@ -447,15 +463,18 @@ class Reader {
     std::optional<Point> place(Range shape) const {
         const auto at = find(kAnchor, shape);
         if (at && at->in.size() >= 16) {
-            return Point{static_cast<double>(s32(data_, at->in.begin + 4)), static_cast<double>(s32(data_, at->in.begin))};
+            return Point{static_cast<double>(s32(data_, at->in.begin + 4)),
+                         static_cast<double>(s32(data_, at->in.begin))};
         }
         if (at && at->in.size() >= 8) {
-            return Point{static_cast<double>(s16(data_, at->in.begin + 2)), static_cast<double>(s16(data_, at->in.begin))};
+            return Point{static_cast<double>(s16(data_, at->in.begin + 2)),
+                         static_cast<double>(s16(data_, at->in.begin))};
         }
         return std::nullopt;
     }
 
-    void shapes(Range range, const std::vector<TextPart>& outline, Found& found, std::optional<Point> group = std::nullopt, int depth = 0) {
+    void shapes(Range range, const std::vector<TextPart>& outline, Found& found,
+                std::optional<Point> group = std::nullopt, int depth = 0) {
         if (depth > kMostNested) {
             return;
         }
@@ -478,7 +497,8 @@ class Reader {
     }
 
     std::optional<uint32_t> option(const Record& options, int number) const {
-        const size_t end = std::min(options.in.end, options.in.begin + 6 * static_cast<size_t>(options.instance));
+        const size_t end =
+            std::min(options.in.end, options.in.begin + 6 * static_cast<size_t>(options.instance));
         for (size_t i = options.in.begin; i + 6 <= end; i += 6) {
             if ((u16(data_, i) & 0x3FFF) == number) {
                 return u32(data_, i + 2);
@@ -571,8 +591,10 @@ class Reader {
         std::vector<Align> aligns(columns.size(), Align::left);
         bool any = false;
         for (Cell& cell : cells) {
-            const auto r = static_cast<size_t>(std::lower_bound(rows.begin(), rows.end(), cell.y) - rows.begin());
-            const auto c = static_cast<size_t>(std::lower_bound(columns.begin(), columns.end(), cell.x) - columns.begin());
+            const auto r =
+                static_cast<size_t>(std::lower_bound(rows.begin(), rows.end(), cell.y) - rows.begin());
+            const auto c = static_cast<size_t>(std::lower_bound(columns.begin(), columns.end(), cell.x) -
+                                               columns.begin());
             for (markup::Span& s : cell.spans) {
                 s.marks.bold = s.marks.bold && r > 0;
             }
@@ -582,7 +604,8 @@ class Reader {
         }
         if (any) {
             const Point where = at.value_or(Point{0, 0});
-            found.parts.push_back({where.x, where.y, markup::show({Block::of_table(std::move(grid), std::move(aligns))})});
+            found.parts.push_back(
+                {where.x, where.y, markup::show({Block::of_table(std::move(grid), std::move(aligns))})});
         }
     }
 
@@ -662,7 +685,10 @@ class Reader {
         Slide s;
         s.cover = found.title && (found.cover || geometry == 0);
         s.title = found.title ? *found.title : title_from(found.parts);
-        s.body = arrange(found.parts, {.width = width_, .near = width_ / 13, .cover = s.cover, .two_columns = geometry == 8 || geometry == 9 || geometry == 13});
+        s.body = arrange(found.parts, {.width = width_,
+                                       .near = width_ / 13,
+                                       .cover = s.cover,
+                                       .two_columns = geometry == 8 || geometry == 9 || geometry == 13});
         const auto info = find(kShowInfo, where);
         s.hidden = info && info->in.size() >= 12 && (u16(data_, info->in.begin + 10) & 4) != 0;
         if (const auto known = notes_.find(note); known != notes_.end()) {
@@ -692,7 +718,8 @@ class Reader {
                         all.push_back(str::join(lines, "\n"));
                     }
                 }
-            } else if (depth < kMostNested && (r.kind == kDrawing || (r.kind >= kDrawingBox && r.kind <= kShape))) {
+            } else if (depth < kMostNested &&
+                       (r.kind == kDrawing || (r.kind >= kDrawingBox && r.kind <= kShape))) {
                 read_notes(r.in, all, depth + 1);
             }
         });

@@ -59,6 +59,7 @@ struct Table {  // a "smart table" of Excel
     std::vector<std::string> columns;  // in small letters
 };
 // Sales[[#This Row],[Price]] as ordinary references
-std::string without_tables(const std::string& formula, const std::map<std::string, Table>& tables, const std::string& sheet, int row);
+std::string without_tables(const std::string& formula, const std::map<std::string, Table>& tables,
+                           const std::string& sheet, int row);
 
 }  // namespace dornix::sheetio

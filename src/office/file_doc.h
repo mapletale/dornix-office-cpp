@@ -37,7 +37,7 @@ class FileDoc : public History {
     std::optional<files::Stamp> stamp;
     bool read_only = false;
     bool was_protected = false;  // by a password of another office, that cannot be kept
-    std::string lossy;  // what saving would throw away: a text for the question
+    std::string lossy;           // what saving would throw away: a text for the question
 
     std::optional<recovery::Copy> copy;  // of what is not saved
     struct Version {

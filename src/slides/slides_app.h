@@ -49,7 +49,7 @@ class SlidesApp final : public App {
     TextArea& area() { return area(pane_); }
     static const std::string& field(const Slide& slide, Pane pane);
 
-    void take_slide();                                 // into the fields, if they hold something else
+    void take_slide();                                   // into the fields, if they hold something else
     void keep_fields(const std::string& kind = "edit");  // the fields into the slide
     void go(int slide);
 

@@ -132,7 +132,8 @@ class Looks {
         looks::Raw raw = font < fonts_.size() ? fonts_[font] : looks::Raw();
         const int fmt = u16(x, 2), flags = u16(x, 12);
         const auto own = formats_.find(fmt);
-        raw.fmt = own != formats_.end() && fmt != 14 && fmt != 22 ? own->second : looks::number_format(fmt).value_or("");
+        raw.fmt = own != formats_.end() && fmt != 14 && fmt != 22 ? own->second
+                                                                  : looks::number_format(fmt).value_or("");
         raw.fill = fill < fills_.size() ? fills_[fill] : "";
         if (border < borders_.size()) {
             raw.lines = borders_[border];
@@ -163,7 +164,8 @@ struct Shared {
     bool array;
 };
 
-void read_sheet(Sheet& s, ByteView data, const biff::Decoder& dec, const std::vector<std::string>& strings, Looks& styles, bool old_days, LostSet& lost) {
+void read_sheet(Sheet& s, ByteView data, const biff::Decoder& dec, const std::vector<std::string>& strings,
+                Looks& styles, bool old_days, LostSet& lost) {
     int row = 0;
     std::optional<Place> last;
     std::map<Place, Shared> shared;
@@ -182,18 +184,36 @@ void read_sheet(Sheet& s, ByteView data, const biff::Decoder& dec, const std::ve
             Value v;
             size_t at = 8;
             switch (op) {
-                case 1: break;
-                case 2: v = rk(u32(d, 8)); break;
+                case 1:
+                    break;
+                case 2:
+                    v = rk(u32(d, 8));
+                    break;
                 case 3:
-                case 11: v = biff::error(u8(d, 8)); at = 9; break;
+                case 11:
+                    v = biff::error(u8(d, 8));
+                    at = 9;
+                    break;
                 case 4:
-                case 10: v = u8(d, 8) != 0; at = 9; break;
+                case 10:
+                    v = u8(d, 8) != 0;
+                    at = 9;
+                    break;
                 case 5:
-                case 9: v = f64(d, 8); at = 16; break;
+                case 9:
+                    v = f64(d, 8);
+                    at = 16;
+                    break;
                 case 6:
-                case 8: v = text_at(d, at); break;
-                case 62: at = 9; v = text_at(d, at); break;
-                default: v = u32(d, 8) < strings.size() ? Value(strings[u32(d, 8)]) : Value("");
+                case 8:
+                    v = text_at(d, at);
+                    break;
+                case 62:
+                    at = 9;
+                    v = text_at(d, at);
+                    break;
+                default:
+                    v = u32(d, 8) < strings.size() ? Value(strings[u32(d, 8)]) : Value("");
             }
             if (v.is_number() && !std::isfinite(v.number())) {
                 v = 0;
@@ -209,7 +229,9 @@ void read_sheet(Sheet& s, ByteView data, const biff::Decoder& dec, const std::ve
                 last = p;
                 const Tokens f = tokens_at(d, at + 2);
                 if (f.tokens.starts_with('\x01')) {
-                    waiting.push_back({p, {static_cast<int>(u32(f.tokens, 1)), f.extra.size() >= 4 ? static_cast<int>(u32(f.extra, 0)) : p.c}});
+                    waiting.push_back({p,
+                                       {static_cast<int>(u32(f.tokens, 1)),
+                                        f.extra.size() >= 4 ? static_cast<int>(u32(f.extra, 0)) : p.c}});
                     return;
                 }
                 try {
@@ -227,10 +249,12 @@ void read_sheet(Sheet& s, ByteView data, const biff::Decoder& dec, const std::ve
                 s.keep["heights"] += std::to_string(row) + ":" + str::shortest(u16(d, 8) / 20.0) + " ";
             }
         } else if ((op == 426 || op == 427) && last) {
-            const Area2 a{static_cast<int>(u32(d, 0)), static_cast<int>(u32(d, 8)), static_cast<int>(u32(d, 4)), static_cast<int>(u32(d, 12))};
+            const Area2 a{static_cast<int>(u32(d, 0)), static_cast<int>(u32(d, 8)),
+                          static_cast<int>(u32(d, 4)), static_cast<int>(u32(d, 12))};
             shared[*last] = {a, tokens_at(d, op == 426 ? 17 : 16), op == 426};
         } else if (op == 60) {
-            const int first = static_cast<int>(std::min(u32(d, 0), 16383U)), end = static_cast<int>(std::min(u32(d, 4), 16383U));
+            const int first = static_cast<int>(std::min(u32(d, 0), 16383U)),
+                      end = static_cast<int>(std::min(u32(d, 4), 16383U));
             const StylePtr look = styles.style(u32(d, 12));
             for (int c = first; c <= (end >= 16000 ? std::min(end, first + 499) : end); ++c) {
                 if ((u16(d, 16) & 1) != 0) {
@@ -243,9 +267,11 @@ void read_sheet(Sheet& s, ByteView data, const biff::Decoder& dec, const std::ve
                 }
             }
         } else if (op == 176) {
-            s.merges.push_back({static_cast<int>(u32(d, 0)), static_cast<int>(u32(d, 8)), static_cast<int>(u32(d, 4)), static_cast<int>(u32(d, 12))});
+            s.merges.push_back({static_cast<int>(u32(d, 0)), static_cast<int>(u32(d, 8)),
+                                static_cast<int>(u32(d, 4)), static_cast<int>(u32(d, 12))});
         } else if (op == 151 && d.size() >= 29 && (u8(d, 28) & 1) != 0) {
-            s.freeze = {static_cast<int>(std::clamp(f64(d, 8), 0.0, 1000.0)), static_cast<int>(std::clamp(f64(d, 0), 0.0, 1000.0))};
+            s.freeze = {static_cast<int>(std::clamp(f64(d, 8), 0.0, 1000.0)),
+                        static_cast<int>(std::clamp(f64(d, 0), 0.0, 1000.0))};
         } else if (op == 461 || op == 1045) {
             lost.insert(Lost::conditional);
         } else if (op == 573) {
@@ -255,7 +281,8 @@ void read_sheet(Sheet& s, ByteView data, const biff::Decoder& dec, const std::ve
     for (const auto& [cell, anchor] : waiting) {
         auto got = shared.find(anchor);
         if (got == shared.end()) {
-            got = std::find_if(shared.begin(), shared.end(), [&, p = cell](const auto& one) { return one.second.area.contains(p.r, p.c); });
+            got = std::find_if(shared.begin(), shared.end(),
+                               [&, p = cell](const auto& one) { return one.second.area.contains(p.r, p.c); });
         }
         if (got == shared.end()) {
             continue;
@@ -332,7 +359,8 @@ LostSet load_xlsb(Workbook& book, const Package& p) {
             own_books.push_back(op == 357 || op == 358);
         } else if (op == 362) {
             for (size_t i = 0; i < u32(d, 0) && 4 + 12 * i + 12 <= d.size(); ++i) {
-                spans.push_back({static_cast<int>(u32(d, 4 + 12 * i)), s32(d, 8 + 12 * i), s32(d, 12 + 12 * i)});
+                spans.push_back(
+                    {static_cast<int>(u32(d, 4 + 12 * i)), s32(d, 8 + 12 * i), s32(d, 12 + 12 * i)});
             }
         }
     });
@@ -346,7 +374,8 @@ LostSet load_xlsb(Workbook& book, const Package& p) {
         if (n < 0 || static_cast<size_t>(n) >= own_books.size() || !own_books[static_cast<size_t>(n)]) {
             dec.places.push_back({Span::other_file, "", ""});
         } else if (known(first) && known(last)) {
-            dec.places.push_back({Span::own, tabs[static_cast<size_t>(first)].name, tabs[static_cast<size_t>(last)].name});
+            dec.places.push_back(
+                {Span::own, tabs[static_cast<size_t>(first)].name, tabs[static_cast<size_t>(last)].name});
         } else {
             dec.places.push_back({Span::gone, "", ""});
         }
@@ -369,8 +398,10 @@ LostSet load_xlsb(Workbook& book, const Package& p) {
             each(p.read(r.target).value_or(""), [&](int op, ByteView d) {
                 if (op == 343) {
                     dec.tables[u32(d, 20)] = {t.name,
-                                              {static_cast<int>(u32(d, 0)), static_cast<int>(u32(d, 8)), static_cast<int>(u32(d, 4)), static_cast<int>(u32(d, 12))},
-                                              static_cast<int>(u32(d, 24)), static_cast<int>(u32(d, 28))};
+                                              {static_cast<int>(u32(d, 0)), static_cast<int>(u32(d, 8)),
+                                               static_cast<int>(u32(d, 4)), static_cast<int>(u32(d, 12))},
+                                              static_cast<int>(u32(d, 24)),
+                                              static_cast<int>(u32(d, 28))};
                 }
             });
         }
@@ -416,22 +447,29 @@ LostSet load_xlsb(Workbook& book, const Package& p) {
         no_sheets();
     }
     book.sheets = std::move(sheets);
-    book.active = active >= 0 && static_cast<size_t>(active) < tabs.size() ? std::max(0, tabs[static_cast<size_t>(active)].place) : 0;
+    book.active = active >= 0 && static_cast<size_t>(active) < tabs.size()
+                      ? std::max(0, tabs[static_cast<size_t>(active)].place)
+                      : 0;
     book.names.clear();
     book.labels.clear();
     for (const RawName& n : names) {
         try {
             if (n.name == "_xlnm.Print_Area" || n.name == "_xlnm.Print_Titles") {
-                if (n.tab >= 0 && static_cast<size_t>(n.tab) < tabs.size() && tabs[static_cast<size_t>(n.tab)].place >= 0) {
-                    book.sheets[static_cast<size_t>(tabs[static_cast<size_t>(n.tab)].place)]->keep[n.name] = dec.text(n.formula.tokens, n.formula.extra);
+                if (n.tab >= 0 && static_cast<size_t>(n.tab) < tabs.size() &&
+                    tabs[static_cast<size_t>(n.tab)].place >= 0) {
+                    book.sheets[static_cast<size_t>(tabs[static_cast<size_t>(n.tab)].place)]->keep[n.name] =
+                        dec.text(n.formula.tokens, n.formula.extra);
                 }
-            } else if (!n.formula.tokens.empty() && (n.flags & 0x0F) == 0 && good_name(n.name) && !n.name.starts_with("_xlnm") && !book.names.contains(str::lower(n.name))) {
+            } else if (!n.formula.tokens.empty() && (n.flags & 0x0F) == 0 && good_name(n.name) &&
+                       !n.name.starts_with("_xlnm") && !book.names.contains(str::lower(n.name))) {
                 add_name(book, n.name, dec.text(n.formula.tokens, n.formula.extra));
             }
         } catch (const biff::Unreadable&) {
         }
     }
-    for (const auto& [beginning, key] : {std::pair("xl/vbaProject.bin", Lost::macros), {"xl/pivotTables/", Lost::pivot}, {"xl/media/", Lost::pictures}}) {
+    for (const auto& [beginning, key] : {std::pair("xl/vbaProject.bin", Lost::macros),
+                                         {"xl/pivotTables/", Lost::pivot},
+                                         {"xl/media/", Lost::pictures}}) {
         if (p.any(beginning)) {
             lost.insert(key);
         }

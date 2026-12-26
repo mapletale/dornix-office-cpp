@@ -75,11 +75,14 @@ class Writer {
     std::string automatic_styles() const {
         std::string out;
         for (const auto& [look, name] : looks_) {
-            out += "<style:style style:name=\"" + name + "\" style:family=\"text\"><style:text-properties" + look + "/></style:style>";
+            out += "<style:style style:name=\"" + name + "\" style:family=\"text\"><style:text-properties" +
+                   look + "/></style:style>";
         }
         const auto paragraph = [&](const std::string& name, const std::string& how) {
-            out += "<style:style style:name=\"" + name + "\" style:family=\"paragraph\" style:parent-style-name=\"Text_20_body\">"
-                   "<style:paragraph-properties " + how + "/></style:style>";
+            out += "<style:style style:name=\"" + name +
+                   "\" style:family=\"paragraph\" style:parent-style-name=\"Text_20_body\">"
+                   "<style:paragraph-properties " +
+                   how + "/></style:style>";
         };
         paragraph("Pc", "fo:text-align=\"center\"");
         paragraph("Pr", "fo:text-align=\"end\"");
@@ -88,22 +91,29 @@ class Writer {
         paragraph("Cc", "fo:margin-bottom=\"0cm\" fo:text-align=\"center\"");
         paragraph("Cr", "fo:margin-bottom=\"0cm\" fo:text-align=\"end\"");
         for (const int n : indents_) {
-            paragraph("Pi" + std::to_string(n), str::format("fo:margin-left=\"%d.%02dcm\" fo:margin-bottom=\"0cm\"", n * 21 / 100, n * 21 % 100));
+            paragraph("Pi" + std::to_string(n),
+                      str::format("fo:margin-left=\"%d.%02dcm\" fo:margin-bottom=\"0cm\"", n * 21 / 100,
+                                  n * 21 % 100));
         }
         for (const auto& [name, more] : {std::pair("Ch", " fo:background-color=\"#f2f2f2\""), {"Cc", ""}}) {
-            out += str::format(R"(<style:style style:name="%s" style:family="table-cell"><style:table-cell-properties fo:padding="0.1cm" )"
-                               R"(fo:border="0.5pt solid #999999"%s/></style:style>)", name, more);
+            out += str::format(
+                R"(<style:style style:name="%s" style:family="table-cell"><style:table-cell-properties fo:padding="0.1cm" )"
+                R"(fo:border="0.5pt solid #999999"%s/></style:style>)",
+                name, more);
         }
         for (const bool numbers : {false, true}) {
             out += numbers ? "<text:list-style style:name=\"LN\">" : "<text:list-style style:name=\"LB\">";
             const char* kind = numbers ? "number" : "bullet";
             for (int d = 1; d <= 10; ++d) {
-                out += str::format("<text:list-level-style-%s text:level=\"%d\" %s>", kind, d,
-                                   numbers ? "style:num-suffix=\".\" style:num-format=\"1\"" : "text:bullet-char=\"•\"");
+                out += str::format(
+                    "<text:list-level-style-%s text:level=\"%d\" %s>", kind, d,
+                    numbers ? "style:num-suffix=\".\" style:num-format=\"1\"" : "text:bullet-char=\"•\"");
                 const int left = d * 8 + 4;
-                out += str::format(R"(<style:list-level-properties text:list-level-position-and-space-mode="label-alignment">)"
-                                   R"(<style:list-level-label-alignment text:label-followed-by="listtab" fo:text-indent="-0.6cm" fo:margin-left="%d.%dcm"/>)"
-                                   R"(</style:list-level-properties></text:list-level-style-%s>)", left / 10, left % 10, kind);
+                out += str::format(
+                    R"(<style:list-level-properties text:list-level-position-and-space-mode="label-alignment">)"
+                    R"(<style:list-level-label-alignment text:label-followed-by="listtab" fo:text-indent="-0.6cm" fo:margin-left="%d.%dcm"/>)"
+                    R"(</style:list-level-properties></text:list-level-style-%s>)",
+                    left / 10, left % 10, kind);
             }
             out += "</text:list-style>";
         }
@@ -124,7 +134,9 @@ class Writer {
                 const auto style = looks_.try_emplace(look, "T" + std::to_string(looks_.size() + 1)).first;
                 t = "<text:span text:style-name=\"" + style->second + "\">" + t + "</text:span>";
             }
-            out += s.link.empty() ? t : "<text:a xlink:type=\"simple\" xlink:href=" + dom::attr(s.link) + ">" + t + "</text:a>";
+            out += s.link.empty() ? t
+                                  : "<text:a xlink:type=\"simple\" xlink:href=" + dom::attr(s.link) + ">" +
+                                        t + "</text:a>";
         }
         return out;
     }
@@ -157,47 +169,65 @@ class Writer {
                 body += "<text:list-item>";
             }
         }
-        body += "<text:list-item" + (b.number ? " text:start-value=\"" + std::to_string(*b.number) + "\"" : "") + ">";
+        body += "<text:list-item" +
+                (b.number ? " text:start-value=\"" + std::to_string(*b.number) + "\"" : "") + ">";
         paragraph("List", spans(b.spans));
     }
 
     void block(const Block& b) {
         switch (b.kind) {
             case Block::heading:
-                body += str::format("<text:h text:style-name=\"Heading_20_%d\" text:outline-level=\"%d\">", b.level, b.level) +
+                body += str::format("<text:h text:style-name=\"Heading_20_%d\" text:outline-level=\"%d\">",
+                                    b.level, b.level) +
                         spans(b.spans) + "</text:h>";
                 break;
             case Block::paragraph:
                 if (b.indent > 0) {
                     indents_.insert(b.indent);
                 }
-                paragraph(b.indent > 0                 ? "Pi" + std::to_string(b.indent)
-                          : b.align == Align::center   ? "Pc"
-                          : b.align == Align::right    ? "Pr"
-                                                       : "Text_20_body",
+                paragraph(b.indent > 0               ? "Pi" + std::to_string(b.indent)
+                          : b.align == Align::center ? "Pc"
+                          : b.align == Align::right  ? "Pr"
+                                                     : "Text_20_body",
                           spans(b.spans));
                 break;
-            case Block::item: item(b); break;
-            case Block::quote: paragraph("Quotations", spans(b.spans)); break;
+            case Block::item:
+                item(b);
+                break;
+            case Block::quote:
+                paragraph("Quotations", spans(b.spans));
+                break;
             case Block::code:
                 for (const std::string& line : b.lines.empty() ? std::vector<std::string>{""} : b.lines) {
                     paragraph("Preformatted_20_Text", content(line));
                 }
                 break;
-            case Block::rule: paragraph("Horizontal_20_Line", ""); break;
-            case Block::page: paragraph("Pp", ""); break;
-            case Block::table: table(b); break;
+            case Block::rule:
+                paragraph("Horizontal_20_Line", "");
+                break;
+            case Block::page:
+                paragraph("Pp", "");
+                break;
+            case Block::table:
+                table(b);
+                break;
         }
     }
 
     void table(const Block& b) {
-        body += str::format("<table:table table:name=\"%d\"><table:table-column table:number-columns-repeated=\"%zu\"/>", ++tables_, b.columns.size());
+        body += str::format(
+            "<table:table table:name=\"%d\"><table:table-column table:number-columns-repeated=\"%zu\"/>",
+            ++tables_, b.columns.size());
         bool heading = true;
         for (const auto& row : b.rows) {
             body += heading ? "<table:table-header-rows><table:table-row>" : "<table:table-row>";
             for (size_t c = 0; c < row.size(); ++c) {
-                body += std::string("<table:table-cell table:style-name=\"") + (heading ? "Ch" : "Cc") + "\" office:value-type=\"string\">";
-                paragraph(b.columns[c] == Align::center ? "Cc" : b.columns[c] == Align::right ? "Cr" : "Cl", spans(row[c], heading));
+                body += std::string("<table:table-cell table:style-name=\"") + (heading ? "Ch" : "Cc") +
+                        "\" office:value-type=\"string\">";
+                paragraph(b.columns[c] == Align::center  ? "Cc"
+                          : b.columns[c] == Align::right ? "Cr"
+                                                         : "Cl",
+                          spans(row[c], heading));
                 body += "</table:table-cell>";
             }
             body += heading ? "</table:table-row></table:table-header-rows>" : "</table:table-row>";
@@ -229,10 +259,12 @@ std::string styles() {
     int level = 0;
     for (const int size : {18, 15, 13, 12, 12, 12}) {
         ++level;
-        out += str::format(R"(<style:style style:name="Heading_20_%d" style:display-name="Heading %d" style:family="paragraph" style:parent-style-name="Standard" )"
-                           R"(style:next-style-name="Text_20_body" style:default-outline-level="%d"><style:paragraph-properties fo:margin-top="0.45cm" )"
-                           R"(fo:margin-bottom="0.18cm" fo:keep-with-next="always"/><style:text-properties fo:font-size="%dpt" fo:font-weight="bold" fo:color="#1f3864"/>)"
-                           R"(</style:style>)", level, level, level, size);
+        out += str::format(
+            R"(<style:style style:name="Heading_20_%d" style:display-name="Heading %d" style:family="paragraph" style:parent-style-name="Standard" )"
+            R"(style:next-style-name="Text_20_body" style:default-outline-level="%d"><style:paragraph-properties fo:margin-top="0.45cm" )"
+            R"(fo:margin-bottom="0.18cm" fo:keep-with-next="always"/><style:text-properties fo:font-size="%dpt" fo:font-weight="bold" fo:color="#1f3864"/>)"
+            R"(</style:style>)",
+            level, level, level, size);
     }
     return out;
 }
@@ -242,27 +274,36 @@ std::string styles() {
 Bytes to_odt(const Blocks& blocks, const std::string& title) {
     const Writer writer(blocks);
     const auto document = [](const std::string& tag, const std::string& inside) {
-        return std::string(kHeader) + "<office:" + tag + " " + kSpaces + ">" + inside + "</office:" + tag + ">";
+        return std::string(kHeader) + "<office:" + tag + " " + kSpaces + ">" + inside + "</office:" + tag +
+               ">";
     };
-    std::string manifest = std::string(kHeader) + R"(<manifest:manifest xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0" manifest:version="1.2">)";
-    for (const auto& [name, kind] : {std::pair("/", "application/vnd.oasis.opendocument.text"), {"content.xml", "text/xml"},
-                                     {"styles.xml", "text/xml"}, {"meta.xml", "text/xml"}}) {
-        manifest += str::format("<manifest:file-entry manifest:full-path=\"%s\" manifest:media-type=\"%s\"/>", name, kind);
+    std::string manifest =
+        std::string(kHeader) +
+        R"(<manifest:manifest xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0" manifest:version="1.2">)";
+    for (const auto& [name, kind] : {std::pair("/", "application/vnd.oasis.opendocument.text"),
+                                     {"content.xml", "text/xml"},
+                                     {"styles.xml", "text/xml"},
+                                     {"meta.xml", "text/xml"}}) {
+        manifest += str::format("<manifest:file-entry manifest:full-path=\"%s\" manifest:media-type=\"%s\"/>",
+                                name, kind);
     }
     return zip::pack(
         {{"mimetype", "application/vnd.oasis.opendocument.text", true},
          {"META-INF/manifest.xml", manifest + "</manifest:manifest>"},
-         {"content.xml", document("document-content", "<office:automatic-styles>" + writer.automatic_styles() +
-                                                          "</office:automatic-styles><office:body><office:text>" + writer.body +
-                                                          "</office:text></office:body>")},
+         {"content.xml",
+          document("document-content", "<office:automatic-styles>" + writer.automatic_styles() +
+                                           "</office:automatic-styles><office:body><office:text>" +
+                                           writer.body + "</office:text></office:body>")},
          {"styles.xml",
-          document("document-styles",
-                   "<office:styles>" + styles() +
-                       R"(</office:styles><office:automatic-styles><style:page-layout style:name="pm1"><style:page-layout-properties )"
-                       R"(fo:page-width="21cm" fo:page-height="29.7cm" fo:margin-top="2cm" fo:margin-bottom="2cm" fo:margin-left="2cm" )"
-                       R"(fo:margin-right="2cm"/></style:page-layout></office:automatic-styles><office:master-styles>)"
-                       R"(<style:master-page style:name="Standard" style:page-layout-name="pm1"/></office:master-styles>)")},
-         {"meta.xml", document("document-meta", "<office:meta><dc:title>" + dom::x(title) + "</dc:title></office:meta>")}});
+          document(
+              "document-styles",
+              "<office:styles>" + styles() +
+                  R"(</office:styles><office:automatic-styles><style:page-layout style:name="pm1"><style:page-layout-properties )"
+                  R"(fo:page-width="21cm" fo:page-height="29.7cm" fo:margin-top="2cm" fo:margin-bottom="2cm" fo:margin-left="2cm" )"
+                  R"(fo:margin-right="2cm"/></style:page-layout></office:automatic-styles><office:master-styles>)"
+                  R"(<style:master-page style:name="Standard" style:page-layout-name="pm1"/></office:master-styles>)")},
+         {"meta.xml", document("document-meta",
+                               "<office:meta><dc:title>" + dom::x(title) + "</dc:title></office:meta>")}});
 }
 
 }  // namespace dornix::documents

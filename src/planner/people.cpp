@@ -17,14 +17,16 @@ constexpr const char* kKinds[] = {"cell", "work", "home", "fax", "pager", "main"
 
 std::string joined(std::initializer_list<std::string> parts, std::string_view between = " ") {
     std::vector<std::string> out;
-    std::copy_if(parts.begin(), parts.end(), std::back_inserter(out), [](const std::string& s) { return !s.empty(); });
+    std::copy_if(parts.begin(), parts.end(), std::back_inserter(out),
+                 [](const std::string& s) { return !s.empty(); });
     return str::join(out, between);
 }
 
 std::string kind_of(const Line& line) {
     const auto* types = line.param("TYPE");
     for (const char* kind : kKinds) {
-        if (types != nullptr && std::any_of(types->begin(), types->end(), [&](const std::string& t) { return str::lower(t) == kind; })) {
+        if (types != nullptr && std::any_of(types->begin(), types->end(),
+                                            [&](const std::string& t) { return str::lower(t) == kind; })) {
             return kind;
         }
     }
@@ -88,7 +90,8 @@ Person read_person(const Component& card) {
             p.emails.push_back({kind_of(*line), plain});
         } else if (name == "ADR") {
             const std::vector<std::string> a = split_into(value, 7);
-            const Person::Another found{kind_of(*line), {joined({a[0], a[2], a[1]}, "\n"), a[3], a[4], a[5], a[6]}};
+            const Person::Another found{kind_of(*line),
+                                        {joined({a[0], a[2], a[1]}, "\n"), a[3], a[4], a[5], a[6]}};
             if (p.address.empty()) {
                 p.address = found.address;
             } else {
@@ -121,7 +124,9 @@ Person read_person(const Component& card) {
 
 Component write_person(const Person& p) {
     using vobject::escape;
-    Component out{"VCARD", {Line{"VERSION", "3.0"}, Line{"UID", p.uid}, Line{"FN", escape(p.full().empty() ? p.shown() : p.full())}}};
+    Component out{"VCARD",
+                  {Line{"VERSION", "3.0"}, Line{"UID", p.uid},
+                   Line{"FN", escape(p.full().empty() ? p.shown() : p.full())}}};
     const auto all = [](std::initializer_list<std::string> parts) {
         std::vector<std::string> escaped;
         for (const std::string& part : parts) {
@@ -157,7 +162,8 @@ Component write_person(const Person& p) {
         put("ADR", ";;" + all({a.street, a.city, a.region, a.code, a.country}), kind);
     }
     if (p.birthday) {
-        put("BDAY", p.no_year ? str::format("--%02d%02d", p.birthday->month, p.birthday->day) : dates::iso(*p.birthday));
+        put("BDAY", p.no_year ? str::format("--%02d%02d", p.birthday->month, p.birthday->day)
+                              : dates::iso(*p.birthday));
     }
     std::vector<std::string> groups;
     for (const std::string& group : p.groups()) {
@@ -198,18 +204,26 @@ constexpr struct {
     {"last", "last name|family name|surname|фамилия|nom de famille|nom"},
     {"middle", "middle name|additional name|отчество|deuxième prénom"},
     {"name", "name|full name|display name|фио|полное имя|имя и фамилия|контакт|nom complet"},
-    {"org", "organization|organisation|company|organization name|organization 1 - name|организация|компания|фирма|société"},
+    {"org",
+     "organization|organisation|company|organization name|organization 1 - "
+     "name|организация|компания|фирма|société"},
     {"job", "title|job title|position|organization title|organization 1 - title|должность|fonction|poste"},
     {"phone",
-     "phone|mobile|phone 1|phone 2|mobile phone|home phone|business phone|telephone|phone 1 - value|phone 2 - value|"
-     "phone 3 - value|телефон|телефон 2|мобильный|мобильный телефон|рабочий телефон|домашний телефон|téléphone|téléphone 2|portable"},
+     "phone|mobile|phone 1|phone 2|mobile phone|home phone|business phone|telephone|phone 1 - value|phone 2 "
+     "- value|"
+     "phone 3 - value|телефон|телефон 2|мобильный|мобильный телефон|рабочий телефон|домашний "
+     "телефон|téléphone|téléphone 2|portable"},
     {"email",
-     "email|email 2|e-mail|e-mail 2|mail|e-mail address|e-mail 1 - value|e-mail 2 - value|email address|почта|"
+     "email|email 2|e-mail|e-mail 2|mail|e-mail address|e-mail 1 - value|e-mail 2 - value|email "
+     "address|почта|"
      "эл. почта|эл. почта 2|электронная почта|courriel|courriel 2"},
-    {"street", "street|address|home street|business street|address 1 - street|address 1 - formatted|улица|адрес|rue|adresse"},
+    {"street",
+     "street|address|home street|business street|address 1 - street|address 1 - "
+     "formatted|улица|адрес|rue|adresse"},
     {"city", "city|home city|business city|address 1 - city|город|ville"},
     {"region", "region|state|home state|address 1 - region|область|регион|région"},
-    {"code", "postal code|zip|zip code|home postal code|address 1 - postal code|индекс|почтовый индекс|code postal"},
+    {"code",
+     "postal code|zip|zip code|home postal code|address 1 - postal code|индекс|почтовый индекс|code postal"},
     {"country", "country|home country|home country/region|address 1 - country|страна|pays"},
     {"url", "website|web page|url|site|website 1 - value|сайт|site web"},
     {"birthday", "birthday|date of birth|день рождения|дата рождения|anniversaire|date de naissance"},
@@ -293,7 +307,9 @@ std::string Person::search_text() const {
 }
 
 std::vector<std::pair<std::string, std::string>> Person::fields() const {
-    const auto nth = [](const std::vector<Contact>& all, size_t i) { return i < all.size() ? all[i].value : ""; };
+    const auto nth = [](const std::vector<Contact>& all, size_t i) {
+        return i < all.size() ? all[i].value : "";
+    };
     return {{_s("Name"), full()},
             {_s("First name"), first},
             {_s("Middle name"), middle},
@@ -318,12 +334,17 @@ std::vector<std::pair<std::string, std::string>> Person::fields() const {
 // ================================================================ people
 std::string only_digits(const std::string& phone) {
     std::string out;
-    std::copy_if(phone.begin(), phone.end(), std::back_inserter(out), [](char c) { return c >= '0' && c <= '9'; });
+    std::copy_if(phone.begin(), phone.end(), std::back_inserter(out),
+                 [](char c) { return c >= '0' && c <= '9'; });
     return out;
 }
 
 std::vector<std::pair<std::string, std::string>> phone_kinds() {
-    return {{"cell", _s("mobile")}, {"work", _s("work")}, {"home", _s("home")}, {"fax", _s("fax")}, {"", _s("other")}};
+    return {{"cell", _s("mobile")},
+            {"work", _s("work")},
+            {"home", _s("home")},
+            {"fax", _s("fax")},
+            {"", _s("other")}};
 }
 
 std::vector<Person> read_people(ByteView data) {
@@ -377,8 +398,9 @@ std::vector<Person> people_of_table(const std::vector<std::vector<std::string>>&
 
 Person join_people(const Person& a, const Person& b) {
     Person out = a;
-    for (std::string Person::*field : {&Person::last, &Person::first, &Person::middle, &Person::prefix, &Person::suffix, &Person::name,
-                                       &Person::org, &Person::job, &Person::url, &Person::group}) {
+    for (std::string Person::* field :
+         {&Person::last, &Person::first, &Person::middle, &Person::prefix, &Person::suffix, &Person::name,
+          &Person::org, &Person::job, &Person::url, &Person::group}) {
         if ((out.*field).empty()) {
             out.*field = b.*field;
         }
@@ -387,12 +409,14 @@ Person join_people(const Person& a, const Person& b) {
         out.birthday = b.birthday;
         out.no_year = b.no_year;
     }
-    const auto add = [](std::vector<Person::Contact>& to, const std::vector<Person::Contact>& from, auto key) {
+    const auto add = [](std::vector<Person::Contact>& to, const std::vector<Person::Contact>& from,
+                        auto key) {
         std::set<std::string> have;
         for (const Person::Contact& c : to) {
             have.insert(key(c.value));
         }
-        std::copy_if(from.begin(), from.end(), std::back_inserter(to), [&](const Person::Contact& c) { return !have.contains(key(c.value)); });
+        std::copy_if(from.begin(), from.end(), std::back_inserter(to),
+                     [&](const Person::Contact& c) { return !have.contains(key(c.value)); });
     };
     add(out.phones, b.phones, [](const std::string& v) {
         const std::string digits = only_digits(v);
@@ -444,7 +468,8 @@ void Book::load(ByteView data, const std::string& /*ext*/) {
         if (p.uid.empty()) {
             p.uid = new_uid();
         }
-        people.emplace_hint(people.end(), static_cast<int>(people.size()) + 1, std::make_shared<const Person>(std::move(p)));
+        people.emplace_hint(people.end(), static_cast<int>(people.size()) + 1,
+                            std::make_shared<const Person>(std::move(p)));
     }
     extra_ = std::move(found.extra);
     last_ = static_cast<int>(people.size());
@@ -476,9 +501,11 @@ const std::vector<Book::Entry>& Book::sorted() const {
     if (!sorted_) {
         std::vector<std::pair<std::string, Entry>> all;
         for (const auto& [number, person] : people) {
-            all.push_back({str::replace(str::lower(person->shown()), "ё", "е"), {number, person, person->search_text()}});
+            all.push_back({str::replace(str::lower(person->shown()), "ё", "е"),
+                           {number, person, person->search_text()}});
         }
-        std::stable_sort(all.begin(), all.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+        std::stable_sort(all.begin(), all.end(),
+                         [](const auto& a, const auto& b) { return a.first < b.first; });
         std::vector<Entry>& out = sorted_.emplace();
         for (auto& [key, entry] : all) {
             out.push_back(std::move(entry));

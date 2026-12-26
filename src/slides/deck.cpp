@@ -47,7 +47,8 @@ class Fence {
 
 bool is_rule(const std::string& line) {
     const std::string s = str::trim(line);
-    return s.size() > 2 && std::string_view("-*_").find(s[0]) != std::string_view::npos && s.find_first_not_of(s[0]) == s.npos;
+    return s.size() > 2 && std::string_view("-*_").find(s[0]) != std::string_view::npos &&
+           s.find_first_not_of(s[0]) == s.npos;
 }
 
 // "## Title ##": the number of signs and the text; 0: not a heading
@@ -91,10 +92,12 @@ std::optional<Chunk> picture_of(const std::string& line) {
         return std::nullopt;
     }
     const size_t middle = s.find("](");
-    if (middle == s.npos || s.find(')') != s.size() - 1 || s.substr(2, middle - 2).find(']') != s.npos || middle + 3 >= s.size()) {
+    if (middle == s.npos || s.find(')') != s.size() - 1 || s.substr(2, middle - 2).find(']') != s.npos ||
+        middle + 3 >= s.size()) {
         return std::nullopt;
     }
-    return Chunk{Chunk::picture, {}, s.substr(2, middle - 2), str::trim(s.substr(middle + 2, s.size() - middle - 3))};
+    return Chunk{
+        Chunk::picture, {}, s.substr(2, middle - 2), str::trim(s.substr(middle + 2, s.size() - middle - 3))};
 }
 
 // Settings at the beginning of a Markdown file, between two lines "---"
@@ -107,9 +110,12 @@ size_t front_matter(const std::vector<std::string>& lines) {
             return i > 1 ? i + 1 : 0;
         }
         const size_t colon = lines[i].find(':');
-        const bool is_setting = colon != 0 && colon != std::string::npos && std::all_of(lines[i].begin(), lines[i].begin() + static_cast<std::ptrdiff_t>(colon), [](char c) {
-            return c == '-' || c == '_' || (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
-        });
+        const bool is_setting =
+            colon != 0 && colon != std::string::npos &&
+            std::all_of(lines[i].begin(), lines[i].begin() + static_cast<std::ptrdiff_t>(colon), [](char c) {
+                return c == '-' || c == '_' || (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') ||
+                       (c >= 'A' && c <= 'Z');
+            });
         if (!is_setting && !str::is_blank(lines[i])) {
             return 0;
         }
@@ -168,7 +174,8 @@ const std::vector<DeckTheme>& deck_themes() {
 
 const DeckTheme& deck_theme(const std::string& name) {
     const auto& all = deck_themes();
-    const auto found = std::find_if(all.begin(), all.end(), [&](const DeckTheme& t) { return name == t.name; });
+    const auto found =
+        std::find_if(all.begin(), all.end(), [&](const DeckTheme& t) { return name == t.name; });
     return found == all.end() ? all[0] : *found;
 }
 
@@ -235,7 +242,8 @@ Slides from_markdown(const std::string& text) {
     }
     Slides out;
     for (size_t i = 0; i < parts.size(); ++i) {
-        if (parts.size() == 1 || !std::all_of(parts[i].begin(), parts[i].end(), [](const std::string& s) { return str::is_blank(s); })) {
+        if (parts.size() == 1 || !std::all_of(parts[i].begin(), parts[i].end(),
+                                              [](const std::string& s) { return str::is_blank(s); })) {
             out.push_back(slide_of(parts[i], i == 0));
         }
     }
@@ -264,7 +272,8 @@ std::vector<Chunk> chunks(const std::string& body) {
     // On a slide every line stays a line, although in Markdown lines of a paragraph are one text.
     const auto is_plain = [](const std::string& line, bool after) {
         const std::string s = str::trim(line);
-        return !s.empty() && markup::item_mark(line) == 0 && std::string_view(after ? ">|`~" : ">|`~#").find(s[0]) == std::string_view::npos;
+        return !s.empty() && markup::item_mark(line) == 0 &&
+               std::string_view(after ? ">|`~" : ">|`~#").find(s[0]) == std::string_view::npos;
     };
     Fence fence;
     for (const std::string& line : lines_of(body)) {
@@ -305,11 +314,15 @@ void Deck::load(ByteView data, const std::string& ext) {
 }
 
 Bytes Deck::dump(const std::string& ext) {
-    return ext == ".md" || ext == ".markdown" ? to_markdown(slides) + "\n" : ext == ".html" ? deck_to_html(*this) : write_pptx(*this);
+    return ext == ".md" || ext == ".markdown" ? to_markdown(slides) + "\n"
+           : ext == ".html"                   ? deck_to_html(*this)
+                                              : write_pptx(*this);
 }
 
 std::string Deck::losses(const std::string& ext) const {
-    return ext == ".md" && !media.empty() ? _s("Markdown keeps only the names of the pictures, not the pictures.") : "";
+    return ext == ".md" && !media.empty()
+               ? _s("Markdown keeps only the names of the pictures, not the pictures.")
+               : "";
 }
 
 bool Deck::is_empty() const {
@@ -389,10 +402,17 @@ Presentation read_presentation(ByteView data, const std::string& ext) {
         const formats::Opened got = formats::open_up(bytes, name);
         formats::check_program(got.kind, formats::Program::slides);
         switch (got.kind) {
-            case formats::Kind::pptx: out = read_pptx(*got.package); return;
-            case formats::Kind::odp: out = read_odp(*got.package); return;
-            case formats::Kind::ppt: out = read_ppt(got.data); return;
-            default: throw FormatError(_s("The format of this file is unknown, or only LibreOffice can read it."));
+            case formats::Kind::pptx:
+                out = read_pptx(*got.package);
+                return;
+            case formats::Kind::odp:
+                out = read_odp(*got.package);
+                return;
+            case formats::Kind::ppt:
+                out = read_ppt(got.data);
+                return;
+            default:
+                throw FormatError(_s("The format of this file is unknown, or only LibreOffice can read it."));
         }
     });
     return out;
@@ -406,8 +426,10 @@ std::string slide_text(const markup::Blocks& blocks) {
             text = str::replace(text, "  \n", "\n");
         }
         const Block* before = out.empty() ? nullptr : out.back().first;
-        const bool together = before != nullptr && before->kind == b.kind &&
-                              ((b.kind == Block::paragraph && b.align == markup::Align::left && before->align == b.align) || b.kind == Block::item);
+        const bool together =
+            before != nullptr && before->kind == b.kind &&
+            ((b.kind == Block::paragraph && b.align == markup::Align::left && before->align == b.align) ||
+             b.kind == Block::item);
         if (together) {
             out.back().second += "\n" + text;
         } else {
@@ -426,7 +448,8 @@ std::string title_text(markup::Spans spans) {
         s.text = str::replace(s.text, "\n", " ");
     }
     spans = markup::join(spans);
-    if (std::all_of(spans.begin(), spans.end(), [](const markup::Span& s) { return s.marks.bold || str::is_blank(s.text); })) {
+    if (std::all_of(spans.begin(), spans.end(),
+                    [](const markup::Span& s) { return s.marks.bold || str::is_blank(s.text); })) {
         for (markup::Span& s : spans) {  // titles are bold anyway
             s.marks.bold = false;
         }
@@ -443,14 +466,16 @@ std::string title_from(std::vector<Placed>& found) {
     if (found.size() < 2) {
         return "";
     }
-    const auto top = std::min_element(found.begin(), found.end(), [](const Placed& a, const Placed& b) { return a.y < b.y; });
+    const auto top = std::min_element(found.begin(), found.end(),
+                                      [](const Placed& a, const Placed& b) { return a.y < b.y; });
     std::string line = str::trim(top->text);
     if (line.starts_with("-> ")) {
         line = str::trim(line.ends_with(" <-") ? line.substr(3, line.size() - 6) : line.substr(3));
     }
-    const bool alone = std::none_of(found.begin(), found.end(), [&](const Placed& p) { return &p != &*top && p.y == top->y; });
-    if (!alone || line.empty() || str::contains(line, "\n") || wide(line).size() > 90 || markup::item_mark(line) > 0 ||
-        std::string_view(">#|!`").find(line[0]) != std::string_view::npos) {
+    const bool alone = std::none_of(found.begin(), found.end(),
+                                    [&](const Placed& p) { return &p != &*top && p.y == top->y; });
+    if (!alone || line.empty() || str::contains(line, "\n") || wide(line).size() > 90 ||
+        markup::item_mark(line) > 0 || std::string_view(">#|!`").find(line[0]) != std::string_view::npos) {
         return "";
     }
     found.erase(top);
@@ -472,13 +497,15 @@ std::string arrange(const std::vector<Placed>& found, const Arrangement& how) {
         (p.x < how.width * kMiddle ? left : right).push_back(p);
     }
     const bool side_by_side = std::any_of(left.begin(), left.end(), [&](const Placed& a) {
-        return std::any_of(right.begin(), right.end(), [&](const Placed& b) { return std::abs(a.y - b.y) < how.near; });
+        return std::any_of(right.begin(), right.end(),
+                           [&](const Placed& b) { return std::abs(a.y - b.y) < how.near; });
     });
     if (!left.empty() && !right.empty() && !how.cover && (how.two_columns || side_by_side)) {
         return all(left) + "\n\n" + kColumns + "\n\n" + all(right);
     }
     if (!how.in_order) {
-        std::stable_sort(sorted.begin(), sorted.end(), [](const Placed& a, const Placed& b) { return a.y < b.y; });
+        std::stable_sort(sorted.begin(), sorted.end(),
+                         [](const Placed& a, const Placed& b) { return a.y < b.y; });
     }
     return all(sorted);
 }
@@ -486,8 +513,9 @@ std::string arrange(const std::vector<Placed>& found, const Arrangement& how) {
 void find_code(markup::Blocks& blocks) {
     markup::Blocks out;
     for (Block& b : blocks) {
-        const bool code = b.kind == Block::paragraph && !b.spans.empty() &&
-                          std::all_of(b.spans.begin(), b.spans.end(), [](const markup::Span& s) { return s.marks.code; });
+        const bool code =
+            b.kind == Block::paragraph && !b.spans.empty() &&
+            std::all_of(b.spans.begin(), b.spans.end(), [](const markup::Span& s) { return s.marks.code; });
         if (!code) {
             out.push_back(std::move(b));
             continue;

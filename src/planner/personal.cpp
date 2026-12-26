@@ -104,7 +104,8 @@ App::path PersonalApp::folder() const {
 void PersonalApp::choose_place() {
     const path old = own_file(office_, about_);
     auto file = ui().choose_file({wide(str::say("Where to keep: %s", tr(about_.title))),
-                                  paths::find(old.parent_path()) ? old.parent_path() : path(), wide(about_.file), false});
+                                  paths::find(old.parent_path()) ? old.parent_path() : path(),
+                                  wide(about_.file), false});
     if (!file) {
         return;
     }

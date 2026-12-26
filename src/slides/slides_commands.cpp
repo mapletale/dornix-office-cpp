@@ -63,7 +63,8 @@ void SlidesApp::add_commands() {
     });
     command("split", [this] { split(); });
     command("goto", [this] {
-        if (const auto n = ask_int(_s("Go to slide"), _s("&Number:"), static_cast<int>(deck().at) + 1, 1, static_cast<int>(deck().slides.size()))) {
+        if (const auto n = ask_int(_s("Go to slide"), _s("&Number:"), static_cast<int>(deck().at) + 1, 1,
+                                   static_cast<int>(deck().slides.size()))) {
             go(*n - 1);
         }
     });
@@ -81,7 +82,9 @@ void SlidesApp::add_commands() {
     command("list", [this] { make_list(false); });
     command("numbers", [this] { make_list(true); });
     command("indent", [this] { each_line([](const Text& line, int) { return U"   " + line; }); });
-    command("outdent", [this] { each_line([](const Text& line, int) { return line.substr(std::min<size_t>(3, indent_of(line))); }); });
+    command("outdent", [this] {
+        each_line([](const Text& line, int) { return line.substr(std::min<size_t>(3, indent_of(line))); });
+    });
     command("picture", [this] { insert_picture(); });
     command("table", [this] { insert_table(); });
     command("columns", [this] {
@@ -117,7 +120,8 @@ void SlidesApp::add_commands() {
     });
     command("import", [this] { import(); });
     command("export", [this] { export_deck(); });
-    command("to_text", [this] { office_.new_text(*this, say("The presentation as Markdown"), wide(as_text())); });
+    command("to_text",
+            [this] { office_.new_text(*this, say("The presentation as Markdown"), wide(as_text())); });
     command("show", [this] { show_from(deck().at); });
     command("show_start", [this] { show_from(0); });
 }
@@ -178,8 +182,10 @@ void SlidesApp::mark(const Text& sign, const Text& end) {
         a.insert(sign + end);
         a.go_to({a.cursor().row, a.cursor().col - std::ssize(end)});
     } else if (text.find(U'\n') == text.npos) {
-        const bool marked = text.starts_with(sign) && text.ends_with(end) && text.size() > sign.size() + end.size();
-        a.insert(marked ? text.substr(sign.size(), text.size() - sign.size() - end.size()) : sign + text + end);
+        const bool marked =
+            text.starts_with(sign) && text.ends_with(end) && text.size() > sign.size() + end.size();
+        a.insert(marked ? text.substr(sign.size(), text.size() - sign.size() - end.size())
+                        : sign + text + end);
     } else {
         std::vector<Text> lines = textutil::split_lines(text);
         for (Text& line : lines) {
@@ -196,7 +202,8 @@ void SlidesApp::each_line(const std::function<Text(const Text&, int)>& change) {
     pane_ = body;
     TextArea& a = area();
     const auto chosen = a.selection();
-    const Index first = chosen ? chosen->first.row : a.cursor().row, last = chosen ? chosen->second.row : first;
+    const Index first = chosen ? chosen->first.row : a.cursor().row,
+                last = chosen ? chosen->second.row : first;
     std::vector<Text> lines = a.lines();
     int number = 0;
     for (Index r = first; r <= last; ++r) {
@@ -220,7 +227,8 @@ void SlidesApp::make_list(bool numbered) {
         const size_t space = indent_of(line), mark = mark_of(line);
         const Text head = numbered ? wide(std::to_string(number) + ". ") : U"- ";
         const Text text = line.substr(std::max(space, mark));
-        return line.substr(0, space) + (mark > 0 && line.compare(space, head.size(), head) == 0 ? U"" : head) + text;
+        return line.substr(0, space) +
+               (mark > 0 && line.compare(space, head.size(), head) == 0 ? U"" : head) + text;
     });
 }
 
@@ -237,7 +245,9 @@ void SlidesApp::insert_block(const Text& text) {
     after.insert(after.begin(), here->substr(static_cast<size_t>(at.col)));
     const auto is_empty = [](const Text& line) { return str::is_blank(narrow(line)); };
     if (!std::all_of(before.begin(), before.end(), is_empty)) {
-        a.insert(!is_empty(before.back()) ? U"\n\n" : before.size() > 1 && !is_empty(before[before.size() - 2]) ? U"\n" : U"");
+        a.insert(!is_empty(before.back())                                    ? U"\n\n"
+                 : before.size() > 1 && !is_empty(before[before.size() - 2]) ? U"\n"
+                                                                             : U"");
     }
     a.insert(text);
     if (!std::all_of(after.begin(), after.end(), is_empty)) {
@@ -274,7 +284,9 @@ void SlidesApp::insert_picture() {
 void SlidesApp::insert_table() {
     Form form(ui(), _s("Table"));
     form.edit("cols", _s("&Columns:"), "3").edit("rows", _s("&Rows:"), "4").verify([](const Form& f) {
-        return in_range(f.trimmed("cols"), kMostColumns) && in_range(f.trimmed("rows"), kMostRows) ? "" : _s("From 1 to 12 columns and from 1 to 40 rows");
+        return in_range(f.trimmed("cols"), kMostColumns) && in_range(f.trimmed("rows"), kMostRows)
+                   ? ""
+                   : _s("From 1 to 12 columns and from 1 to 40 rows");
     });
     if (!form.run()) {
         return;
@@ -292,7 +304,9 @@ void SlidesApp::insert_link() {
     TextArea& a = text_area();
     const Text chosen = a.selected();
     Form form(ui(), _s("Link"));
-    form.edit("text", _s("&Text:"), chosen.find(U'\n') == chosen.npos ? narrow(chosen) : "").edit("to", _s("&Address:"), "https://").keep();
+    form.edit("text", _s("&Text:"), chosen.find(U'\n') == chosen.npos ? narrow(chosen) : "")
+        .edit("to", _s("&Address:"), "https://")
+        .keep();
     if (const bool agreed = form.run(); agreed && !form.trimmed("to").empty()) {
         const std::string to = form.trimmed("to");
         a.insert(wide("[" + (form["text"].empty() ? to : form["text"]) + "](" + to + ")"));
@@ -401,9 +415,8 @@ void SlidesApp::import() {
         return;
     }
     Slides more;
-    std::copy_if(other.slides.begin(), other.slides.end(), std::back_inserter(more), [](const Slide& s) {
-        return !s.title.empty() || !s.body.empty() || !s.notes.empty();
-    });
+    std::copy_if(other.slides.begin(), other.slides.end(), std::back_inserter(more),
+                 [](const Slide& s) { return !s.title.empty() || !s.body.empty() || !s.notes.empty(); });
     if (more.empty()) {
         fail(_s("Nothing was found in the file"));
         return;
@@ -432,9 +445,12 @@ void SlidesApp::import() {
 }
 
 void SlidesApp::export_deck() {
-    export_as(_s("Export"), {{".html", N_("HTML: the show in a browser")}, {".pdf", N_("PDF, LibreOffice")}, {".md", "Markdown"}}, [this](const std::string& ext) {
-        return ext == ".pdf" ? exporting::by_office(write_pptx(deck()), "pptx", "pdf") : deck().dump(ext);
-    });
+    export_as(
+        _s("Export"),
+        {{".html", N_("HTML: the show in a browser")}, {".pdf", N_("PDF, LibreOffice")}, {".md", "Markdown"}},
+        [this](const std::string& ext) {
+            return ext == ".pdf" ? exporting::by_office(write_pptx(deck()), "pptx", "pdf") : deck().dump(ext);
+        });
 }
 
 }  // namespace dornix

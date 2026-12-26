@@ -329,10 +329,18 @@ std::string escape(std::string_view s, bool quotes) {
     out.reserve(s.size());
     for (const char c : s) {
         switch (c) {
-            case '&': out += "&amp;"; break;
-            case '<': out += "&lt;"; break;
-            case '>': out += "&gt;"; break;
-            case '"': quotes ? out += "&quot;" : out += c; break;
+            case '&':
+                out += "&amp;";
+                break;
+            case '<':
+                out += "&lt;";
+                break;
+            case '>':
+                out += "&gt;";
+                break;
+            case '"':
+                quotes ? out += "&quot;" : out += c;
+                break;
             default:
                 // XML has no way to write the other control characters
                 if (static_cast<unsigned char>(c) >= 32 || c == '\t' || c == '\n' || c == '\r') {

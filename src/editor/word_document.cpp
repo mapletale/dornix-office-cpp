@@ -12,7 +12,7 @@ bool WordDocument::can_write(const std::string& ext) {
 
 Bytes WordDocument::encode(TextView markdown, const std::string& ext, const std::string& title) {
     const markup::Blocks blocks = markup::parse(narrow(markdown));
-    return ext == ".odt" ? documents::to_odt(blocks, title)
+    return ext == ".odt"   ? documents::to_odt(blocks, title)
            : ext == ".rtf" ? documents::to_rtf(blocks, title)
                            : documents::to_docx(blocks, title);
 }

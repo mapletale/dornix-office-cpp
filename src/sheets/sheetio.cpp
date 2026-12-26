@@ -25,7 +25,10 @@ int file_width(double width) {
 }
 
 bool good_name(const std::string& label) {
-    const auto letter = [](char ch) { return (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || ch == '_' || ch == '\\' || static_cast<unsigned char>(ch) >= 0x80; };
+    const auto letter = [](char ch) {
+        return (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || ch == '_' || ch == '\\' ||
+               static_cast<unsigned char>(ch) >= 0x80;
+    };
     return !label.empty() && letter(label[0]) && std::all_of(label.begin(), label.end(), [&](char ch) {
         return letter(ch) || (ch >= '0' && ch <= '9') || ch == '.' || ch == '?';
     });
@@ -40,7 +43,9 @@ void add_name(Workbook& book, const std::string& label, const std::string& targe
 std::string sheet_name_of_file(const Workbook& book) {
     std::string name = book.file.empty() ? "" : book.name();
     name = name.substr(0, name.rfind('.'));
-    std::replace_if(name.begin(), name.end(), [](char ch) { return std::string_view("[]:*?/\\").find(ch) != std::string_view::npos; }, ' ');
+    std::replace_if(
+        name.begin(), name.end(),
+        [](char ch) { return std::string_view("[]:*?/\\").find(ch) != std::string_view::npos; }, ' ');
     name = str::part(name, 0, 31);
     return str::trim(name).empty() || !Workbook::bad_name(name).empty() ? str::say("Sheet%d", 1) : name;
 }
@@ -73,7 +78,8 @@ std::optional<double> serial_of_iso(std::string_view text) {
         const size_t end = t.find_first_not_of("0123456789.", clock + 6);
         s = str::to_double(t.substr(clock + 6, end == t.npos ? end : end - clock - 6));
     }
-    return h < 0 || h > 24 || m < 0 || m > 59 ? std::nullopt : std::optional(out + (h * 3600 + m * 60 + s) / 86400);
+    return h < 0 || h > 24 || m < 0 || m > 59 ? std::nullopt
+                                              : std::optional(out + (h * 3600 + m * 60 + s) / 86400);
 }
 
 // ==================================================================== CSV
@@ -155,9 +161,11 @@ char separator_of(std::string_view text) {
             }
             return lines < 100;
         });
-        const auto usual = std::max_element(counts.begin(), counts.end(), [](const auto& a, const auto& b) { return a.second < b.second; });
+        const auto usual = std::max_element(counts.begin(), counts.end(),
+                                            [](const auto& a, const auto& b) { return a.second < b.second; });
         if (usual != counts.end() && usual->first > 1) {
-            const double s = static_cast<double>(usual->second) / lines * (1 + static_cast<double>(std::min<size_t>(usual->first, 30)) / 100);
+            const double s = static_cast<double>(usual->second) / lines *
+                             (1 + static_cast<double>(std::min<size_t>(usual->first, 30)) / 100);
             if (s > score) {
                 best = d;
                 score = s;
@@ -172,27 +180,33 @@ char separator_of(std::string_view text) {
 std::vector<std::vector<std::string>> read_csv(ByteView data) {
     const std::string text = text_of(data);
     std::vector<std::vector<std::string>> out;
-    split_csv(text, separator_of(std::string_view(text).substr(0, 100000)), [&](std::vector<std::string>& row) {
-        out.push_back(std::move(row));
-        return true;
-    });
+    split_csv(text, separator_of(std::string_view(text).substr(0, 100000)),
+              [&](std::vector<std::string>& row) {
+                  out.push_back(std::move(row));
+                  return true;
+              });
     return out;
 }
 
 Cell csv_cell(const std::string& t) {
     const std::string s = str::trim(t);
     const auto digit = [&](size_t i) { return i < s.size() && s[i] >= '0' && s[i] <= '9'; };
-    const bool like_date = digit(0) && ((s.size() > 1 && (s[1] == '.' || s[1] == '/') && digit(2)) ||
-                                        (s[0] == '0' && digit(1) && s.size() > 2 && (s[2] == '.' || s[2] == '/') && digit(3)));
+    const bool like_date =
+        digit(0) && ((s.size() > 1 && (s[1] == '.' || s[1] == '/') && digit(2)) ||
+                     (s[0] == '0' && digit(1) && s.size() > 2 && (s[2] == '.' || s[2] == '/') && digit(3)));
     const bool code = ((s.starts_with('0') && digit(1)) || s.starts_with('+')) && !like_date;
-    if (code || t.starts_with('=') || t.starts_with('\'') || s.size() > 25 || (s.size() > 15 && str::is_digits(s))) {
+    if (code || t.starts_with('=') || t.starts_with('\'') || s.size() > 25 ||
+        (s.size() > 15 && str::is_digits(s))) {
         return Cell{Value(t), plain(), t.starts_with('=')};
     }
     const numfmt::Input got = numfmt::parse_input(t);
     if (got.value.is_text()) {
         return Cell{Value(t), plain(), false};
     }
-    return Cell{got.value, got.format.empty() ? plain() : restyled(plain(), [&](CellStyle& look) { look.fmt = got.format; }), false};
+    return Cell{
+        got.value,
+        got.format.empty() ? plain() : restyled(plain(), [&](CellStyle& look) { look.fmt = got.format; }),
+        false};
 }
 
 void load_csv(Workbook& book, ByteView data, const std::string& ext) {
@@ -203,7 +217,8 @@ void load_csv(Workbook& book, ByteView data, const std::string& ext) {
     look.encoding = encodings::codec_name(encoding);
     look.line_end = first.find("\r\n") != first.npos ? "\r\n" : "\n";
     size_t skip = 0;
-    if (text.starts_with("sep=") && text.size() > 5 && (text[5] == '\n' || text[5] == '\r')) {  // Excel's own mark
+    if (text.starts_with("sep=") && text.size() > 5 &&
+        (text[5] == '\n' || text[5] == '\r')) {  // Excel's own mark
         look.separator = text[4];
         skip = std::min(text.find('\n', 5), text.size() - 1) + 1;
     } else {
@@ -227,7 +242,8 @@ void load_csv(Workbook& book, ByteView data, const std::string& ext) {
         size_t width = 0;
         for (int i = 0; i < std::min(200, s->size().first); ++i) {
             if (const Cell* cell = s->cell(i, c); cell != nullptr && !cell->v.empty()) {
-                width = std::max(width, cell->v.is_text() ? str::length(cell->v.text()) : to_text(cell->v).size());
+                width = std::max(width,
+                                 cell->v.is_text() ? str::length(cell->v.text()) : to_text(cell->v).size());
             }
         }
         if (width >= static_cast<size_t>(kDefaultWidth)) {
@@ -248,7 +264,8 @@ std::string csv_text(const Workbook& book, const Sheet& s, int r, int c, char se
     if (v.is_error()) {
         return code(v.error());
     }
-    if (v.is_number() && !numfmt::is_date_code(cell->style->fmt)) {  // the whole value, not as it is rounded on the screen
+    if (v.is_number() &&
+        !numfmt::is_date_code(cell->style->fmt)) {  // the whole value, not as it is rounded on the screen
         const std::string t = numfmt::precise(str::to_double(str::format("%.15g", v.number())));
         return separator == ',' ? str::replace(t, ",", ".") : t;
     }
@@ -273,7 +290,8 @@ Bytes dump_csv(const Workbook& book, const std::string& ext) {
     for (int r = 0; r < h; ++r) {
         for (int c = 0; c < w; ++c) {
             std::string t = csv_text(book, s, r, c, look.separator);
-            const bool quotes = t.find_first_of(std::string("\"\r\n") + look.separator) != t.npos || (t.empty() && w == 1);
+            const bool quotes =
+                t.find_first_of(std::string("\"\r\n") + look.separator) != t.npos || (t.empty() && w == 1);
             out += c > 0 ? std::string(1, look.separator) : "";
             out += quotes ? "\"" + str::replace(t, "\"", "\"\"") + "\"" : t;
         }
@@ -298,14 +316,30 @@ void load(Workbook& book, ByteView data, const std::string& ext) {
         formats::check_program(got.kind, formats::Program::sheets);
         LostSet lost;
         switch (got.kind) {
-            case Kind::xlsx: lost = load_xlsx(book, *got.package); break;
-            case Kind::xlsb: lost = load_xlsb(book, *got.package); break;
-            case Kind::xls: lost = load_xls(book, got.data); break;
-            case Kind::ods: lost = load_ods(book, *got.package); break;
-            case Kind::slk: lost = load_sylk(book, got.data); break;
-            case Kind::dif: lost = load_dif(book, got.data); break;
-            case Kind::xml2003: lost = load_xml2003(book, *got.tree); break;
-            case Kind::html: lost = load_html(book, got.data); break;
+            case Kind::xlsx:
+                lost = load_xlsx(book, *got.package);
+                break;
+            case Kind::xlsb:
+                lost = load_xlsb(book, *got.package);
+                break;
+            case Kind::xls:
+                lost = load_xls(book, got.data);
+                break;
+            case Kind::ods:
+                lost = load_ods(book, *got.package);
+                break;
+            case Kind::slk:
+                lost = load_sylk(book, got.data);
+                break;
+            case Kind::dif:
+                lost = load_dif(book, got.data);
+                break;
+            case Kind::xml2003:
+                lost = load_xml2003(book, *got.tree);
+                break;
+            case Kind::html:
+                lost = load_html(book, got.data);
+                break;
             default:
                 if (got.kind == Kind::text && !formats::only_for_office(name)) {
                     load_csv(book, got.data, name);

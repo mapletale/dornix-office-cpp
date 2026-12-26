@@ -20,9 +20,19 @@ constexpr int kNarrowest = 6, kWidest = 50;
 // How Excel calls a format in its pages: names, or \@ and \0022
 std::string number_format(const std::string& css) {
     static const std::map<std::string, const char*, std::less<>> kNames = {
-        {"general", ""}, {"standard", "#,##0.00"}, {"fixed", "0.00"}, {"percent", "0.00%"}, {"scientific", "0.00E+00"},
-        {"short date", "dd/mm/yyyy"}, {"medium date", "dd-mmm-yy"}, {"long date", "d mmmm yyyy"}, {"general date", "dd/mm/yyyy hh:mm"},
-        {"short time", "hh:mm"}, {"medium time", "hh:mm AM/PM"}, {"long time", "hh:mm:ss"}, {"currency", "#,##0.00"}};
+        {"general", ""},
+        {"standard", "#,##0.00"},
+        {"fixed", "0.00"},
+        {"percent", "0.00%"},
+        {"scientific", "0.00E+00"},
+        {"short date", "dd/mm/yyyy"},
+        {"medium date", "dd-mmm-yy"},
+        {"long date", "d mmmm yyyy"},
+        {"general date", "dd/mm/yyyy hh:mm"},
+        {"short time", "hh:mm"},
+        {"medium time", "hh:mm AM/PM"},
+        {"long time", "hh:mm:ss"},
+        {"currency", "#,##0.00"}};
     const std::string s = str::trim(css, " \t\"'");
     std::string out;
     for (size_t i = 0; i < s.size(); ++i) {
@@ -58,8 +68,11 @@ std::string rgb(const std::string& css) {
 Cell cell_of(const webpage::Cell& from) {
     const std::string format = number_format(get(from.look, "mso-number-format"));
     const std::string type = get(from.attributes, "data-type") + get(from.attributes, "t");
-    const bool is_text = format == "@" || from.attributes.contains("x:str") || type == "s" || type == "string";
-    const std::string raw = from.attributes.contains("x:num") ? get(from.attributes, "x:num") : get(from.attributes, "sdval");  // Excel, LibreOffice
+    const bool is_text =
+        format == "@" || from.attributes.contains("x:str") || type == "s" || type == "string";
+    const std::string raw = from.attributes.contains("x:num")
+                                ? get(from.attributes, "x:num")
+                                : get(from.attributes, "sdval");  // Excel, LibreOffice
     Cell out;
     if (const auto number = str::number(raw)) {
         out.v = *number;
@@ -71,9 +84,11 @@ Cell cell_of(const webpage::Cell& from) {
     } else if (!from.text.empty()) {
         out = csv_cell(from.text);
     }
-    const std::string back = get(from.look, "background-color") + get(from.look, "background") + get(from.attributes, "bgcolor");
+    const std::string back =
+        get(from.look, "background-color") + get(from.look, "background") + get(from.attributes, "bgcolor");
     const std::string weight = get(from.look, "font-weight");
-    const std::string own = get(from.look, "text-align"), align = own.empty() ? str::lower(get(from.attributes, "align")) : own;
+    const std::string own = get(from.look, "text-align"),
+                      align = own.empty() ? str::lower(get(from.attributes, "align")) : own;
     const std::string fill = rgb(back), color = rgb(get(from.look, "color"));
     const bool empty = from.text.empty();
     out.style = restyled(out.style, [&](CellStyle& s) {
@@ -81,10 +96,13 @@ Cell cell_of(const webpage::Cell& from) {
         if (empty) {
             return;
         }
-        s.bold = from.heading || weight.starts_with("bold") || (str::is_digits(weight) && str::to_int(weight) >= 600);
+        s.bold = from.heading || weight.starts_with("bold") ||
+                 (str::is_digits(weight) && str::to_int(weight) >= 600);
         s.italic = get(from.look, "font-style") == "italic";
         s.underline = str::contains(get(from.look, "text-decoration"), "underline");
-        s.align = align == "center" || (align.empty() && from.heading) ? "center" : align == "right" || align == "end" ? "right" : "";
+        s.align = align == "center" || (align.empty() && from.heading) ? "center"
+                  : align == "right" || align == "end"                 ? "right"
+                                                                       : "";
         s.color = color.empty() ? "" : looks::hue(color, false);
         s.fmt = format.empty() || format == "@" ? s.fmt : format;
     });
@@ -93,7 +111,9 @@ Cell cell_of(const webpage::Cell& from) {
 
 int many(const webpage::Cell& cell, const char* what, int most) {
     const std::string s = str::trim(get(cell.attributes, what));
-    return str::is_digits(s) ? static_cast<int>(std::clamp(str::to_int(s), 1LL, static_cast<long long>(std::max(1, most)))) : 1;
+    return str::is_digits(s)
+               ? static_cast<int>(std::clamp(str::to_int(s), 1LL, static_cast<long long>(std::max(1, most))))
+               : 1;
 }
 
 std::string clean_name(std::string name) {

@@ -28,10 +28,14 @@ class Random {
                 out.push_back(Block::of_heading(number(1, 6), spans(false, false)));
             } else if (kind < 4) {
                 const int side = number(0, 5);
-                out.push_back(Block::of_text(spans(true, true), side < 2 ? static_cast<Align>(side + 1) : Align::left, side == 2 ? number(16, 60) : 0));
+                out.push_back(Block::of_text(spans(true, true),
+                                             side < 2 ? static_cast<Align>(side + 1) : Align::left,
+                                             side == 2 ? number(16, 60) : 0));
             } else if (kind < 7) {
                 depth = std::min(depth + 1, number(0, 3));
-                out.push_back(Block::of_item(depth, number(0, 1) == 0 ? std::nullopt : std::optional(number(1, 30)), spans(true, true)));
+                out.push_back(Block::of_item(depth,
+                                             number(0, 1) == 0 ? std::nullopt : std::optional(number(1, 30)),
+                                             spans(true, true)));
                 continue;
             } else if (kind == 7) {
                 out.push_back(Block::of_quote(spans(true, true)));
@@ -66,8 +70,11 @@ class Random {
 
     std::string word() {
         static const std::vector<std::string> kWords = {
-            "one", "два", "a*b", "**", "snake_case", "_x_", "`", "~~", "[x]", "(y)", "](", "<u>", "<br>", "|", "\\", "#", "-", "1.", ">", "->", "<-",
-            "日本", "é", "3*4", "___", "&amp;", "<", ">", "\"", "=", "!", "http://a.b/c_d", "{", "}", ".", "—"};
+            "one", "два",   "a*b", "**",  "snake_case", "_x_",  "`",  "~~",
+            "[x]", "(y)",   "](",  "<u>", "<br>",       "|",    "\\", "#",
+            "-",   "1.",    ">",   "->",  "<-",         "日本", "é",  "3*4",
+            "___", "&amp;", "<",   ">",   "\"",         "=",    "!",  "http://a.b/c_d",
+            "{",   "}",     ".",   "—"};
         return kWords[static_cast<size_t>(number(0, static_cast<int>(kWords.size()) - 1))];
     }
 
@@ -114,13 +121,18 @@ bool same(const Block& a, const Block& b) {
 // The first difference, for the message
 void compare(const Blocks& want, const Blocks& got, const std::string& about) {
     for (size_t i = 0; i < std::max(want.size(), got.size()); ++i) {
-        const std::string a = i < want.size() ? show({want[i]}) : "nothing", b = i < got.size() ? show({got[i]}) : "nothing";
+        const std::string a = i < want.size() ? show({want[i]}) : "nothing",
+                          b = i < got.size() ? show({got[i]}) : "nothing";
         if (i >= want.size() || i >= got.size() || !same(want[i], got[i])) {
             std::string more;
-            if (i < want.size() && i < got.size() && want[i].kind == Block::table && got[i].kind == Block::table) {
+            if (i < want.size() && i < got.size() && want[i].kind == Block::table &&
+                got[i].kind == Block::table) {
                 for (size_t r = 0; r < want[i].rows.size(); ++r) {
-                    for (size_t c = 0; c < want[i].columns.size() && r < got[i].rows.size() && c < got[i].rows[r].size(); ++c) {
-                        const Block x = Block::of_text(want[i].rows[r][c]), y = Block::of_text(got[i].rows[r][c]);
+                    for (size_t c = 0;
+                         c < want[i].columns.size() && r < got[i].rows.size() && c < got[i].rows[r].size();
+                         ++c) {
+                        const Block x = Block::of_text(want[i].rows[r][c]),
+                                    y = Block::of_text(got[i].rows[r][c]);
                         more += same(x, y) ? "" : "cell\n" + show({x}) + "\n" + show({y}) + "\n";
                     }
                 }
@@ -135,8 +147,10 @@ void compare(const Blocks& want, const Blocks& got, const std::string& about) {
 
 TEST_CASE("documents: Markdown") {
     const std::string text =
-        "# Title\n\nSome **bold**, *slanted*, <u>under</u> and `code`.  \nNext line\n\n-> centre <-\n\n-> right\n\n"
-        "                    far to the right\n\n- one\n   - two\n- three\n\n1. first\n2. second\n\n> quotation\n\n"
+        "# Title\n\nSome **bold**, *slanted*, <u>under</u> and `code`.  \nNext line\n\n-> centre <-\n\n-> "
+        "right\n\n"
+        "                    far to the right\n\n- one\n   - two\n- three\n\n1. first\n2. second\n\n> "
+        "quotation\n\n"
         "```\nint x;\n```\n\n---\n\n\\newpage\n\n| a   |   b |\n|-----|----:|\n| 1   |   2 |";
     CHECK(show(parse(text)) == text);
     const Blocks blocks = parse(text);

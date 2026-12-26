@@ -20,7 +20,8 @@ constexpr int kMaxCols = 16384;
 
 class FormulaError : public std::runtime_error {
   public:
-    explicit FormulaError(const std::string& text, size_t pos = 0) : std::runtime_error(text), position(pos) {}
+    explicit FormulaError(const std::string& text, size_t pos = 0)
+        : std::runtime_error(text), position(pos) {}
     size_t position;  // where the formula cannot be read, in bytes
 };
 
@@ -79,13 +80,14 @@ std::string shift(const std::string& text, int dr, int dc);
 // Where the lines lo..hi are after inserting n lines at "at" (n < 0: deleting). Nothing: gone.
 std::optional<std::pair<int, int>> slide(int lo, int hi, int at, int n);
 // The formula, written in the sheet "home", after lines were inserted into "sheet"
-std::string insert_lines(const std::string& text, const std::string& home, const std::string& sheet, bool rows,
-                         int at, int n);
+std::string insert_lines(const std::string& text, const std::string& home, const std::string& sheet,
+                         bool rows, int at, int n);
 // The formula after the cells of the area were cut and pasted elsewhere
 std::string move_block(const std::string& text, const std::string& home, const std::string& sheet,
                        const Area2& area, int dr, int dc);
 // now: nothing if the sheet was deleted
-std::string rename_sheet(const std::string& text, const std::string& old, const std::optional<std::string>& now);
+std::string rename_sheet(const std::string& text, const std::string& old,
+                         const std::optional<std::string>& now);
 // F4 while editing: A1 -> $A$1 -> A$1 -> $A1 -> A1. The position is in bytes.
 std::pair<std::string, size_t> cycle_dollars(const std::string& text, size_t pos);
 

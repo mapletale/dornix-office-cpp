@@ -93,17 +93,20 @@ struct Xor {
     uint16_t verifier = 0;
 
     explicit Xor(ByteView password) {
-        static constexpr uint8_t kPad[] = {0xBB, 0xFF, 0xFF, 0xBA, 0xFF, 0xFF, 0xB9, 0x80, 0x00, 0xBE, 0x0F, 0x00, 0xBF, 0x0F, 0x00};
+        static constexpr uint8_t kPad[] = {0xBB, 0xFF, 0xFF, 0xBA, 0xFF, 0xFF, 0xB9, 0x80,
+                                           0x00, 0xBE, 0x0F, 0x00, 0xBF, 0x0F, 0x00};
         static constexpr uint16_t kStart[] = {0xE1F0, 0x1D0F, 0xCC9C, 0x84C0, 0x110C, 0x0E10, 0xF1CE, 0x313E,
                                               0x1872, 0xE139, 0xD40F, 0x84F9, 0x280C, 0xA96A, 0x4EC3};
         static constexpr uint16_t kMatrix[] = {
-            0xAEFC, 0x4DD9, 0x9BB2, 0x2745, 0x4E8A, 0x9D14, 0x2A09, 0x7B61, 0xF6C2, 0xFDA5, 0xEB6B, 0xC6F7, 0x9DCF, 0x2BBF, 0x4563,
-            0x8AC6, 0x05AD, 0x0B5A, 0x16B4, 0x2D68, 0x5AD0, 0x0375, 0x06EA, 0x0DD4, 0x1BA8, 0x3750, 0x6EA0, 0xDD40, 0xD849, 0xA0B3,
-            0x5147, 0xA28E, 0x553D, 0xAA7A, 0x44D5, 0x6F45, 0xDE8A, 0xAD35, 0x4A4B, 0x9496, 0x390D, 0x721A, 0xEB23, 0xC667, 0x9CEF,
-            0x29FF, 0x53FE, 0xA7FC, 0x5FD9, 0x47D3, 0x8FA6, 0x0F6D, 0x1EDA, 0x3DB4, 0x7B68, 0xF6D0, 0xB861, 0x60E3, 0xC1C6, 0x93AD,
-            0x377B, 0x6EF6, 0xDDEC, 0x45A0, 0x8B40, 0x06A1, 0x0D42, 0x1A84, 0x3508, 0x6A10, 0xAA51, 0x4483, 0x8906, 0x022D, 0x045A,
-            0x08B4, 0x1168, 0x76B4, 0xED68, 0xCAF1, 0x85C3, 0x1BA7, 0x374E, 0x6E9C, 0x3730, 0x6E60, 0xDCC0, 0xA9A1, 0x4363, 0x86C6,
-            0x1DAD, 0x3331, 0x6662, 0xCCC4, 0x89A9, 0x0373, 0x06E6, 0x0DCC, 0x1021, 0x2042, 0x4084, 0x8108, 0x1231, 0x2462, 0x48C4};
+            0xAEFC, 0x4DD9, 0x9BB2, 0x2745, 0x4E8A, 0x9D14, 0x2A09, 0x7B61, 0xF6C2, 0xFDA5, 0xEB6B, 0xC6F7,
+            0x9DCF, 0x2BBF, 0x4563, 0x8AC6, 0x05AD, 0x0B5A, 0x16B4, 0x2D68, 0x5AD0, 0x0375, 0x06EA, 0x0DD4,
+            0x1BA8, 0x3750, 0x6EA0, 0xDD40, 0xD849, 0xA0B3, 0x5147, 0xA28E, 0x553D, 0xAA7A, 0x44D5, 0x6F45,
+            0xDE8A, 0xAD35, 0x4A4B, 0x9496, 0x390D, 0x721A, 0xEB23, 0xC667, 0x9CEF, 0x29FF, 0x53FE, 0xA7FC,
+            0x5FD9, 0x47D3, 0x8FA6, 0x0F6D, 0x1EDA, 0x3DB4, 0x7B68, 0xF6D0, 0xB861, 0x60E3, 0xC1C6, 0x93AD,
+            0x377B, 0x6EF6, 0xDDEC, 0x45A0, 0x8B40, 0x06A1, 0x0D42, 0x1A84, 0x3508, 0x6A10, 0xAA51, 0x4483,
+            0x8906, 0x022D, 0x045A, 0x08B4, 0x1168, 0x76B4, 0xED68, 0xCAF1, 0x85C3, 0x1BA7, 0x374E, 0x6E9C,
+            0x3730, 0x6E60, 0xDCC0, 0xA9A1, 0x4363, 0x86C6, 0x1DAD, 0x3331, 0x6662, 0xCCC4, 0x89A9, 0x0373,
+            0x06E6, 0x0DCC, 0x1021, 0x2042, 0x4084, 0x8108, 0x1231, 0x2462, 0x48C4};
         const size_t n = std::min<size_t>(password.size(), 15);
         if (n == 0) {
             return;
@@ -187,11 +190,22 @@ std::optional<Bytes> unlock_workbook(const Bytes& book, const std::string& passw
                 out[at] = '\0';
                 std::fill_n(out.begin() + static_cast<long>(at) + 4, size, '\0');
                 [[fallthrough]];
-            case 0x809: case 0x409: case 0x209: case 0x09: case 0x194: case 0x195: case 0xE1: case 0x138: case 0x196:
+            case 0x809:
+            case 0x409:
+            case 0x209:
+            case 0x09:
+            case 0x194:
+            case 0x195:
+            case 0xE1:
+            case 0x138:
+            case 0x196:
                 from = size;
                 break;
-            case 0x85: from = 4; break;
-            default: break;
+            case 0x85:
+                from = 4;
+                break;
+            default:
+                break;
         }
         for (size_t i = from; i < size; ++i) {
             const size_t k = at + 4 + i;
@@ -301,8 +315,9 @@ bool unlock_slides(Ole& ole, const std::string& password) {
             const size_t end = at + 8 + u32(*pictures, at + 4);
             const unsigned kind = u16(*pictures, at + 2), instance = u16(*pictures, at) >> 4;
             size_t from = at + 8;
-            const int ids = instance == 0x3D5 || instance == 0x217 || instance == 0x543 || instance == 0x6E1 || instance == 0x6E3 ||
-                                    instance == 0x6E5 || instance == 0x7A9
+            const int ids = instance == 0x3D5 || instance == 0x217 || instance == 0x543 ||
+                                    instance == 0x6E1 || instance == 0x6E3 || instance == 0x6E5 ||
+                                    instance == 0x7A9
                                 ? 2
                                 : 1;
             for (int i = 0; i < ids && from + 16 <= pictures->size(); ++i, from += 16) {
@@ -348,7 +363,11 @@ bool is_ole_locked(const Ole& ole) {
 // ==================================================================== Office 2007 and later
 Bytes digest(const std::string& name, ByteView data) {
     const std::string n = str::lower(name);
-    return n == "sha512" ? sha512(data) : n == "sha384" ? sha384(data) : n == "sha256" ? sha256(data) : n == "md5" ? md5(data) : sha1(data);
+    return n == "sha512"   ? sha512(data)
+           : n == "sha384" ? sha384(data)
+           : n == "sha256" ? sha256(data)
+           : n == "md5"    ? md5(data)
+                           : sha1(data);
 }
 
 std::optional<Bytes> unlock_package(const Ole& ole, const std::string& password) {
@@ -390,14 +409,15 @@ std::optional<Bytes> unlock_package(const Ole& ole, const std::string& password)
             iv.resize(16, '\x36');
             return aes_cbc_decrypt(key, iv, str::from_base64(mine->get(name)));
         };
-        const Bytes check = open("encryptedVerifierHashInput", "\xFE\xA7\xD2\x76\x3B\x4B\x9E\x79").substr(
-            0, static_cast<size_t>(mine->number("saltSize", 16)));
+        const Bytes check = open("encryptedVerifierHashInput", "\xFE\xA7\xD2\x76\x3B\x4B\x9E\x79")
+                                .substr(0, static_cast<size_t>(mine->number("saltSize", 16)));
         const Bytes given = open("encryptedVerifierHashValue", "\xD7\xAA\x0F\x6D\x30\x61\x34\x4E");
         const Bytes real = digest(hash, check);
         if (given.substr(0, real.size()) != real) {
             return std::nullopt;
         }
-        const Bytes key = open("encryptedKeyValue", ByteView("\x14\x6E\x0B\xE7\xAB\xAC\xD0\xD6", 8)).substr(0, bits / 8);
+        const Bytes key =
+            open("encryptedKeyValue", ByteView("\x14\x6E\x0B\xE7\xAB\xAC\xD0\xD6", 8)).substr(0, bits / 8);
         const Bytes start = str::from_base64(how->get("saltValue"));
         const std::string how_hash = how->get("hashAlgorithm");
         for (size_t at = 0, n = 0; at < data.size(); at += 4096, ++n) {
@@ -452,13 +472,15 @@ std::optional<Bytes> unlock_odf(ByteView data, const std::string& password) {
             continue;
         }
         const std::string name = entry->get("manifest:full-path");
-        const dom::Node *how = lock->child("manifest:algorithm"), *key = lock->child("manifest:key-derivation");
+        const dom::Node *how = lock->child("manifest:algorithm"),
+                        *key = lock->child("manifest:key-derivation");
         const dom::Node* start = lock->child("manifest:start-key-generation");
         if (how == nullptr || key == nullptr) {
             unknown_way();
         }
-        const bool new_hash = start != nullptr &&
-                              str::contains(str::lower(start->get("manifest:start-key-generation-name")), "sha256");
+        const bool new_hash =
+            start != nullptr &&
+            str::contains(str::lower(start->get("manifest:start-key-generation-name")), "sha256");
         const std::string kind = str::lower(how->get("manifest:algorithm-name"));
         const Bytes iv = str::from_base64(how->get("manifest:initialisation-vector"));
         const Bytes salt = str::from_base64(key->get("manifest:salt"));
@@ -467,7 +489,8 @@ std::optional<Bytes> unlock_odf(ByteView data, const std::string& password) {
         const Bytes body = z.read(name).value_or("");
         Bytes secret;
         if (str::contains(str::lower(key->get("manifest:key-derivation-name")), "pbkdf2")) {
-            secret = pbkdf2_sha1(seed, salt, std::clamp(key->number("manifest:iteration-count", 1024), 1, 10000000), size);
+            secret = pbkdf2_sha1(
+                seed, salt, std::clamp(key->number("manifest:iteration-count", 1024), 1, 10000000), size);
         } else {
             const auto number = [&](std::string_view local) -> uint32_t {
                 for (const auto& [n, v] : key->attributes) {
@@ -477,7 +500,8 @@ std::optional<Bytes> unlock_odf(ByteView data, const std::string& password) {
                 }
                 return 0;
             };
-            secret = argon2id(seed, salt, number("argon2-iterations"), number("argon2-memory"), number("argon2-lanes"), size);
+            secret = argon2id(seed, salt, number("argon2-iterations"), number("argon2-memory"),
+                              number("argon2-lanes"), size);
         }
         if (secret.empty()) {
             unknown_way();
@@ -499,10 +523,12 @@ std::optional<Bytes> unlock_odf(ByteView data, const std::string& password) {
         } else {
             unknown_way();
         }
-        const std::string sum = lock->get("manifest:checksum"), sum_kind = str::lower(lock->get("manifest:checksum-type"));
+        const std::string sum = lock->get("manifest:checksum"),
+                          sum_kind = str::lower(lock->get("manifest:checksum-type"));
         if (!sum.empty() && (str::contains(sum_kind, "sha1") || str::contains(sum_kind, "sha256"))) {
             const ByteView checked = str::contains(sum_kind, "1k") ? part(plain, 0, 1024) : ByteView(plain);
-            if (str::from_base64(sum) != (str::contains(sum_kind, "sha256") ? sha256(checked) : sha1(checked))) {
+            if (str::from_base64(sum) !=
+                (str::contains(sum_kind, "sha256") ? sha256(checked) : sha1(checked))) {
                 return std::nullopt;
             }
         }

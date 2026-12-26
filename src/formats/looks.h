@@ -33,7 +33,7 @@ const Palette& usual_palette();
 std::string tinted(const std::string& rgb, double tint);  // lighter or darker
 
 std::optional<std::string> number_format(int id);  // "0.00" for 2
-int number_format(const std::string& code);         // -1: it has no number of its own
+int number_format(const std::string& code);        // -1: it has no number of its own
 
 // A cell of another format, to be made into a style
 struct Raw {
@@ -41,9 +41,9 @@ struct Raw {
     std::string font_name = "Calibri";
     double size = 11;
     bool bold = false, italic = false, strike = false;
-    int underline = 0;  // 1 single, 2 double, 33 and 34 for accounting
-    int script = 0;     // 1 above, 2 below
-    std::string color, fill;                        // RGB or empty
+    int underline = 0;                                 // 1 single, 2 double, 33 and 34 for accounting
+    int script = 0;                                    // 1 above, 2 below
+    std::string color, fill;                           // RGB or empty
     std::array<std::pair<int, std::string>, 4> lines;  // left, right, top, bottom: (kind, color)
     int horizontal = 0, vertical = 2;
     bool wrap = false, shrink = false;
@@ -73,7 +73,20 @@ class Table {
 };
 
 // What the program cannot keep, for the question before saving
-enum class Lost { macros, pivot, pictures, slicers, links, forms, conditional, charts, arrays, formulas, tables, validation };
+enum class Lost {
+    macros,
+    pivot,
+    pictures,
+    slicers,
+    links,
+    forms,
+    conditional,
+    charts,
+    arrays,
+    formulas,
+    tables,
+    validation
+};
 std::string say(const std::set<Lost>& lost);
 
 }  // namespace looks

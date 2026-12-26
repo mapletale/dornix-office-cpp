@@ -24,13 +24,15 @@ struct Binding {
     const char* command;
 };
 constexpr Binding kBindings[] = {
-    {"F1", "help"},      {"F2", "save"},       {"C-s", "save"},     {"S-F2", "save_as"}, {"F3", "open"},
-    {"C-o", "open"},     {"F6", "next_doc"},   {"S-F6", "prev_doc"}, {"F10", "menu"},    {"M-x", "quit"},
-    {"C-q", "quit"},     {"S-F10", "quit"},    {"C-n", "new"},      {"C-w", "close"},    {"C-z", "undo"},
-    {"C-y", "redo"},     {"C-p", "print"},     {"C-c", "copy"},     {"C-Ins", "copy"},   {"C-x", "cut"},
-    {"S-Del", "cut"},    {"C-v", "paste"},     {"S-Ins", "paste"},  {"M-q", "home"},     {"F11", "home"},
-    {"C-F6", "next_app"}, {"M-=", "calc"},     {"C-F9", "calc"},    {"F7", "find"},      {"C-f", "find"},
-    {"S-F7", "find_next"}, {"C-l", "find_next"}, {"C-r", "replace"}, {"M-0", "window_list"},
+    {"F1", "help"},     {"F2", "save"},         {"C-s", "save"},       {"S-F2", "save_as"},
+    {"F3", "open"},     {"C-o", "open"},        {"F6", "next_doc"},    {"S-F6", "prev_doc"},
+    {"F10", "menu"},    {"M-x", "quit"},        {"C-q", "quit"},       {"S-F10", "quit"},
+    {"C-n", "new"},     {"C-w", "close"},       {"C-z", "undo"},       {"C-y", "redo"},
+    {"C-p", "print"},   {"C-c", "copy"},        {"C-Ins", "copy"},     {"C-x", "cut"},
+    {"S-Del", "cut"},   {"C-v", "paste"},       {"S-Ins", "paste"},    {"M-q", "home"},
+    {"F11", "home"},    {"C-F6", "next_app"},   {"M-=", "calc"},       {"C-F9", "calc"},
+    {"F7", "find"},     {"C-f", "find"},        {"S-F7", "find_next"}, {"C-l", "find_next"},
+    {"C-r", "replace"}, {"M-0", "window_list"},
 };
 
 bool knows(const FileKinds& kinds, const std::string& ext) {
@@ -46,9 +48,9 @@ std::filesystem::path with_ext(std::filesystem::path name, const std::string& ex
 
 std::string error_text(const std::exception& error) {
     const auto* system = dynamic_cast<const std::system_error*>(&error);
-    return system != nullptr                                          ? system->code().message()
+    return system != nullptr                                        ? system->code().message()
            : dynamic_cast<const std::bad_alloc*>(&error) != nullptr ? _s("Not enough memory")
-                                                                      : error.what();
+                                                                    : error.what();
 }
 
 App::App(Office& office) : Program(office) {
@@ -92,8 +94,9 @@ App::App(Office& office) : Program(office) {
     command("toggle_mouse", [this] {
         office_.toggle(&Config::mouse);
         office_.apply_mouse();
-        message(say("Mouse %s", tr(office_.config.mouse ? N_("enabled")
-                                                        : N_("disabled (you can select text with the terminal)"))));
+        message(say("Mouse %s",
+                    tr(office_.config.mouse ? N_("enabled")
+                                            : N_("disabled (you can select text with the terminal)"))));
     });
     command("window_list", [this] { window_list(); });
     command("next_doc", [this] {
@@ -124,7 +127,8 @@ App::App(Office& office) : Program(office) {
     command("close", [this] { close(); });
     command("password", [this] {
         const DocPtr d = docs_[active_];
-        passwords_.manage(d->lock, [&](bool unprotect) { return save(d, {}, unprotect); }, [&] { return d->file; });
+        passwords_.manage(
+            d->lock, [&](bool unprotect) { return save(d, {}, unprotect); }, [&] { return d->file; });
     });
     command("print", [this] { print_text(as_text()); });
 }
@@ -183,15 +187,17 @@ MenuRows App::help_menu() {
 }
 
 void App::run_menu(int which) {
-    const std::string chosen =
-        menu_bar_.run(ui(), which, {bindings_, [this] { draw(); }, [this](const std::string& name) {
-                                        const Config& config = office_.config;
-                                        return name == "toggle_fkeys"   ? config.fkey_bar
-                                               : name == "toggle_mouse" ? config.mouse
-                                               : name == "toggle_bold"  ? config.bold
-                                               : name == "password"     ? has_doc() && doc().lock != nullptr
-                                                                        : is_checked(name);
-                                    }});
+    const std::string chosen = menu_bar_.run(ui(), which,
+                                             {bindings_, [this] { draw(); },
+                                              [this](const std::string& name) {
+                                                  const Config& config = office_.config;
+                                                  return name == "toggle_fkeys"   ? config.fkey_bar
+                                                         : name == "toggle_mouse" ? config.mouse
+                                                         : name == "toggle_bold"  ? config.bold
+                                                         : name == "password"
+                                                             ? has_doc() && doc().lock != nullptr
+                                                             : is_checked(name);
+                                              }});
     if (!chosen.empty()) {
         execute(chosen);
     }
@@ -289,7 +295,8 @@ Text App::status_left(int width) const {
     if (!has_doc()) {
         return {};
     }
-    return clip_start(doc().file.empty() ? wide(doc().name()) : paths::shorten_home(paths::to_text(doc().file)), width);
+    return clip_start(
+        doc().file.empty() ? wide(doc().name()) : paths::shorten_home(paths::to_text(doc().file)), width);
 }
 
 void App::draw_status(int row) {
@@ -470,7 +477,8 @@ void App::set_clip(const std::string& text) {
 }
 
 void App::help() {
-    ui().view_text(say("Help - keys (Esc - close)"), wide(office_help(name(), ui().screen().size().cols - 8)));
+    ui().view_text(say("Help - keys (Esc - close)"),
+                   wide(office_help(name(), ui().screen().size().cols - 8)));
 }
 
 void show_about(Office& office) {
@@ -504,9 +512,9 @@ std::optional<int> App::ask_int(const std::string& title, const std::string& lab
     form.edit("n", label, std::to_string(value));
     form.verify([&](const Form& f) {
         const auto n = str::integer(f.trimmed("n"));
-        return !n                                ? _s("A number is required")
+        return !n                            ? _s("A number is required")
                : *n < lowest || *n > highest ? str::say("Allowed range: %d to %d", lowest, highest)
-                                                 : "";
+                                             : "";
     });
     return form.run() ? std::optional(static_cast<int>(*str::integer(form.trimmed("n")))) : std::nullopt;
 }
@@ -521,14 +529,16 @@ void App::print_text(const std::string& text) {
         }
         printer = printers[static_cast<size_t>(*i)];
     }
-    const auto copies = ask_int(_s("Print"), str::say("Print %s. Copies:", "\"" + doc().name() + "\""), 1, 1, 999);
+    const auto copies =
+        ask_int(_s("Print"), str::say("Print %s. Copies:", "\"" + doc().name() + "\""), 1, 1, 999);
     if (!copies) {
         return;
     }
     try {
         printing::print(wide(text), printer, *copies);
     } catch (const printing::NoSystem&) {
-        ui().message(say("Print"), say("No print system found (lp/lpr). Export to PDF or DOCX instead."), true);
+        ui().message(say("Print"), say("No print system found (lp/lpr). Export to PDF or DOCX instead."),
+                     true);
         return;
     } catch (const std::exception& error) {
         ui().message(say("Print"), wide(error_text(error)), true);
@@ -566,7 +576,8 @@ void App::show(const DocPtr& d) {
 }
 
 App::path App::folder() const {
-    return has_doc() && !doc().file.empty() ? paths::absolute(doc().file).parent_path() : paths::current_folder();
+    return has_doc() && !doc().file.empty() ? paths::absolute(doc().file).parent_path()
+                                            : paths::current_folder();
 }
 
 std::vector<Program::Opened> App::documents() const {
@@ -624,7 +635,8 @@ bool App::read(FileDoc& d, const path& file, const Locks& locks) {
         }
         return false;
     } catch (const std::exception& error) {
-        ui().message(say("Error"), say("Cannot open file:\n%s\n%s", paths::to_text(file), error_text(error)), true);
+        ui().message(say("Error"), say("Cannot open file:\n%s\n%s", paths::to_text(file), error_text(error)),
+                     true);
         return false;
     }
     return true;
@@ -677,8 +689,10 @@ std::optional<App::path> App::ask_path(const std::string& title, const Text& usu
             *file += all[0].first;
         }
         if (*file == own || !paths::find(*file) ||
-            ui().ask({wide(title), say("File \"%s\" already exists.\nReplace it?", paths::base_name(*file)),
-                      {say("&Yes"), say("&No, another name")}, 1}) == 0) {
+            ui().ask({wide(title),
+                      say("File \"%s\" already exists.\nReplace it?", paths::base_name(*file)),
+                      {say("&Yes"), say("&No, another name")},
+                      1}) == 0) {
             return file;
         }
         note = say("Type another name, or Esc to cancel");
@@ -692,7 +706,8 @@ bool App::save(const DocPtr& d, const path& to, bool unprotect) {
     const path target = to.empty() ? d->file : to;
     const std::string ext = ext_of(target);
     if (!knows(kinds(), ext)) {
-        ui().message(say("Save"), say("Files of this type can only be opened, not saved.\nChoose another name."));
+        ui().message(say("Save"),
+                     say("Files of this type can only be opened, not saved.\nChoose another name."));
         return save_as(d);
     }
     const auto is_sure = [&](const char* title, const Text& question) {
@@ -703,11 +718,13 @@ bool App::save(const DocPtr& d, const path& to, bool unprotect) {
         const auto now = files::stamp(target);
         if (now && now != d->stamp &&
             !is_sure(N_("File changed"), say("\"%s\" was changed by another program.\n"
-                                             "Save anyway and replace those changes?", d->name()))) {
+                                             "Save anyway and replace those changes?",
+                                             d->name()))) {
             return not_saved(*d);
         }
         if (d->read_only && now && !paths::is_writable(target) &&
-            !is_sure(N_("Write-protected file"), say("\"%s\" is write-protected.\nSave anyway?", d->name()))) {
+            !is_sure(N_("Write-protected file"),
+                     say("\"%s\" is write-protected.\nSave anyway?", d->name()))) {
             return not_saved(*d);
         }
         std::string lost = d->lossy;
@@ -716,7 +733,8 @@ bool App::save(const DocPtr& d, const path& to, bool unprotect) {
         }
         if (!lost.empty() && !d->allowed.contains(lost)) {
             if (!is_sure(N_("Save"), say("\"%s\" has parts that Dornix Office does not know:\n%s\n"
-                                         "They will be lost. Save anyway?", d->name(), lost))) {
+                                         "They will be lost. Save anyway?",
+                                         d->name(), lost))) {
                 return not_saved(*d);
             }
             d->allowed.insert(lost);
@@ -731,7 +749,8 @@ bool App::save(const DocPtr& d, const path& to, bool unprotect) {
     }
     if (!d->lock && !unprotect && crypt::is_encrypted_file(target) &&
         !is_sure(N_("Encrypted file"), say("\"%s\" is encrypted on the disk.\n"
-                                           "Replace it with text that anyone can read?", paths::base_name(target)))) {
+                                           "Replace it with text that anyone can read?",
+                                           paths::base_name(target)))) {
         return not_saved(*d);
     }
     busy(say(d->lock ? N_("Encrypting...") : N_("Saving...")));
@@ -753,14 +772,17 @@ bool App::save(const DocPtr& d, const path& to, bool unprotect) {
         if (dynamic_cast<const files::DamagedFile*>(&error) != nullptr) {
             d->mark_changed();  // the document is only here now
         }
-        if (ui().ask({say("Write error"), say("Cannot save file:\n%s\n%s\n\nSave under another name?",
-                                              paths::to_text(target), error_text(error)), {}}) == 0) {
+        if (ui().ask({say("Write error"),
+                      say("Cannot save file:\n%s\n%s\n\nSave under another name?", paths::to_text(target),
+                          error_text(error)),
+                      {}}) == 0) {
             return save_as(d);
         }
         return not_saved(*d);
     } catch (const std::exception& error) {
         message_.reset();
-        ui().message(say("Write error"), say("The file was not saved.") + U"\n" + wide(error_text(error)), true);
+        ui().message(say("Write error"), say("The file was not saved.") + U"\n" + wide(error_text(error)),
+                     true);
         return not_saved(*d);
     }
     drop_copy(*d);
@@ -798,8 +820,8 @@ bool App::may_close(const DocPtr& d, const std::string& title) {
     if (!office_.is_current(*this)) {
         draw();
     }
-    const int answer = ui().ask({wide(title), say("Save changes to \"%s\"?", d->name()),
-                                 {say("&Yes"), say("&No"), say("&Cancel")}});
+    const int answer = ui().ask(
+        {wide(title), say("Save changes to \"%s\"?", d->name()), {say("&Yes"), say("&No"), say("&Cancel")}});
     return answer == 1 || (answer == 0 && save(d));
 }
 
@@ -859,8 +881,9 @@ void App::export_as(const std::string& title, const FileKinds& all,
         return;
     }
     path name = !usual.empty() ? paths::from_text(wide(usual))
-                : !doc().file.empty() ? doc().file.stem()
-                                      : paths::from_text(wide(doc().title.empty() ? _s("Untitled") : doc().title));
+                : !doc().file.empty()
+                    ? doc().file.stem()
+                    : paths::from_text(wide(doc().title.empty() ? _s("Untitled") : doc().title));
     if (with_ext(name, all[0].first) == doc().file.filename()) {
         name += "-export";
     }
@@ -883,7 +906,8 @@ void App::export_as(const std::string& title, const FileKinds& all,
 // ================================================================ recovery and changes made outside
 void App::autosave(bool typing) {
     const auto start = Clock::now();
-    const Clock::duration pause = std::max<Clock::duration>(std::chrono::seconds(typing ? 15 : 5), copy_time_ * 30);
+    const Clock::duration pause =
+        std::max<Clock::duration>(std::chrono::seconds(typing ? 15 : 5), copy_time_ * 30);
     if (!office_.config.autosave || start - last_autosave_ < pause) {
         return;
     }
@@ -990,7 +1014,9 @@ void App::check_other_programs() {
     if (d->is_modified() &&
         ui().ask({say("File changed"),
                   say("\"%s\" was changed by another program.\nReload it and lose your changes?", d->name()),
-                  {say("&Reload"), say("&Keep mine")}, 1, true}) != 0) {
+                  {say("&Reload"), say("&Keep mine")},
+                  1,
+                  true}) != 0) {
         message(_s("Your changes are kept, F2 writes them"));
         return;
     }

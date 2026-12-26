@@ -29,7 +29,8 @@ const Set kMarkdown{".md", ".markdown"};
 
 [[noreturn]] void cannot(const std::string& from, const std::string& to) {
     const std::string nothing = _s("a file without extension");
-    throw FormatError(str::say("Cannot convert %s to %s", from.empty() ? nothing : from, to.empty() ? nothing : to));
+    throw FormatError(
+        str::say("Cannot convert %s to %s", from.empty() ? nothing : from, to.empty() ? nothing : to));
 }
 
 Bytes table(Workbook& book, const std::string& to) {
@@ -45,7 +46,8 @@ Bytes table(Workbook& book, const std::string& to) {
     cannot(_s("a table"), to);
 }
 
-Bytes slides(ByteView data, const std::string& from, const std::string& to, const std::filesystem::path& file) {
+Bytes slides(ByteView data, const std::string& from, const std::string& to,
+             const std::filesystem::path& file) {
     Deck deck;
     deck.file = file;
     deck.load(data, from);
@@ -64,7 +66,8 @@ Bytes text(ByteView data, const std::string& from, const std::string& to, const 
     }
     markup::Document document;
     if (kMarkdown.contains(from) || from == ".txt") {
-        const std::string plain = str::replace(narrow(encodings::decode(data, encodings::detect(data))), "\r\n", "\n");
+        const std::string plain =
+            str::replace(narrow(encodings::decode(data, encodings::detect(data))), "\r\n", "\n");
         document.blocks = markup::parse(plain);
     } else {
         document = documents::read(data, from);
@@ -91,9 +94,13 @@ Bytes text(ByteView data, const std::string& from, const std::string& to, const 
 
 Bytes convert(ByteView data, std::string from, const std::string& to, const std::filesystem::path& file) {
     Kind program = formats::program_by_name(from);
-    if (from == ".xml" || from == ".doc" || from == ".xls" || from == ".ppt") {  // these names say little about the content
+    if (from == ".xml" || from == ".doc" || from == ".xls" ||
+        from == ".ppt") {  // these names say little about the content
         const Kind real = formats::program_of(formats::open_up(data, from).kind);
-        from = real == Kind::writer ? ".doc" : real == Kind::sheets ? ".xls" : real == Kind::slides ? ".ppt" : from;
+        from = real == Kind::writer   ? ".doc"
+               : real == Kind::sheets ? ".xls"
+               : real == Kind::slides ? ".ppt"
+                                      : from;
         program = real == Kind::none ? program : real;
     }
     if (program == Kind::base) {
@@ -138,7 +145,8 @@ int convert_file(const std::filesystem::path& from, const std::filesystem::path&
     try {
         const Bytes data = files::read(from).data;
         if (crypt::is_encrypted(data)) {
-            return failed(from, _s("The file is encrypted: open it in the office and save it as another one"));
+            return failed(from,
+                          _s("The file is encrypted: open it in the office and save it as another one"));
         }
         if (paths::find(to)) {
             return failed(to, _s("The file exists already"));

@@ -3,8 +3,8 @@
 #include <algorithm>
 #include <cfloat>
 #include <cmath>
-#include <map>
 #include <cstdlib>
+#include <map>
 #include <unordered_map>
 
 #include "str.h"
@@ -293,7 +293,8 @@ struct Section {
             } else if (starts(U"A/P")) {
                 items.push_back({Item::half_day, "A/P"});
                 i += 3;
-            } else if (ch < 128 && std::string_view("yYmMdDhHsS").find(static_cast<char>(ch)) != std::string_view::npos) {
+            } else if (ch < 128 &&
+                       std::string_view("yYmMdDhHsS").find(static_cast<char>(ch)) != std::string_view::npos) {
                 const char32_t low = ch | 32, up = ch & ~char32_t{32};
                 std::string s = run(std::u32string{low, up});
                 if (low == U's' && i + 1 < t.size() && t[i] == U'.' && t[i + 1] == U'0') {
@@ -301,7 +302,8 @@ struct Section {
                     s += "." + run(U"0");
                 }
                 items.push_back({Item::date, str::lower(s)});
-            } else if (ch == U'E' && i + 2 < t.size() && (t[i + 1] == U'+' || t[i + 1] == U'-') && t[i + 2] == U'0') {
+            } else if (ch == U'E' && i + 2 < t.size() && (t[i + 1] == U'+' || t[i + 1] == U'-') &&
+                       t[i + 2] == U'0') {
                 std::string s = narrow(t.substr(i, 2));
                 i += 2;
                 items.push_back({Item::exponent, s + run(U"0")});
@@ -334,7 +336,8 @@ struct Section {
             }
         }
         if (!low.empty() && low[0] == '$') {
-            const std::string symbol = inside.substr(1, inside.find('-') == inside.npos ? inside.npos : inside.find('-') - 1);
+            const std::string symbol =
+                inside.substr(1, inside.find('-') == inside.npos ? inside.npos : inside.find('-') - 1);
             if (!symbol.empty()) {
                 items.push_back({Item::literal, symbol});
             }
@@ -406,8 +409,13 @@ const std::vector<Section>& sections(const std::string& code) {
 
 bool holds(const Section& s, double v) {
     const std::string& op = s.condition;
-    return op == "<" ? v < s.limit : op == ">" ? v > s.limit : op == "=" ? v == s.limit : op == "<=" ? v <= s.limit
-           : op == ">=" ? v >= s.limit : op == "<>" ? v != s.limit : false;
+    return op == "<"    ? v < s.limit
+           : op == ">"  ? v > s.limit
+           : op == "="  ? v == s.limit
+           : op == "<=" ? v <= s.limit
+           : op == ">=" ? v >= s.limit
+           : op == "<>" ? v != s.limit
+                        : false;
 }
 
 std::pair<const Section*, double> pick(const std::vector<Section>& all, double v) {
@@ -470,8 +478,8 @@ std::string show_number(const Section& s, double v) {
     if (s.fraction) {
         return show_fraction(v);
     }
-    const auto exponent = std::find_if(s.items.begin(), s.items.end(),
-                                       [](const Item& i) { return i.kind == Item::exponent; });
+    const auto exponent =
+        std::find_if(s.items.begin(), s.items.end(), [](const Item& i) { return i.kind == Item::exponent; });
     const int places = static_cast<int>(s.frac.size());
     int power = 0;
     std::string d;
@@ -499,7 +507,8 @@ std::string show_number(const Section& s, double v) {
     std::string whole = d.substr(0, point);
     std::string frac = point == d.npos ? "" : d.substr(point + 1);
     const size_t zero = s.whole.find('0');
-    const size_t least = zero == s.whole.npos ? 0 : s.whole.size() - std::min(zero, s.whole.find_first_not_of('#'));
+    const size_t least =
+        zero == s.whole.npos ? 0 : s.whole.size() - std::min(zero, s.whole.find_first_not_of('#'));
     whole.erase(0, std::min(whole.find_first_not_of('0'), whole.size()));
     if (whole.size() < least) {
         whole.insert(0, least - whole.size(), '0');
@@ -621,8 +630,9 @@ std::optional<std::string> show_date(const Section& s, double v) {
             } else if (x.size() <= 2) {
                 put(t.date.month, x.size());
             } else {
-                const std::string name = str::words(_s("January February March April May June July August September "
-                                                       "October November December"))[static_cast<size_t>(t.date.month - 1)];
+                const std::string name =
+                    str::words(_s("January February March April May June July August September "
+                                  "October November December"))[static_cast<size_t>(t.date.month - 1)];
                 out += x.size() == 3 ? str::part(name, 0, 3) : name;
             }
         }
@@ -681,7 +691,8 @@ std::optional<dates::DateTime> from_serial(double n) {
 
 std::optional<double> parse_number(std::string_view text) {
     std::string s = str::replace(str::trim(text), "\u2212", "-");
-    if (s.empty() || s.size() > 400 || !(digit(s[0]) || s[0] == '-' || s[0] == '+' || s[0] == '.' || s[0] == ',')) {
+    if (s.empty() || s.size() > 400 ||
+        !(digit(s[0]) || s[0] == '-' || s[0] == '+' || s[0] == '.' || s[0] == ',')) {
         return std::nullopt;
     }
     if (auto plain = without_groups(s, false)) {
@@ -840,7 +851,8 @@ Shown show(const Value& value, const std::string& code_, int width) {
         if (code_.find('@') != code_.npos && code_ != "@") {
             const auto& all = sections(code_);
             const Section& s = all.size() > 3 ? all[3] : all.back();
-            if (std::any_of(s.items.begin(), s.items.end(), [](const Item& i) { return i.kind == Item::at; })) {
+            if (std::any_of(s.items.begin(), s.items.end(),
+                            [](const Item& i) { return i.kind == Item::at; })) {
                 std::string out;
                 for (const Item& i : s.items) {
                     out += i.kind == Item::at ? value.text() : i.text;
@@ -869,7 +881,8 @@ Shown show(const Value& value, const std::string& code_, int width) {
                 out += i.kind == Item::general ? general(x, width) : i.kind == Item::literal ? i.text : "";
             }
             return {out, s->color};
-        case Section::number: return {show_number(*s, x), s->color};
+        case Section::number:
+            return {show_number(*s, x), s->color};
         default:
             out = x < 0 && !s->items.empty() ? "-" : "";
             for (const Item& i : s->items) {
@@ -883,14 +896,19 @@ namespace {
 // The parts of one section and what kind of style it is: "number", "date" ...
 std::pair<std::string, std::string> odf_parts(const Section& s) {
     std::string out, tag;
-    const auto literal = [&](const std::string& text) { out += "<number:text>" + str::escape(text) + "</number:text>"; };
-    static const std::map<std::string, std::string> kColors = {{"red", "ff0000"}, {"blue", "0000ff"}, {"green", "00ff00"}, {"yellow", "ffff00"},
-                                                               {"cyan", "00ffff"}, {"magenta", "ff00ff"}, {"white", "ffffff"}, {"black", "000000"}};
+    const auto literal = [&](const std::string& text) {
+        out += "<number:text>" + str::escape(text) + "</number:text>";
+    };
+    static const std::map<std::string, std::string> kColors = {
+        {"red", "ff0000"},  {"blue", "0000ff"},    {"green", "00ff00"}, {"yellow", "ffff00"},
+        {"cyan", "00ffff"}, {"magenta", "ff00ff"}, {"white", "ffffff"}, {"black", "000000"}};
     if (const auto color = kColors.find(s.color); color != kColors.end()) {
         out += "<style:text-properties fo:color=\"#" + color->second + "\"/>";
     }
     const auto number_part = [&](const char* name, int places, int whole, const std::string& more) {
-        out += std::string("<number:") + name + str::format(" number:decimal-places=\"%d\" number:min-integer-digits=\"%d\"", places, whole) + more + "/>";
+        out += std::string("<number:") + name +
+               str::format(" number:decimal-places=\"%d\" number:min-integer-digits=\"%d\"", places, whole) +
+               more + "/>";
     };
     if (s.kind == Section::date) {
         tag = "time";
@@ -903,14 +921,16 @@ std::pair<std::string, std::string> odf_parts(const Section& s) {
                 literal(item.text);
             } else {
                 const char kind = item.text[0];
-                const auto later = std::find_if(s.items.begin() + static_cast<long>(i) + 1, s.items.end(), [](const Item& x) { return x.kind == Item::date; });
+                const auto later = std::find_if(s.items.begin() + static_cast<long>(i) + 1, s.items.end(),
+                                                [](const Item& x) { return x.kind == Item::date; });
                 const size_t point = item.text.find('.');
                 const size_t size = std::min(point, item.text.size());
                 const std::string style = size == 2 || size == 4 ? " number:style=\"long\"" : "";
                 if (item.kind == Item::date && (kind == 'y' || kind == 'd')) {
                     tag = "date";
                 }
-                if (kind == 'm' && (clock || item.kind == Item::elapsed || (later != s.items.end() && later->text[0] == 's'))) {
+                if (kind == 'm' && (clock || item.kind == Item::elapsed ||
+                                    (later != s.items.end() && later->text[0] == 's'))) {
                     out += "<number:minutes" + style + "/>";
                 } else if (kind == 'm') {
                     tag = "date";
@@ -918,8 +938,16 @@ std::pair<std::string, std::string> odf_parts(const Section& s) {
                 } else if (kind == 'd' && size > 2) {
                     out += "<number:day-of-week" + style + "/>";
                 } else {
-                    out += std::string("<number:") + (kind == 'y' ? "year" : kind == 'd' ? "day" : kind == 'h' ? "hours" : "seconds") + style +
-                           (point != item.text.npos ? " number:decimal-places=\"" + std::to_string(item.text.size() - point - 1) + "\"" : "") + "/>";
+                    out += std::string("<number:") +
+                           (kind == 'y'   ? "year"
+                            : kind == 'd' ? "day"
+                            : kind == 'h' ? "hours"
+                                          : "seconds") +
+                           style +
+                           (point != item.text.npos ? " number:decimal-places=\"" +
+                                                          std::to_string(item.text.size() - point - 1) + "\""
+                                                    : "") +
+                           "/>";
                 }
                 clock = kind == 'h';
             }
@@ -938,18 +966,28 @@ std::pair<std::string, std::string> odf_parts(const Section& s) {
             tag = "text";
             out += "<number:text-content/>";
         } else if (item.kind == Item::number && !done) {
-            const auto power = std::find_if(s.items.begin(), s.items.end(), [](const Item& i) { return i.kind == Item::exponent; });
+            const auto power = std::find_if(s.items.begin(), s.items.end(),
+                                            [](const Item& i) { return i.kind == Item::exponent; });
             if (s.fraction) {
-                out += "<number:fraction number:min-integer-digits=\"0\" number:min-numerator-digits=\"1\" number:min-denominator-digits=\"" +
-                       std::to_string(std::max<size_t>(1, (s.whole.size() - (s.whole.starts_with('#') ? 1 : 0)) / 2)) + "\"/>";
+                out +=
+                    "<number:fraction number:min-integer-digits=\"0\" number:min-numerator-digits=\"1\" "
+                    "number:min-denominator-digits=\"" +
+                    std::to_string(
+                        std::max<size_t>(1, (s.whole.size() - (s.whole.starts_with('#') ? 1 : 0)) / 2)) +
+                    "\"/>";
             } else if (power != s.items.end()) {
                 number_part("scientific-number", static_cast<int>(s.frac.size()), whole,
                             " number:min-exponent-digits=\"" + std::to_string(power->text.size() - 2) + "\"");
             } else {
-                number_part("number", static_cast<int>(s.frac.size()), whole,
-                            std::string(" number:min-decimal-places=\"") + std::to_string(std::count(s.frac.begin(), s.frac.end(), '0')) + "\"" +
-                                (s.groups ? " number:grouping=\"true\"" : "") +
-                                (s.scale > 0 ? " number:display-factor=\"1" + std::string(static_cast<size_t>(3 * std::min(s.scale, 4)), '0') + "\"" : ""));
+                number_part(
+                    "number", static_cast<int>(s.frac.size()), whole,
+                    std::string(" number:min-decimal-places=\"") +
+                        std::to_string(std::count(s.frac.begin(), s.frac.end(), '0')) + "\"" +
+                        (s.groups ? " number:grouping=\"true\"" : "") +
+                        (s.scale > 0
+                             ? " number:display-factor=\"1" +
+                                   std::string(static_cast<size_t>(3 * std::min(s.scale, 4)), '0') + "\""
+                             : ""));
             }
             done = true;
         }
@@ -963,27 +1001,35 @@ std::string to_odf(const std::string& code, const std::string& name) {
         return "";
     }
     const auto& all = sections(code);
-    const auto style = [&](const Section& s, const std::string& own_name, const std::string& more, const std::string& maps) {
+    const auto style = [&](const Section& s, const std::string& own_name, const std::string& more,
+                           const std::string& maps) {
         const auto [tag, parts] = odf_parts(s);
-        return "<number:" + tag + "-style style:name=\"" + own_name + "\"" + (s.elapsed ? " number:truncate-on-overflow=\"false\"" : "") + more + ">" + parts +
-               maps + "</number:" + tag + "-style>";
+        return "<number:" + tag + "-style style:name=\"" + own_name + "\"" +
+               (s.elapsed ? " number:truncate-on-overflow=\"false\"" : "") + more + ">" + parts + maps +
+               "</number:" + tag + "-style>";
     };
     // The whole code is kept in the title: OpenDocument cannot say everything.
     const std::string title = " number:title=\"" + str::escape("Dornix: " + code) + "\"";
     const size_t count = std::min<size_t>(all.size(), 3);
     std::string out, maps;
     for (size_t i = 0; i + 1 < count; ++i) {
-        std::string condition = all[i].condition.empty() ? (i == 1 ? "<0" : count == 2 ? ">=0" : ">0") : all[i].condition + str::shortest(all[i].limit);
+        std::string condition = all[i].condition.empty() ? (i == 1       ? "<0"
+                                                            : count == 2 ? ">=0"
+                                                                         : ">0")
+                                                         : all[i].condition + str::shortest(all[i].limit);
         if (condition.starts_with("<>")) {
             condition = "!=" + condition.substr(2);
         }
         const std::string part = name + "P" + std::to_string(i);
         out += style(all[i], part, " style:volatile=\"true\"", "");
-        maps += "<style:map style:condition=\"value()" + str::escape(condition) + "\" style:apply-style-name=\"" + part + "\"/>";
+        maps += "<style:map style:condition=\"value()" + str::escape(condition) +
+                "\" style:apply-style-name=\"" + part + "\"/>";
     }
     Section last = all[count - 1];
     if (count == 2 && all[0].condition.empty() && last.condition.empty() &&
-        !std::any_of(last.items.begin(), last.items.end(), [](const Item& i) { return i.kind == Item::literal && (i.text == "-" || i.text == "("); })) {
+        !std::any_of(last.items.begin(), last.items.end(), [](const Item& i) {
+            return i.kind == Item::literal && (i.text == "-" || i.text == "(");
+        })) {
         last.items.insert(last.items.begin(), {Item::literal, ""});
     }
     return out + style(last, name, title, maps);
@@ -1002,15 +1048,26 @@ double round_to(double v, int digits, Round how) {
 
 std::vector<std::pair<std::string, std::string>> presets() {
     const std::string d = dates::date_code();
-    return {{"", _s("General")}, {"0", _s("Whole number")}, {"0.00", _s("Two decimals")},
-            {"#,##0", _s("Thousands")}, {"#,##0.00", _s("Thousands, two decimals")},
-            {currency_code(), _s("Currency")}, {currency_code("", 0), _s("Currency, whole")},
+    return {{"", _s("General")},
+            {"0", _s("Whole number")},
+            {"0.00", _s("Two decimals")},
+            {"#,##0", _s("Thousands")},
+            {"#,##0.00", _s("Thousands, two decimals")},
+            {currency_code(), _s("Currency")},
+            {currency_code("", 0), _s("Currency, whole")},
             {"#,##0.00;[Red]-#,##0.00", _s("Negative in red")},
-            {"0%", _s("Percent")}, {"0.00%", _s("Percent, two decimals")}, {"0.00E+00", _s("Scientific")},
+            {"0%", _s("Percent")},
+            {"0.00%", _s("Percent, two decimals")},
+            {"0.00E+00", _s("Scientific")},
             {"# ?/?", _s("Fraction")},
-            {d, _s("Date")}, {"d mmmm yyyy", _s("Date in words")}, {"yyyy-mm-dd", _s("Date, ISO")},
-            {"mmmm yyyy", _s("Month and year")}, {"dddd", _s("Day of the week")},
-            {"hh:mm", _s("Time")}, {"[h]:mm", _s("Hours over 24")}, {d + " hh:mm", _s("Date and time")},
+            {d, _s("Date")},
+            {"d mmmm yyyy", _s("Date in words")},
+            {"yyyy-mm-dd", _s("Date, ISO")},
+            {"mmmm yyyy", _s("Month and year")},
+            {"dddd", _s("Day of the week")},
+            {"hh:mm", _s("Time")},
+            {"[h]:mm", _s("Hours over 24")},
+            {d + " hh:mm", _s("Date and time")},
             {"@", _s("Text")}};
 }
 

@@ -7,8 +7,8 @@
 #include "app.h"
 #include "editor.h"
 #include "i18n.h"
-#include "office_help.h"
 #include "journal.h"
+#include "office_help.h"
 #include "paths.h"
 #include "unicode.h"
 

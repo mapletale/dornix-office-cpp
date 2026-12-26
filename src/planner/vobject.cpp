@@ -26,11 +26,13 @@ std::string to_text(ByteView data) {
 // Whole lines again; also the soft line breaks of quoted-printable in vCard 2.1.
 std::vector<std::string> unfold(const std::string& text) {
     std::vector<std::string> out;
-    for (const std::string& line : str::split(str::replace(str::replace(text, "\r\n", "\n"), "\r", "\n"), '\n')) {
+    for (const std::string& line :
+         str::split(str::replace(str::replace(text, "\r\n", "\n"), "\r", "\n"), '\n')) {
         if (!out.empty() && (line.starts_with(' ') || line.starts_with('\t'))) {
             out.back().append(line, 1);
         } else if (!out.empty() && out.back().ends_with('=') &&
-                   str::contains(str::upper(out.back().substr(0, out.back().find(':'))), "QUOTED-PRINTABLE")) {
+                   str::contains(str::upper(out.back().substr(0, out.back().find(':'))),
+                                 "QUOTED-PRINTABLE")) {
             out.back().pop_back();
             out.back() += line;
         } else {
@@ -107,7 +109,8 @@ std::optional<Line> parse(const std::string& text) {
             const bool is_encoding = key == "QUOTED-PRINTABLE" || key == "BASE64";
             values.push_back(std::exchange(key, is_encoding ? "ENCODING" : "TYPE"));
         }
-        const auto same = std::find_if(line.params.begin(), line.params.end(), [&](const auto& p) { return p.first == key; });
+        const auto same = std::find_if(line.params.begin(), line.params.end(),
+                                       [&](const auto& p) { return p.first == key; });
         if (same != line.params.end()) {
             same->second.insert(same->second.end(), values.begin(), values.end());
         } else {
@@ -120,10 +123,12 @@ std::optional<Line> parse(const std::string& text) {
     line.value = text.substr(in.at + 1);
     line.raw = text;
     const auto* encoding = line.param("ENCODING");
-    if (encoding != nullptr && std::any_of(encoding->begin(), encoding->end(),
-                                           [](const std::string& v) { return str::upper(v) == "QUOTED-PRINTABLE"; })) {
+    if (encoding != nullptr && std::any_of(encoding->begin(), encoding->end(), [](const std::string& v) {
+            return str::upper(v) == "QUOTED-PRINTABLE";
+        })) {
         const auto* charset = line.param("CHARSET");
-        const std::string page = charset != nullptr && !charset->empty() ? str::lower(charset->front()) : "utf-8";
+        const std::string page =
+            charset != nullptr && !charset->empty() ? str::lower(charset->front()) : "utf-8";
         const std::string plain = from_quoted(line.value);
         line.value = codepages::decode(plain, codepages::known(page) ? page : "utf-8");
         line.value = str::replace(str::replace(line.value, "\r\n", "\n"), "\n", "\\n");
@@ -192,7 +197,9 @@ std::vector<Node> read(ByteView data) {
     constexpr size_t kDeepest = 50;
     Component top;
     std::vector<Component> open;  // the innermost one is the last
-    const auto put = [&](Node node) { (open.empty() ? top : open.back()).content.push_back(std::move(node)); };
+    const auto put = [&](Node node) {
+        (open.empty() ? top : open.back()).content.push_back(std::move(node));
+    };
     const auto close = [&] {
         Component done = std::move(open.back());
         open.pop_back();

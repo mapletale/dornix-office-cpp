@@ -183,16 +183,24 @@ class Reader {
                     break;
                 case 0x42: {
                     const int page = u16(x, 0);
-                    const std::string codec = page == 0x8000 ? codepages::of_number(10000) : page == 0x8001 ? "cp1252" : codepages::of_number(page);
+                    const std::string codec = page == 0x8000   ? codepages::of_number(10000)
+                                              : page == 0x8001 ? "cp1252"
+                                                               : codepages::of_number(page);
                     if (codepages::known(codec) && page != 1200) {
                         dec_.codec = codec;
                     }
                     break;
                 }
-                case 0x22: old_days_ = u16(x, 0) == 1; break;
-                case 0x3D: active_ = u16(x, 10); break;
+                case 0x22:
+                    old_days_ = u16(x, 0) == 1;
+                    break;
+                case 0x3D:
+                    active_ = u16(x, 10);
+                    break;
                 case 0x31:
-                case 0x231: fonts_.push_back(font(x)); break;
+                case 0x231:
+                    fonts_.push_back(font(x));
+                    break;
                 case 0x1E:
                 case 0x41E:
                     if (version_ >= 5) {
@@ -205,14 +213,19 @@ class Reader {
                 case 0x43:
                 case 0x243:
                 case 0x443:
-                case 0xE0: xfs_.push_back(x); break;
+                case 0xE0:
+                    xfs_.push_back(x);
+                    break;
                 case 0x92:
                     for (int i = 0; i < std::min<int>(u16(x, 0), 56); ++i) {
                         const size_t at = 2 + 4 * static_cast<size_t>(i);
-                        palette_[static_cast<size_t>(i) + 8] = str::format("%02X%02X%02X", u8(x, at), u8(x, at + 1), u8(x, at + 2));
+                        palette_[static_cast<size_t>(i) + 8] =
+                            str::format("%02X%02X%02X", u8(x, at), u8(x, at + 1), u8(x, at + 2));
                     }
                     break;
-                case 0xFC: strings(n); break;
+                case 0xFC:
+                    strings(n);
+                    break;
                 case 0x85:
                     if (x.size() > 6) {
                         tabs_.push_back({text(x, 6, 1), u32(x, 0), u8(x, 4) & 3, u8(x, 5)});
@@ -222,9 +235,10 @@ class Reader {
                     }
                     break;
                 case 0x1AE:
-                    books.emplace_back(x.substr(std::min<size_t>(2, x.size()), 2) == ByteView("\x01\x04", 2)   ? "own"
-                                       : x.substr(std::min<size_t>(2, x.size()), 2) == ByteView("\x01\x3A", 2) ? "functions"
-                                                                                                              : "other");
+                    books.emplace_back(
+                        x.substr(std::min<size_t>(2, x.size()), 2) == ByteView("\x01\x04", 2)   ? "own"
+                        : x.substr(std::min<size_t>(2, x.size()), 2) == ByteView("\x01\x3A", 2) ? "functions"
+                                                                                                : "other");
                     break;
                 case 0x23:
                     if (!books.empty()) {
@@ -243,7 +257,8 @@ class Reader {
                         name(x);
                     }
                     break;
-                default: break;
+                default:
+                    break;
             }
             if (depth <= 0 && !single_) {
                 break;
@@ -258,11 +273,14 @@ class Reader {
         for (size_t i = 0; i < spans.size(); ++i) {
             const auto [n, first, last] = spans[i];
             const auto known = [&](int k) { return k >= 0 && static_cast<size_t>(k) < tabs_.size(); };
-            const std::string kind = static_cast<size_t>(n) < books.size() ? books[static_cast<size_t>(n)] : "other";
+            const std::string kind =
+                static_cast<size_t>(n) < books.size() ? books[static_cast<size_t>(n)] : "other";
             using Span = biff::Decoder::Span;
             if (kind == "own") {
-                dec_.places.push_back(known(first) && known(last) ? Span{Span::own, tabs_[static_cast<size_t>(first)].name, tabs_[static_cast<size_t>(last)].name}
-                                                                  : Span{Span::gone, "", ""});
+                dec_.places.push_back(known(first) && known(last)
+                                          ? Span{Span::own, tabs_[static_cast<size_t>(first)].name,
+                                                 tabs_[static_cast<size_t>(last)].name}
+                                          : Span{Span::gone, "", ""});
             } else {
                 dec_.places.push_back({Span::other_file, "", ""});
             }
@@ -321,16 +339,15 @@ class Reader {
         for (size_t i = 0; i < count && !in.done(); ++i) {
             const size_t size = in.number(2);
             const unsigned flags = in.number(1);
-            const size_t runs = (flags & 8) != 0 ? in.number(2) : 0, more = (flags & 4) != 0 ? in.number(4) : 0;
+            const size_t runs = (flags & 8) != 0 ? in.number(2) : 0,
+                         more = (flags & 4) != 0 ? in.number(4) : 0;
             strings_.push_back(in.characters(size, (flags & 1) != 0));
             in.skip(4 * runs + more);
         }
     }
 
     // ------------------------------------------------------------ looks
-    std::string rgb(int n) const {
-        return n >= 0 && n < 64 ? palette_[static_cast<size_t>(n)] : "";
-    }
+    std::string rgb(int n) const { return n >= 0 && n < 64 ? palette_[static_cast<size_t>(n)] : ""; }
 
     StylePtr style(size_t n) {
         if (n >= xfs_.size()) {
@@ -359,8 +376,10 @@ class Reader {
             raw.indent = u8(x, 8) & 15;
             raw.shrink = (u8(x, 8) & 16) != 0;
             const unsigned a = u32(x, 10), b = u32(x, 14), c = u16(x, 18);
-            raw.lines = {{{static_cast<int>(a & 15), rgb(a >> 16 & 127)}, {static_cast<int>(a >> 4 & 15), rgb(a >> 23 & 127)},
-                          {static_cast<int>(a >> 8 & 15), rgb(b & 127)}, {static_cast<int>(a >> 12 & 15), rgb(b >> 7 & 127)}}};
+            raw.lines = {{{static_cast<int>(a & 15), rgb(a >> 16 & 127)},
+                          {static_cast<int>(a >> 4 & 15), rgb(a >> 23 & 127)},
+                          {static_cast<int>(a >> 8 & 15), rgb(b & 127)},
+                          {static_cast<int>(a >> 12 & 15), rgb(b >> 7 & 127)}}};
             pattern = static_cast<int>(b >> 26 & 63);
             front = c & 127;
             back = c >> 7 & 127;
@@ -371,12 +390,15 @@ class Reader {
             front = static_cast<int>(a & 127);
             back = static_cast<int>(a >> 7 & 127);
             pattern = static_cast<int>(a >> 16 & 63);
-            raw.lines = {{{static_cast<int>(b >> 3 & 7), rgb(b >> 16 & 127)}, {static_cast<int>(b >> 6 & 7), rgb(b >> 23 & 127)},
-                          {static_cast<int>(b & 7), rgb(b >> 9 & 127)}, {static_cast<int>(a >> 22 & 7), rgb(a >> 25 & 127)}}};
+            raw.lines = {{{static_cast<int>(b >> 3 & 7), rgb(b >> 16 & 127)},
+                          {static_cast<int>(b >> 6 & 7), rgb(b >> 23 & 127)},
+                          {static_cast<int>(b & 7), rgb(b >> 9 & 127)},
+                          {static_cast<int>(a >> 22 & 7), rgb(a >> 25 & 127)}}};
         } else if (version_ >= 3) {
             font = u8(x, 0);
             fmt = u8(x, 1);
-            const int lock = version_ == 4 ? u16(x, 2) : u8(x, 2), align = version_ == 4 ? u8(x, 4) : u16(x, 4);
+            const int lock = version_ == 4 ? u16(x, 2) : u8(x, 2),
+                      align = version_ == 4 ? u8(x, 4) : u16(x, 4);
             raw.locked = (lock & 1) != 0;
             raw.hidden = (lock & 2) != 0;
             raw.horizontal = align & 7;
@@ -387,8 +409,10 @@ class Reader {
             pattern = a & 63;
             front = a >> 6 & 31;
             back = a >> 11 & 31;
-            raw.lines = {{{static_cast<int>(b >> 8 & 7), rgb(b >> 11 & 31)}, {static_cast<int>(b >> 24 & 7), rgb(b >> 27 & 31)},
-                          {static_cast<int>(b & 7), rgb(b >> 3 & 31)}, {static_cast<int>(b >> 16 & 7), rgb(b >> 19 & 31)}}};
+            raw.lines = {{{static_cast<int>(b >> 8 & 7), rgb(b >> 11 & 31)},
+                          {static_cast<int>(b >> 24 & 7), rgb(b >> 27 & 31)},
+                          {static_cast<int>(b & 7), rgb(b >> 3 & 31)},
+                          {static_cast<int>(b >> 16 & 7), rgb(b >> 19 & 31)}}};
         } else {
             font = u8(x, 0);
             fmt = u8(x, 2) & 63;
@@ -476,9 +500,9 @@ class Reader {
                 continue;
             }
             const int number = static_cast<int>(book_.sheets.size());
-            auto s = std::make_shared<Sheet>(start != starts.end()   ? tabs_[start->second].name
-                                             : !old_name.empty()     ? old_name
-                                                                     : str::say("Sheet%d", number + 1));
+            auto s = std::make_shared<Sheet>(start != starts.end() ? tabs_[start->second].name
+                                             : !old_name.empty()   ? old_name
+                                                                   : str::say("Sheet%d", number + 1));
             const int hidden = start != starts.end() ? tabs_[start->second].hidden : 0;
             s->keep["state"] = hidden == 0 ? "visible" : hidden == 1 ? "hidden" : "veryHidden";
             if (start != starts.end() && static_cast<int>(start->second) == active_ && hidden == 0) {
@@ -494,7 +518,8 @@ class Reader {
         }
         for (const RawName& r : names_) {
             const std::string& name = r.name;
-            if (r.tab < 1 || static_cast<size_t>(r.tab) > tabs_.size() || (name != "_xlnm.Print_Area" && name != "_xlnm.Print_Titles")) {
+            if (r.tab < 1 || static_cast<size_t>(r.tab) > tabs_.size() ||
+                (name != "_xlnm.Print_Area" && name != "_xlnm.Print_Titles")) {
                 continue;
             }
             const SheetPtr s = book_.find(tabs_[static_cast<size_t>(r.tab) - 1].name);
@@ -509,7 +534,8 @@ class Reader {
 
     void decode_names() {
         for (const RawName& r : names_) {
-            if (!r.tokens.empty() && (r.flags & 0x0E) == 0 && !r.name.starts_with("_xlnm") && good_name(r.name) && !book_.names.contains(str::lower(r.name))) {
+            if (!r.tokens.empty() && (r.flags & 0x0E) == 0 && !r.name.starts_with("_xlnm") &&
+                good_name(r.name) && !book_.names.contains(str::lower(r.name))) {
                 try {
                     add_name(book_, r.name, dec_.text(r.tokens, r.extra));
                 } catch (const biff::Unreadable&) {
@@ -521,7 +547,8 @@ class Reader {
     void put(Sheet& s, Place p, Value v, StylePtr look) const {
         if (v.is_number()) {
             const double n = v.number();
-            v = std::isfinite(n) ? Value(old_days_ && numfmt::is_date_code(look->fmt) ? n + 1462 : n) : Value(0);
+            v = std::isfinite(n) ? Value(old_days_ && numfmt::is_date_code(look->fmt) ? n + 1462 : n)
+                                 : Value(0);
         }
         if (!v.empty() || look != plain()) {
             const bool sign = v.is_text() && v.text().starts_with('=');
@@ -574,49 +601,76 @@ class Reader {
             const auto look = [&] { return old ? old_style(x, 4) : style(u16(x, 4)); };
             const size_t body = old ? 7 : 6;
             switch (op) {
-                case 0x44: next_xf_ = u16(x, 0); break;
+                case 0x44:
+                    next_xf_ = u16(x, 0);
+                    break;
                 case 0x01:
-                case 0x201: put(s, p, Value(), look()); break;
+                case 0x201:
+                    put(s, p, Value(), look());
+                    break;
                 case 0xBE:
                     for (size_t i = 0; 4 + 2 * i + 4 <= x.size(); ++i) {
                         put(s, {p.r, p.c + static_cast<int>(i)}, Value(), style(u16(x, 4 + 2 * i)));
                     }
                     break;
-                case 0x02: put(s, p, static_cast<int>(u16(x, 7)), look()); break;
+                case 0x02:
+                    put(s, p, static_cast<int>(u16(x, 7)), look());
+                    break;
                 case 0x03:
-                case 0x203: put(s, p, f64(x, body), look()); break;
+                case 0x203:
+                    put(s, p, f64(x, body), look());
+                    break;
                 case 0x7E:
-                case 0x27E: put(s, p, rk(u32(x, 6)), look()); break;
+                case 0x27E:
+                    put(s, p, rk(u32(x, 6)), look());
+                    break;
                 case 0xBD:
                     for (size_t i = 0; 4 + 6 * i + 8 <= x.size(); ++i) {
-                        put(s, {p.r, p.c + static_cast<int>(i)}, rk(u32(x, 6 + 6 * i)), style(u16(x, 4 + 6 * i)));
+                        put(s, {p.r, p.c + static_cast<int>(i)}, rk(u32(x, 6 + 6 * i)),
+                            style(u16(x, 4 + 6 * i)));
                     }
                     break;
                 case 0x04:
                 case 0x204:
-                case 0xD6: put(s, p, label(n, body, old ? 1 : 2), look()); break;
+                case 0xD6:
+                    put(s, p, label(n, body, old ? 1 : 2), look());
+                    break;
                 case 0xFD: {
                     const size_t i = u32(x, 6);
-                    put(s, p, i < strings_.size() && !strings_[i].empty() ? Value(strings_[i]) : Value(), look());
+                    put(s, p, i < strings_.size() && !strings_[i].empty() ? Value(strings_[i]) : Value(),
+                        look());
                     break;
                 }
                 case 0x05:
-                case 0x205: put(s, p, u8(x, body + 1) != 0 ? Value(biff::error(u8(x, body))) : Value(u8(x, body) != 0), look()); break;
+                case 0x205:
+                    put(s, p,
+                        u8(x, body + 1) != 0 ? Value(biff::error(u8(x, body))) : Value(u8(x, body) != 0),
+                        look());
+                    break;
                 case 0x06:
                 case 0x206:
-                case 0x406: last = p; formula(s, n, look(), shared, waiting); break;
+                case 0x406:
+                    last = p;
+                    formula(s, n, look(), shared, waiting);
+                    break;
                 case 0xBC:
                 case 0x4BC:
                     if (last) {
                         const size_t cce = u16(x, 8);
-                        shared[*last] = {{u16(x, 0), u8(x, 4), u16(x, 2), u8(x, 5)}, part(x, 10, cce), part(x, 10 + cce), false};
+                        shared[*last] = {{u16(x, 0), u8(x, 4), u16(x, 2), u8(x, 5)},
+                                         part(x, 10, cce),
+                                         part(x, 10 + cce),
+                                         false};
                     }
                     break;
                 case 0x21:
                 case 0x221:
                     if (last && version_ >= 5) {
                         const size_t cce = u16(x, 12);
-                        shared[*last] = {{u16(x, 0), u8(x, 4), u16(x, 2), u8(x, 5)}, part(x, 14, cce), part(x, 14 + cce), true};
+                        shared[*last] = {{u16(x, 0), u8(x, 4), u16(x, 2), u8(x, 5)},
+                                         part(x, 14, cce),
+                                         part(x, 14 + cce),
+                                         true};
                     }
                     break;
                 case 0x24:
@@ -643,7 +697,8 @@ class Reader {
                             s.hidden_rows.insert(p.r);
                         }
                         if ((u16(x, 12) & 0x40) != 0 && (u16(x, 6) & 0x8000) == 0 && u16(x, 6) > 0) {
-                            s.keep["heights"] += std::to_string(p.r) + ":" + str::shortest(u16(x, 6) / 20.0) + " ";
+                            s.keep["heights"] +=
+                                std::to_string(p.r) + ":" + str::shortest(u16(x, 6) / 20.0) + " ";
                         }
                     } else if (u8(x, 10) != 0 && u16(x, 6) == 0) {
                         s.hidden_rows.insert(p.r);
@@ -651,15 +706,20 @@ class Reader {
                     break;
                 case 0xE5:
                     for (size_t i = 0; i < u16(x, 0) && 2 + 8 * i + 8 <= x.size(); ++i) {
-                        const Area2 a{u16(x, 2 + 8 * i), u16(x, 6 + 8 * i), u16(x, 4 + 8 * i), u16(x, 8 + 8 * i)};
+                        const Area2 a{u16(x, 2 + 8 * i), u16(x, 6 + 8 * i), u16(x, 4 + 8 * i),
+                                      u16(x, 8 + 8 * i)};
                         if (a.r2 >= a.r1 && a.c2 >= a.c1 && !a.single()) {
                             s.merges.push_back(a);
                         }
                     }
                     break;
-                case 0x41: pane = {u16(x, 2), u16(x, 0)}; break;
+                case 0x41:
+                    pane = {u16(x, 2), u16(x, 0)};
+                    break;
                 case 0x3E:
-                case 0x23E: frozen = old ? u8(x, 3) != 0 : (u16(x, 0) & 8) != 0; break;
+                case 0x23E:
+                    frozen = old ? u8(x, 3) != 0 : (u16(x, 0) & 8) != 0;
+                    break;
                 case 0x5D:
                     if (version_ >= 8) {
                         if (u16(x, 0) == 0x15) {
@@ -691,9 +751,14 @@ class Reader {
                         s.notes[*last_note_] += bytes_text(part(x, 6, u16(x, 4)));
                     }
                     break;
-                case 0x1B0: lost_.insert(Lost::conditional); break;
-                case 0x1BE: lost_.insert(Lost::validation); break;
-                default: break;
+                case 0x1B0:
+                    lost_.insert(Lost::conditional);
+                    break;
+                case 0x1BE:
+                    lost_.insert(Lost::validation);
+                    break;
+                default:
+                    break;
             }
         }
         for (const auto& [cell, anchor] : waiting) {
@@ -727,8 +792,10 @@ class Reader {
             return f64(x, at);
         }
         switch (u8(x, at)) {
-            case 1: return u8(x, at + 2) != 0;
-            case 2: return biff::error(u8(x, at + 2));
+            case 1:
+                return u8(x, at + 2) != 0;
+            case 2:
+                return biff::error(u8(x, at + 2));
             case 0:
                 for (size_t i = n + 1; i < std::min(n + 4, all_.size()); ++i) {
                     if (all_[i].op == 0x207 || all_[i].op == 0x07) {
@@ -737,11 +804,13 @@ class Reader {
                     }
                 }
                 return "";
-            default: return "";
+            default:
+                return "";
         }
     }
 
-    void formula(Sheet& s, size_t n, StylePtr look, const std::map<Place, Shared>&, std::vector<std::pair<Place, Place>>& waiting) {
+    void formula(Sheet& s, size_t n, StylePtr look, const std::map<Place, Shared>&,
+                 std::vector<std::pair<Place, Place>>& waiting) {
         const ByteView x = all_[n].data;
         const Place p{u16(x, 0), u16(x, 2)};
         const Value v = result(n, version_ == 2 ? 7 : 6);
@@ -770,7 +839,8 @@ class Reader {
     void shared_formula(Sheet& s, Place cell, Place anchor, const std::map<Place, Shared>& shared) {
         auto got = shared.find(anchor);
         if (got == shared.end()) {
-            got = std::find_if(shared.begin(), shared.end(), [&](const auto& one) { return one.second.area.contains(cell.r, cell.c); });
+            got = std::find_if(shared.begin(), shared.end(),
+                               [&](const auto& one) { return one.second.area.contains(cell.r, cell.c); });
         }
         if (got == shared.end()) {
             return;
@@ -793,7 +863,7 @@ class Reader {
     Workbook& book_;
     std::vector<Record> all_;
     int version_ = 0;
-    bool single_ = false;  // one sheet and nothing else, as in Excel 2 - 4
+    bool single_ = false;    // one sheet and nothing else, as in Excel 2 - 4
     bool old_days_ = false;  // the calendar of old Macs
     int active_ = 0;
     biff::Decoder dec_{8};

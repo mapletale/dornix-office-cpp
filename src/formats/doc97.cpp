@@ -31,8 +31,32 @@ constexpr uint32_t kNoPlace = 0xFFFFFFFF;
 
 // ==================================================================== commands
 enum class Look {
-    none, istd, table, row, depth, cell, in_row, level, list, side, page, outline, left,
-    bold, italic, strike, underline, hidden, style, special, font, symbol, deleted, plain, code, huge
+    none,
+    istd,
+    table,
+    row,
+    depth,
+    cell,
+    in_row,
+    level,
+    list,
+    side,
+    page,
+    outline,
+    left,
+    bold,
+    italic,
+    strike,
+    underline,
+    hidden,
+    style,
+    special,
+    font,
+    symbol,
+    deleted,
+    plain,
+    code,
+    huge
 };
 using Looks = std::map<Look, uint32_t>;
 using Commands = std::vector<std::pair<Look, uint32_t>>;
@@ -44,20 +68,23 @@ uint32_t get(const Looks& looks, Look what, uint32_t otherwise = 0) {
 
 Look name_of(unsigned code) {
     static const std::map<unsigned, Look> kNames = {
-        {0x4600, Look::istd}, {0x2416, Look::table}, {0x2417, Look::row}, {0x6649, Look::depth}, {0x244B, Look::cell}, {0x244C, Look::in_row},
-        {0x260A, Look::level}, {0x460B, Look::list}, {0x2403, Look::side}, {0x2461, Look::side}, {0x2407, Look::page}, {0x2640, Look::outline},
-        {0x840F, Look::left}, {0x845E, Look::left}, {0x0835, Look::bold}, {0x0836, Look::italic}, {0x0837, Look::strike},
-        {0x2A3E, Look::underline}, {0x083C, Look::hidden}, {0x4A30, Look::style}, {0x0855, Look::special}, {0x4A4F, Look::font},
-        {0x6A09, Look::symbol}, {0x0800, Look::deleted}, {0x2A33, Look::plain}, {0x0802, Look::code}, {0x6646, Look::huge}};
+        {0x4600, Look::istd},    {0x2416, Look::table},     {0x2417, Look::row},    {0x6649, Look::depth},
+        {0x244B, Look::cell},    {0x244C, Look::in_row},    {0x260A, Look::level},  {0x460B, Look::list},
+        {0x2403, Look::side},    {0x2461, Look::side},      {0x2407, Look::page},   {0x2640, Look::outline},
+        {0x840F, Look::left},    {0x845E, Look::left},      {0x0835, Look::bold},   {0x0836, Look::italic},
+        {0x0837, Look::strike},  {0x2A3E, Look::underline}, {0x083C, Look::hidden}, {0x4A30, Look::style},
+        {0x0855, Look::special}, {0x4A4F, Look::font},      {0x6A09, Look::symbol}, {0x0800, Look::deleted},
+        {0x2A33, Look::plain},   {0x0802, Look::code},      {0x6646, Look::huge}};
     const auto found = kNames.find(code);
     return found == kNames.end() ? Look::none : found->second;
 }
 
 Look old_name_of(unsigned code) {
     static const std::map<unsigned, Look> kNames = {
-        {2, Look::istd}, {24, Look::table}, {25, Look::row}, {5, Look::side}, {9, Look::page}, {17, Look::left}, {85, Look::bold},
-        {86, Look::italic}, {87, Look::strike}, {94, Look::underline}, {92, Look::hidden}, {80, Look::style}, {117, Look::special},
-        {93, Look::font}, {65, Look::deleted}, {83, Look::plain}};
+        {2, Look::istd},      {24, Look::table},     {25, Look::row},     {5, Look::side},
+        {9, Look::page},      {17, Look::left},      {85, Look::bold},    {86, Look::italic},
+        {87, Look::strike},   {94, Look::underline}, {92, Look::hidden},  {80, Look::style},
+        {117, Look::special}, {93, Look::font},      {65, Look::deleted}, {83, Look::plain}};
     const auto found = kNames.find(code);
     return found == kNames.end() ? Look::none : found->second;
 }
@@ -66,15 +93,17 @@ Look old_name_of(unsigned code) {
 int old_size(unsigned code) {
     static const std::map<unsigned, int> kSizes = [] {
         std::map<unsigned, int> all = {
-            {2, 2}, {3, -1}, {12, -1}, {15, -1}, {16, 2}, {17, 2}, {18, 2}, {19, 2}, {20, 4}, {21, 2}, {22, 2}, {23, -1}, {26, 2}, {27, 2},
-            {28, 2}, {36, 2}, {45, 2}, {46, 2}, {47, 2}, {48, 2}, {49, 2}, {68, -1}, {69, 2}, {70, 4}, {72, 2}, {73, 3}, {74, -1}, {80, 2},
-            {81, -1}, {82, -1}, {83, 0}, {93, 2}, {95, 3}, {96, 2}, {97, 2}, {99, 2}, {103, -1}, {105, -1}, {106, -1}, {107, 2}, {108, -1},
-            {109, 2}, {110, 2}};
+            {2, 2},    {3, -1},   {12, -1},  {15, -1}, {16, 2},   {17, 2},  {18, 2}, {19, 2}, {20, 4},
+            {21, 2},   {22, 2},   {23, -1},  {26, 2},  {27, 2},   {28, 2},  {36, 2}, {45, 2}, {46, 2},
+            {47, 2},   {48, 2},   {49, 2},   {68, -1}, {69, 2},   {70, 4},  {72, 2}, {73, 3}, {74, -1},
+            {80, 2},   {81, -1},  {82, -1},  {83, 0},  {93, 2},   {95, 3},  {96, 2}, {97, 2}, {99, 2},
+            {103, -1}, {105, -1}, {106, -1}, {107, 2}, {108, -1}, {109, 2}, {110, 2}};
         for (const unsigned n : {30U, 31U, 32U, 33U, 34U, 35U, 38U, 39U, 40U, 41U, 42U, 43U}) {
             all[n] = 2;
         }
-        for (const unsigned n : {4U,  5U,  6U,  7U,  8U,  9U,  10U, 11U, 13U, 14U, 24U, 25U, 29U, 37U, 44U, 50U, 51U,  65U,  66U,  67U, 71U,
-                                 75U, 85U, 86U, 87U, 88U, 89U, 90U, 91U, 92U, 94U, 98U, 100U, 101U, 102U, 104U, 117U, 118U}) {
+        for (const unsigned n : {4U,  5U,  6U,  7U,  8U,  9U,  10U,  11U,  13U,  14U,  24U,  25U, 29U,
+                                 37U, 44U, 50U, 51U, 65U, 66U, 67U,  71U,  75U,  85U,  86U,  87U, 88U,
+                                 89U, 90U, 91U, 92U, 94U, 98U, 100U, 101U, 102U, 104U, 117U, 118U}) {
             all[n] = 1;
         }
         return all;
@@ -132,11 +161,13 @@ Commands commands_of(ByteView data, bool old) {
 
 // Those with the values 0, 1, "as the style" and "not as the style"
 bool is_switch(Look what) {
-    return what == Look::bold || what == Look::italic || what == Look::strike || what == Look::hidden || what == Look::deleted ||
-           what == Look::special || what == Look::code;
+    return what == Look::bold || what == Look::italic || what == Look::strike || what == Look::hidden ||
+           what == Look::deleted || what == Look::special || what == Look::code;
 }
 uint32_t switched(uint32_t value, uint32_t of_style) {
-    return value == 0x80 ? of_style : value == 0x81 ? static_cast<uint32_t>(of_style == 0) : static_cast<uint32_t>(value != 0);
+    return value == 0x80   ? of_style
+           : value == 0x81 ? static_cast<uint32_t>(of_style == 0)
+                           : static_cast<uint32_t>(value != 0);
 }
 
 // ==================================================================== the file
@@ -181,7 +212,8 @@ class Reader {
         }
         Document out;
         out.blocks = blocks(0, ends[1]);
-        std::vector<Spans> notes = read_notes(ends[1], ends[2], old_ ? 0x70 : of(3));  // the text of footnotes
+        std::vector<Spans> notes =
+            read_notes(ends[1], ends[2], old_ ? 0x70 : of(3));  // the text of footnotes
         if (!old_) {
             const std::vector<Spans> more = read_notes(ends[5], ends[6], of(47));
             notes.insert(notes.end(), more.begin(), more.end());
@@ -255,7 +287,8 @@ class Reader {
         const ByteView data = place_of(old_ ? 0xD0 : of(15));
         for (size_t i = old_ ? 2 : 4; i + 6 < data.size(); i += u8(data, i) + size_t{1}) {
             const ByteView one = part(data, i + 1, u8(data, i));
-            std::string name = old_ ? codepages::decode(part(one, 5), "cp1252") : codepages::from_utf16(part(one, 39));
+            std::string name =
+                old_ ? codepages::decode(part(one, 5), "cp1252") : codepages::from_utf16(part(one, 39));
             fonts_.push_back({name.substr(0, name.find('\0')), u8(one, 3)});
         }
     }
@@ -279,7 +312,8 @@ class Reader {
             const unsigned kind = u16(one, 2) & 15U;
             s.base = u16(one, 2) >> 4U;
             const size_t length = old_ ? u8(one, base) : u16(one, base);
-            s.name = str::lower(old_ ? codepages::decode(part(one, base + 1, length), page_) : codepages::from_utf16(part(one, base + 2, 2 * length)));
+            s.name = str::lower(old_ ? codepages::decode(part(one, base + 1, length), page_)
+                                     : codepages::from_utf16(part(one, base + 2, 2 * length)));
             size_t p = base + (old_ ? 2 + length : 4 + 2 * length);
             for (unsigned k = 0; k < (u16(one, 4) & 15U); ++k) {
                 p += p & 1U;
@@ -338,8 +372,9 @@ class Reader {
                     run.commands = part(page, offset + 1, bytes);
                 } else if (offset > 0) {
                     const ByteView one = old_ ? part(page, offset + 1, 2 * bytes)
-                                         : bytes > 0 ? part(page, offset + 1, 2 * bytes - 1)
-                                                     : part(page, offset + 2, 2 * size_t{u8(page, offset + 1)});
+                                         : bytes > 0
+                                             ? part(page, offset + 1, 2 * bytes - 1)
+                                             : part(page, offset + 2, 2 * size_t{u8(page, offset + 1)});
                     run.style = u16(one, 0);
                     run.commands = part(one, 2);
                 }
@@ -348,13 +383,15 @@ class Reader {
                 }
             }
         }
-        std::stable_sort(out.begin(), out.end(), [](const Run& a, const Run& b) { return a.first < b.first; });
+        std::stable_sort(out.begin(), out.end(),
+                         [](const Run& a, const Run& b) { return a.first < b.first; });
         return out;
     }
 
     // The run at this place, or a gap up to the next one
     static Run at(const std::vector<Run>& runs, size_t place) {
-        const auto next = std::upper_bound(runs.begin(), runs.end(), place, [](size_t p, const Run& r) { return p < r.first; });
+        const auto next = std::upper_bound(runs.begin(), runs.end(), place,
+                                           [](size_t p, const Run& r) { return p < r.first; });
         if (next != runs.begin() && place < std::prev(next)->last) {
             return *std::prev(next);
         }
@@ -395,7 +432,8 @@ class Reader {
             for (const uint32_t n : sizes_) {
                 total += n;
             }
-            pieces_.push_back({0, std::min(total > 0 ? total : last - first, (last - first) / width), first, width, {}});
+            pieces_.push_back(
+                {0, std::min(total > 0 ? total : last - first, (last - first) / width), first, width, {}});
         }
     }
 
@@ -483,7 +521,8 @@ class Reader {
             return wide(codepages::from_utf16(raw));
         }
         const uint32_t font = get(looks, Look::font, kNoPlace);
-        const std::string own = old_ && font < fonts_.size() ? codepages::of_charset(fonts_[font].charset) : "";
+        const std::string own =
+            old_ && font < fonts_.size() ? codepages::of_charset(fonts_[font].charset) : "";
         return wide(codepages::decode(raw, !old_ ? "cp1252" : own.empty() ? page_ : own));
     }
 
@@ -553,7 +592,8 @@ class Reader {
     std::string font_name(uint32_t n) const { return n < fonts_.size() ? fonts_[n].name : ""; }
 
     void read_text(const Text& text, const Looks& looks, std::vector<Field>& fields, Spans& spans) {
-        const bool is_deleted = get(looks, Look::deleted) != 0, is_hidden = is_deleted || get(looks, Look::hidden) != 0;
+        const bool is_deleted = get(looks, Look::deleted) != 0,
+                   is_hidden = is_deleted || get(looks, Look::hidden) != 0;
         const bool is_special = get(looks, Look::special) != 0;
         if (is_deleted) {
             lost_.insert(_s("marks of changes"));
@@ -641,8 +681,12 @@ class Reader {
         if (get(p.looks, Look::page) != 0) {
             builder.page();
         }
-        const int outline = static_cast<int>(std::min(get(p.looks, Look::outline, kNoOutline), uint32_t{kNoOutline}));
-        const int level = p.sti == 62 ? 1 : p.heading > 0 ? p.heading : outline < kNoOutline ? outline + 1 : 0;  // 62: "Title"
+        const int outline =
+            static_cast<int>(std::min(get(p.looks, Look::outline, kNoOutline), uint32_t{kNoOutline}));
+        const int level = p.sti == 62            ? 1
+                          : p.heading > 0        ? p.heading
+                          : outline < kNoOutline ? outline + 1
+                                                 : 0;  // 62: "Title"
         if (level > 0) {
             builder.heading(level, spans);
         } else if (add_item(builder, spans, p)) {
@@ -666,10 +710,13 @@ class Reader {
         if (list == lists_.end() || list->second.levels.empty()) {
             return false;
         }
-        const auto [kind, start] = list->second.levels[std::min(size_t{depth}, list->second.levels.size() - 1)];
+        const auto [kind, start] =
+            list->second.levels[std::min(size_t{depth}, list->second.levels.size() - 1)];
         const int d = static_cast<int>(std::min(depth, 8U));
         const bool is_bullet = kind == 23 || kind == 255;
-        builder.item(d, is_bullet ? std::nullopt : std::optional(builder.count(std::to_string(list->first), d, start)), spans);
+        builder.item(
+            d, is_bullet ? std::nullopt : std::optional(builder.count(std::to_string(list->first), d, start)),
+            spans);
         return true;
     }
 
@@ -748,7 +795,8 @@ Document read_wri(ByteView data) {
         throw FormatError(_s("The file is damaged or is not a document"));
     }
     std::string page = is_word2 ? codepages::of_language(u16(data, 6)) : is_write ? "cp1252" : "cp437";
-    const auto high = std::count_if(raw.begin(), raw.end(), [](char c) { return static_cast<unsigned char>(c) >= 0xC0; });
+    const auto high =
+        std::count_if(raw.begin(), raw.end(), [](char c) { return static_cast<unsigned char>(c) >= 0xC0; });
     if (page == "cp1252" && static_cast<size_t>(high) > raw.size() / 4) {
         page = "cp1251";
     }

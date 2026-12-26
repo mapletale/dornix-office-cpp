@@ -23,12 +23,18 @@ const char* program_of(const std::filesystem::path& file) {
         return "read_book";
     }
     switch (formats::program_by_name(ext)) {
-        case formats::Program::sheets: return "sheets";
-        case formats::Program::base: return "base";
-        case formats::Program::slides: return "slides";
-        case formats::Program::calendar: return "calendar";
-        case formats::Program::contacts: return "contacts";
-        default: return "writer";
+        case formats::Program::sheets:
+            return "sheets";
+        case formats::Program::base:
+            return "base";
+        case formats::Program::slides:
+            return "slides";
+        case formats::Program::calendar:
+            return "calendar";
+        case formats::Program::contacts:
+            return "contacts";
+        default:
+            return "writer";
     }
 }
 
@@ -50,9 +56,12 @@ Home::Home(Office& office) : App(office) {
         const std::string& now = office_.options.decimal;
         choose_option(_s("Decimal point or comma"),
                       {_s("As usual in the language of the interface"), "1234.56", "1234,56"},
-                      now == "." ? 1 : now == "," ? 2 : 0, [this](size_t i) {
-                          office_.options.decimal = i == 1 ? "." : i == 2 ? "," : "";
-                      });
+                      now == "."   ? 1
+                      : now == "," ? 2
+                                   : 0,
+                      [this](size_t i) { office_.options.decimal = i == 1   ? "."
+                                                                   : i == 2 ? ","
+                                                                            : ""; });
     });
     command("currency", [this] {
         std::vector<std::string> labels{_s("As usual in the language of the interface")};
@@ -75,19 +84,25 @@ Home::Home(Office& office) : App(office) {
         office_.options.reminders = !office_.options.reminders;
         office_.save_options();
     });
-    for (const auto& [key, name] : {std::pair("F9", "templates"), {"C-n", "templates"}, {"C-w", "exit_office"},
-                                    {"M-x", "exit_office"}, {"C-q", "exit_office"}, {"S-F10", "exit_office"},
-                                    {"C-f", "recent"}, {"C-s", "p_writer"}}) {
+    for (const auto& [key, name] : {std::pair("F9", "templates"),
+                                    {"C-n", "templates"},
+                                    {"C-w", "exit_office"},
+                                    {"M-x", "exit_office"},
+                                    {"C-q", "exit_office"},
+                                    {"S-F10", "exit_office"},
+                                    {"C-f", "recent"},
+                                    {"C-s", "p_writer"}}) {
         bind(key, name);
     }
     ready();
 }
 
 bool Home::is_available(const std::string& name) const {
-    static const std::set<std::string> kNeedDocument{"undo", "redo",    "save",     "save_as",  "close",
-                                                     "print", "password", "next_doc", "prev_doc", "new",
-                                                     "home", "quit"};
-    return !kNeedDocument.contains(name) && (!name.starts_with("p_") || program_info(name.substr(2)) != nullptr);
+    static const std::set<std::string> kNeedDocument{"undo",     "redo",  "save",     "save_as",
+                                                     "close",    "print", "password", "next_doc",
+                                                     "prev_doc", "new",   "home",     "quit"};
+    return !kNeedDocument.contains(name) &&
+           (!name.starts_with("p_") || program_info(name.substr(2)) != nullptr);
 }
 
 void Home::settings_changed() {
@@ -95,20 +110,22 @@ void Home::settings_changed() {
     for (const ProgramInfo& info : all_programs()) {
         items_.push_back({info.name, _s(info.title), _s(info.about), _s(info.what), info.key, true});
     }
-    items_.push_back({"templates", _s("Templates"), _s("Ready documents: letter, resume, budget, invoice, loan..."),
-                      _s("Ready documents"), "F9", false});
+    items_.push_back({"templates", _s("Templates"),
+                      _s("Ready documents: letter, resume, budget, invoice, loan..."), _s("Ready documents"),
+                      "F9", false});
     items_.push_back({"calc", _s("Calculator"), _s("With a history; the answer goes to the clipboard"),
                       _s("With a history"), "Alt+=", false});
-    items_.push_back({"read_book", _s("Book reader"), _s("FB2, EPUB, DOCX, ODT, TXT, HTML, Markdown"), "FB2, EPUB", "",
-                      false});
+    items_.push_back({"read_book", _s("Book reader"), _s("FB2, EPUB, DOCX, ODT, TXT, HTML, Markdown"),
+                      "FB2, EPUB", "", false});
     App::settings_changed();
 }
 
 std::vector<FunctionKey> Home::function_keys() const {
-    return {{"1", N_("Help"), "help"},        {"2", "DED", "p_writer"},         {"3", N_("Open"), "open"},
-            {"4", N_("Sheets"), "p_sheets"},  {"5", N_("Cards"), "p_base"},     {"6", N_("Slides"), "p_slides"},
-            {"7", N_("Dates"), "p_calendar"}, {"8", N_("People"), "p_contacts"}, {"9", N_("Samples"), "templates"},
-            {"10", N_("Menu"), "menu"}};
+    return {{"1", N_("Help"), "help"},         {"2", "DED", "p_writer"},
+            {"3", N_("Open"), "open"},         {"4", N_("Sheets"), "p_sheets"},
+            {"5", N_("Cards"), "p_base"},      {"6", N_("Slides"), "p_slides"},
+            {"7", N_("Dates"), "p_calendar"},  {"8", N_("People"), "p_contacts"},
+            {"9", N_("Samples"), "templates"}, {"10", N_("Menu"), "menu"}};
 }
 
 std::vector<MenuRows> Home::menus() const {
@@ -221,7 +238,8 @@ int Home::draw_tiles(const Ui::Box& box) {
 void Home::draw_list(const Ui::Box& box) {
     draw_box(box, _s("Programs"), pane_ == kPrograms);
     const int count = static_cast<int>(items_.size());
-    const int first = std::max(0, std::min(static_cast<int>(chosen_[0]) - (box.height - 3), count - (box.height - 2)));
+    const int first =
+        std::max(0, std::min(static_cast<int>(chosen_[0]) - (box.height - 3), count - (box.height - 2)));
     int row = box.row + 1;
     for (int i = first; i < count && row < box.row + box.height - 1; ++i, ++row) {
         const Item& item = items_[static_cast<size_t>(i)];
@@ -240,7 +258,8 @@ void Home::draw_list(const Ui::Box& box) {
         const int height = static_cast<int>(lines.size());
         if (height < box.row + box.height - 1 - row) {
             for (int i = 0; i < height; ++i) {
-                put(ui(), box.row + box.height - 1 - height + i, 3, lines[static_cast<size_t>(i)], style(Role::special));
+                put(ui(), box.row + box.height - 1 - height + i, 3, lines[static_cast<size_t>(i)],
+                    style(Role::special));
             }
         }
     }
@@ -266,7 +285,8 @@ void Home::draw_today(const Ui::Box& box) {
         if (i == rows - 1 && count > rows) {
             line = {str::say("and %d more...", count - i), Hue::gray};
         }
-        put(ui(), box.row + 1 + i, box.col + 2, str::clip(line.text, box.width - 4), mix(palette(), line.color));
+        put(ui(), box.row + 1 + i, box.col + 2, str::clip(line.text, box.width - 4),
+            mix(palette(), line.color));
         zones_.push_back({box.row + 1 + i, box.col + 1, box.col + box.width - 1, kToday, 0});
     }
 }
@@ -284,7 +304,8 @@ void Home::draw_recent(const Ui::Box& box) {
                                         "F9 - ready templates, F3 - open a file."),
                                      box.width - 6);
         for (Index i = 0; i < std::min(rows, std::ssize(lines)); ++i) {
-            put(ui(), box.row + 1 + static_cast<int>(i), box.col + 3, lines[static_cast<size_t>(i)], style(Role::special));
+            put(ui(), box.row + 1 + static_cast<int>(i), box.col + 3, lines[static_cast<size_t>(i)],
+                style(Role::special));
         }
         return;
     }
@@ -302,7 +323,8 @@ void Home::draw_recent(const Ui::Box& box) {
         draw_small_icon(ui(), row, box.col + 1, program_of(file));
         put(ui(), row, box.col + 6, str::pad(narrow(paths::base_name(file)), width), look);
         put(ui(), row, box.col + 8 + width,
-            str::clip(narrow(paths::shorten_home(paths::to_text(file.parent_path()))), box.width - 10 - width),
+            str::clip(narrow(paths::shorten_home(paths::to_text(file.parent_path()))),
+                      box.width - 10 - width),
             on ? look : style(Role::linenum));
         zones_.push_back({row, box.col + 1, box.col + box.width - 1, kRecent, static_cast<size_t>(i)});
     }
@@ -401,8 +423,8 @@ void Home::open_windows() {
     for (Program* program : office_.running_programs()) {
         const auto all = program->documents();
         for (size_t i = 0; i < all.size(); ++i) {
-            items.push_back(str::pad(_s(program_info(program->name())->title), 20) + (all[i].modified ? "  * " : "    ") +
-                            narrow(all[i].name));
+            items.push_back(str::pad(_s(program_info(program->name())->title), 20) +
+                            (all[i].modified ? "  * " : "    ") + narrow(all[i].name));
             places.emplace_back(program, i);
         }
     }

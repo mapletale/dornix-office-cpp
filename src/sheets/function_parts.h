@@ -24,7 +24,8 @@ class Table {
     void lazy(const char* names, const char* args, const char* group,
               std::function<Value(Engine&, const Sheet&, const Nodes&)> fn);
     // Functions of plain numbers; what they have no answer for is #NUM!
-    void simple(const char* names, const char* args, std::function<double(double)> fn, const char* group = "math");
+    void simple(const char* names, const char* args, std::function<double(double)> fn,
+                const char* group = "math");
     std::map<std::string, Func>& all() { return all_; }
 
   private:
@@ -77,7 +78,7 @@ std::vector<double> numbers(const Args& a, size_t from = 0, size_t to = 1000);
 std::vector<double> numbers_a(const Args& a);  // for AVERAGEA and the like: a text is 0, TRUE is 1
 std::vector<double> numbers_of(const Value& v);
 void each(const Args& a, size_t from, const std::function<void(const Value&)>& visit);
-ArrPtr table(const Value& v);  // a single value is a table of one cell
+ArrPtr table(const Value& v);                  // a single value is a table of one cell
 std::vector<Value> column_of(const Value& v);  // a vector out of a row or a column; #N/A for a table
 std::vector<std::vector<double>> matrix(const Value& v);
 std::vector<std::pair<double, double>> pairs(const Value& a, const Value& b);

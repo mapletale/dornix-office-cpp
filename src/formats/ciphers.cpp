@@ -90,9 +90,10 @@ Bytes sha2_long(ByteView data, std::array<uint64_t, 8> state, size_t size) {
         }
         auto [a, b, c, d, e, f, g, h] = state;
         for (size_t i = 0; i < 80; ++i) {
-            const uint64_t x = h + (std::rotr(e, 14) ^ std::rotr(e, 18) ^ std::rotr(e, 41)) + ((e & f) ^ (~e & g)) +
-                               kRoots[i] + w[i];
-            const uint64_t y = (std::rotr(a, 28) ^ std::rotr(a, 34) ^ std::rotr(a, 39)) + ((a & b) ^ (a & c) ^ (b & c));
+            const uint64_t x = h + (std::rotr(e, 14) ^ std::rotr(e, 18) ^ std::rotr(e, 41)) +
+                               ((e & f) ^ (~e & g)) + kRoots[i] + w[i];
+            const uint64_t y =
+                (std::rotr(a, 28) ^ std::rotr(a, 34) ^ std::rotr(a, 39)) + ((a & b) ^ (a & c) ^ (b & c));
             h = g;
             g = f;
             f = e;
@@ -138,7 +139,8 @@ struct Boxes {
             q ^= static_cast<uint8_t>(q << 2);
             q ^= static_cast<uint8_t>(q << 4);
             q ^= (q & 0x80) != 0 ? 0x09 : 0;
-            box[p] = static_cast<uint8_t>(q ^ std::rotl(q, 1) ^ std::rotl(q, 2) ^ std::rotl(q, 3) ^ std::rotl(q, 4) ^ 0x63);
+            box[p] = static_cast<uint8_t>(q ^ std::rotl(q, 1) ^ std::rotl(q, 2) ^ std::rotl(q, 3) ^
+                                          std::rotl(q, 4) ^ 0x63);
         } while (p != 1);
         box[0] = 0x63;
         for (size_t i = 0; i < 256; ++i) {
@@ -162,7 +164,8 @@ class Aes {
         for (size_t i = n; i < keys_.size(); i += 4) {
             std::array<uint8_t, 4> w = {keys_[i - 4], keys_[i - 3], keys_[i - 2], keys_[i - 1]};
             if (i % n == 0) {
-                w = {static_cast<uint8_t>(kAes.box[w[1]] ^ more), kAes.box[w[2]], kAes.box[w[3]], kAes.box[w[0]]};
+                w = {static_cast<uint8_t>(kAes.box[w[1]] ^ more), kAes.box[w[2]], kAes.box[w[3]],
+                     kAes.box[w[0]]};
                 more = twice(more);
             } else if (n > 24 && i % n == 16) {
                 for (uint8_t& x : w) {
@@ -184,7 +187,8 @@ class Aes {
             for (size_t c = 0; c < 16; c += 4) {
                 const uint8_t all = t[c] ^ t[c + 1] ^ t[c + 2] ^ t[c + 3];
                 for (size_t k = 0; k < 4; ++k) {
-                    s[c + k] = round == rounds_ ? t[c + k] : t[c + k] ^ all ^ twice(t[c + k] ^ t[c + (k + 1) % 4]);
+                    s[c + k] =
+                        round == rounds_ ? t[c + k] : t[c + k] ^ all ^ twice(t[c + k] ^ t[c + (k + 1) % 4]);
                 }
             }
             add(s, round);
@@ -205,8 +209,8 @@ class Aes {
             for (size_t c = 0; c < 16; c += 4) {
                 std::memcpy(t.data(), s + c, 4);
                 for (size_t k = 0; k < 4; ++k) {
-                    s[c + k] = kAes.mixed[0][t[k]] ^ kAes.mixed[1][t[(k + 1) % 4]] ^ kAes.mixed[2][t[(k + 2) % 4]] ^
-                               kAes.mixed[3][t[(k + 3) % 4]];
+                    s[c + k] = kAes.mixed[0][t[k]] ^ kAes.mixed[1][t[(k + 1) % 4]] ^
+                               kAes.mixed[2][t[(k + 2) % 4]] ^ kAes.mixed[3][t[(k + 3) % 4]];
                 }
             }
         }
@@ -255,7 +259,8 @@ class Blowfish {
     void encrypt(uint32_t& l, uint32_t& r) const {
         for (size_t i = 0; i < 16; ++i) {
             l ^= p_[i];
-            r ^= ((s_[l >> 24] + s_[256 + (l >> 16 & 0xFF)]) ^ s_[512 + (l >> 8 & 0xFF)]) + s_[768 + (l & 0xFF)];
+            r ^= ((s_[l >> 24] + s_[256 + (l >> 16 & 0xFF)]) ^ s_[512 + (l >> 8 & 0xFF)]) +
+                 s_[768 + (l & 0xFF)];
             std::swap(l, r);
         }
         std::swap(l, r);
@@ -291,7 +296,8 @@ Bytes md5(ByteView data) {
         std::array<uint32_t, 16> w;
         for (size_t i = 0; i < 16; ++i) {
             const size_t k = from + 4 * i;
-            w[i] = at(all, k) | at(all, k + 1) << 8 | at(all, k + 2) << 16 | static_cast<uint32_t>(at(all, k + 3)) << 24;
+            w[i] = at(all, k) | at(all, k + 1) << 8 | at(all, k + 2) << 16 |
+                   static_cast<uint32_t>(at(all, k + 3)) << 24;
         }
         auto [a, b, c, d] = state;
         for (size_t i = 0; i < 64; ++i) {
@@ -333,8 +339,8 @@ Bytes sha1(ByteView data) {
 
 Bytes sha256(ByteView data) {
     Bytes out(crypto_hash_sha256_BYTES, '\0');
-    crypto_hash_sha256(reinterpret_cast<unsigned char*>(out.data()), reinterpret_cast<const unsigned char*>(data.data()),
-                       data.size());
+    crypto_hash_sha256(reinterpret_cast<unsigned char*>(out.data()),
+                       reinterpret_cast<const unsigned char*>(data.data()), data.size());
     return out;
 }
 Bytes sha384(ByteView data) {
@@ -432,7 +438,8 @@ bool aes_gcm_decrypt(ByteView key, ByteView iv, ByteView data, Bytes& out) {
     table[8] = h;
     for (size_t i = 4; i > 0; i /= 2) {
         const Block& v = table[i * 2];
-        table[i] = {(v.high >> 1) ^ ((v.low & 1) != 0 ? 0xE100000000000000ull : 0), v.low >> 1 | v.high << 63};
+        table[i] = {(v.high >> 1) ^ ((v.low & 1) != 0 ? 0xE100000000000000ull : 0),
+                    v.low >> 1 | v.high << 63};
     }
     for (size_t i = 2; i < 16; i *= 2) {
         for (size_t j = 1; j < i; ++j) {
@@ -661,13 +668,15 @@ void fill_block(const Block& prev, const Block& other, Block& out, bool keep) {
 }
 }  // namespace
 
-Bytes argon2id(ByteView password, ByteView salt, uint32_t passes, uint32_t memory, uint32_t lanes, size_t size) {
-    if (passes == 0 || passes > 1000 || lanes == 0 || lanes > 64 || memory < 8 * lanes || memory > (1U << 20) || size < 4 ||
-        size > 1024) {
+Bytes argon2id(ByteView password, ByteView salt, uint32_t passes, uint32_t memory, uint32_t lanes,
+               size_t size) {
+    if (passes == 0 || passes > 1000 || lanes == 0 || lanes > 64 || memory < 8 * lanes ||
+        memory > (1U << 20) || size < 4 || size > 1024) {
         return {};
     }
     Bytes start;
-    for (const uint32_t v : {lanes, static_cast<uint32_t>(size), memory, passes, uint32_t{0x13}, uint32_t{2}}) {
+    for (const uint32_t v :
+         {lanes, static_cast<uint32_t>(size), memory, passes, uint32_t{0x13}, uint32_t{2}}) {
         add_little(start, v, 4);
     }
     for (const ByteView part : {password, salt, ByteView(), ByteView()}) {
@@ -718,7 +727,8 @@ Bytes argon2id(ByteView password, ByteView salt, uint32_t passes, uint32_t memor
                         next_addresses();
                     }
                     const uint64_t random = by_counter ? addresses[i % 128] : cells[before][0];
-                    const uint32_t from = pass == 0 && slice == 0 ? lane : static_cast<uint32_t>((random >> 32) % lanes);
+                    const uint32_t from =
+                        pass == 0 && slice == 0 ? lane : static_cast<uint32_t>((random >> 32) % lanes);
                     const bool same = from == lane;
                     uint32_t area = pass == 0 ? slice * segment : length - segment;
                     area = same ? area + i - 1 : i == 0 ? area - 1 : area;

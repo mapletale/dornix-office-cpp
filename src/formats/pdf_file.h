@@ -16,16 +16,19 @@ using Dictionary = std::map<std::string, Object, std::less<>>;
 struct Object {
     enum Kind { null, boolean, number, string, name, array, dictionary, stream, reference, word };
     Kind kind = null;
-    double value = 0;    // also the number of a reference
-    std::string text;    // a string, a name, an operator
+    double value = 0;  // also the number of a reference
+    std::string text;  // a string, a name, an operator
     std::vector<Object> items;
     std::shared_ptr<Dictionary> dict;
-    ByteView data;       // of a stream, as it is in the file
-    int owner = 0;       // the object that a stream is in, for its password
+    ByteView data;  // of a stream, as it is in the file
+    int owner = 0;  // the object that a stream is in, for its password
 
     bool is(Kind k) const { return kind == k; }
     bool is_name(std::string_view n) const { return kind == name && text == n; }
-    int integer() const { return (kind == number || kind == reference) && value > -2e9 && value < 2e9 ? static_cast<int>(value) : 0; }
+    int integer() const {
+        return (kind == number || kind == reference) && value > -2e9 && value < 2e9 ? static_cast<int>(value)
+                                                                                    : 0;
+    }
 };
 
 // Reads one object after another: a content of a page, a table of letters.
@@ -60,7 +63,7 @@ class File {
 
   private:
     struct Place {
-        size_t at = 0;     // in the file, or in the content of the container
+        size_t at = 0;  // in the file, or in the content of the container
         int container = 0;
         size_t order = 0;  // objects that come later in the file replace the earlier ones
     };

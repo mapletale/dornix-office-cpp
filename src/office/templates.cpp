@@ -51,8 +51,11 @@ class Table {
     void date(int r, int c, const dates::Date& d, StylePtr style = plain(), const std::string& before = {}) {
         cell(r, c, numfmt::to_serial(d), style, before + dates::date_code());
     }
-    void empty(int r, int c, const std::string& fmt, StylePtr style = plain()) { cell(r, c, Value(), style, fmt); }
-    void formula(int r, int c, const std::string& code, StylePtr style = plain(), const std::string& fmt = {}) {
+    void empty(int r, int c, const std::string& fmt, StylePtr style = plain()) {
+        cell(r, c, Value(), style, fmt);
+    }
+    void formula(int r, int c, const std::string& code, StylePtr style = plain(),
+                 const std::string& fmt = {}) {
         cell(r, c, str::replace(code, "#", std::to_string(r + 1)), style, fmt);
     }
     void row(int r, const Texts& texts, StylePtr style = plain()) {
@@ -74,7 +77,8 @@ class Table {
     Sheet& sheet() const { return s_; }
 
     const std::string money = numfmt::currency_code();
-    const StylePtr head = look(true, "", "blue"), bold = look(true), title = look(true, "blue"), input = look(false, "", "yellow");
+    const StylePtr head = look(true, "", "blue"), bold = look(true), title = look(true, "blue"),
+                   input = look(false, "", "yellow");
 
   private:
     Workbook& book_;
@@ -88,7 +92,8 @@ std::string letter_of(int column) {
 Texts months() {
     Texts out;
     const std::string_view code = language();
-    for (const std::string& name : str::words(_s("January February March April May June July August September October November December"))) {
+    for (const std::string& name : str::words(
+             _s("January February March April May June July August September October November December"))) {
         const Text cut = wide(name).substr(0, code == "fr" ? 4 : 3);
         out.push_back(code == "en" ? narrow(cut) : str::lower(narrow(cut)));
     }
@@ -97,18 +102,23 @@ Texts months() {
 
 void budget(Workbook& book) {
     Table t(book, pick("Budget", "Бюджет", "Budget"));
-    t.text(0, 0, pick("Family budget", "Семейный бюджет", "Budget familial") + " " + std::to_string(dates::today().year), t.title);
+    t.text(0, 0,
+           pick("Family budget", "Семейный бюджет", "Budget familial") + " " +
+               std::to_string(dates::today().year),
+           t.title);
     const std::string total = pick("Total", "Итого", "Total"), whole = "#,##0";
     Texts heads = months();
     heads.insert(heads.begin(), "");
     heads.push_back(total);
     t.row(2, heads, t.head);
     const std::pair<std::string, Texts> groups[] = {
-        {pick("Income", "Доходы", "Revenus"), pick({"Salary", "Other income"}, {"Зарплата", "Прочие доходы"}, {"Salaire", "Autres revenus"})},
+        {pick("Income", "Доходы", "Revenus"),
+         pick({"Salary", "Other income"}, {"Зарплата", "Прочие доходы"}, {"Salaire", "Autres revenus"})},
         {pick("Spending", "Расходы", "Dépenses"),
          pick({"Food", "Home and utilities", "Transport", "Clothes", "Health", "Leisure", "Other"},
               {"Продукты", "Жильё и коммунальные", "Транспорт", "Одежда", "Здоровье", "Отдых", "Прочее"},
-              {"Alimentation", "Logement et charges", "Transport", "Vêtements", "Santé", "Loisirs", "Autres"})}};
+              {"Alimentation", "Logement et charges", "Transport", "Vêtements", "Santé", "Loisirs",
+               "Autres"})}};
     int r = 3;
     std::vector<std::string> sums;
     for (const auto& [name, lines] : groups) {
@@ -132,7 +142,8 @@ void budget(Workbook& book) {
     }
     t.text(r, 0, pick("Left", "Остаток", "Reste"), t.head);
     for (int c = 1; c < 14; ++c) {
-        t.formula(r, c, "=" + letter_of(c) + sums[0] + "-" + letter_of(c) + sums[1], t.head, "#,##0;[Red]-#,##0");
+        t.formula(r, c, "=" + letter_of(c) + sums[0] + "-" + letter_of(c) + sums[1], t.head,
+                  "#,##0;[Red]-#,##0");
     }
     t.widths({26, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 11});
     t.finish({3, 1}, 4, 1);
@@ -144,12 +155,16 @@ void invoice(Workbook& book) {
     t.text(1, 0, pick("Date", "Дата", "Date"));
     t.date(1, 1, dates::today());
     int r = 3;
-    for (const std::string& name : pick({"Seller", "Buyer", "Bank details"}, {"Продавец", "Покупатель", "Реквизиты"},
-                                        {"Vendeur", "Client", "Coordonnées bancaires"})) {
+    for (const std::string& name :
+         pick({"Seller", "Buyer", "Bank details"}, {"Продавец", "Покупатель", "Реквизиты"},
+              {"Vendeur", "Client", "Coordonnées bancaires"})) {
         t.text(r++, 0, name, t.bold);
     }
-    t.row(7, pick({"No.", "Description", "Quantity", "Unit", "Price", "Sum"}, {"№", "Наименование", "Кол-во", "Ед.", "Цена", "Сумма"},
-                  {"N°", "Désignation", "Quantité", "Unité", "Prix", "Montant"}), t.head);
+    t.row(7,
+          pick({"No.", "Description", "Quantity", "Unit", "Price", "Sum"},
+               {"№", "Наименование", "Кол-во", "Ед.", "Цена", "Сумма"},
+               {"N°", "Désignation", "Quantité", "Unité", "Prix", "Montant"}),
+          t.head);
     for (r = 8; r < 18; ++r) {
         t.formula(r, 0, "=IF(B#=\"\",\"\",ROW()-8)");
         t.empty(r, 4, t.money);
@@ -166,7 +181,9 @@ void invoice(Workbook& book) {
     t.formula(19, 5, "=ROUND(F19*D20,2)", plain(), t.money);
     t.text(20, 4, pick("Total", "К оплате", "Total TTC"), t.head);
     t.formula(20, 5, "=F19+F20", t.head, t.money);
-    t.text(22, 0, pick("Signature: ______________", "Руководитель ______________    Бухгалтер ______________", "Signature : ______________"));
+    t.text(22, 0,
+           pick("Signature: ______________", "Руководитель ______________    Бухгалтер ______________",
+                "Signature : ______________"));
     t.widths({24, 34, 10, 8, 14, 16});
     t.finish({0, 0}, 3, 1);
 }
@@ -188,15 +205,19 @@ void loan(Workbook& book) {
     t.cell(4, 1, 36.0, t.input, "0");
     t.date(5, 1, first, t.input);
     r = 7;
-    for (const std::string& name : pick({"Monthly payment", "Total paid", "Overpayment"}, {"Платёж в месяц", "Всего будет выплачено", "Переплата"},
+    for (const std::string& name : pick({"Monthly payment", "Total paid", "Overpayment"},
+                                        {"Платёж в месяц", "Всего будет выплачено", "Переплата"},
                                         {"Mensualité", "Total payé", "Coût du prêt"})) {
         t.text(r++, 0, name, t.bold);
     }
     t.formula(7, 1, "=IF(B4=0,B3/B5,-PMT(B4/12,B5,B3))", t.bold, t.money);
     t.formula(8, 1, "=B8*B5", t.bold, t.money);
     t.formula(9, 1, "=B9-B3", t.bold, t.money);
-    t.row(11, pick({"No.", "Date", "Payment", "Interest", "Principal", "Balance"}, {"№", "Дата", "Платёж", "Проценты", "Долг", "Остаток"},
-                   {"N°", "Date", "Échéance", "Intérêts", "Capital", "Reste dû"}), t.head);
+    t.row(11,
+          pick({"No.", "Date", "Payment", "Interest", "Principal", "Balance"},
+               {"№", "Дата", "Платёж", "Проценты", "Долг", "Остаток"},
+               {"N°", "Date", "Échéance", "Intérêts", "Capital", "Reste dû"}),
+          t.head);
     for (int i = 0; i < kLongest; ++i) {
         r = 12 + i;
         const std::string n = std::to_string(i + 1), before = i == 0 ? "$B$3" : "F" + std::to_string(r);
@@ -214,9 +235,11 @@ void loan(Workbook& book) {
 void stock(Workbook& book) {
     Table t(book, pick("Stock", "Склад", "Stock"));
     t.text(0, 0, pick("Goods in stock", "Учёт товаров", "Suivi du stock"), t.title);
-    t.row(2, pick({"Item", "At the start", "Received", "Issued", "Left", "Price", "Value", "Minimum", "Order"},
-                  {"Товар", "Было", "Приход", "Расход", "Остаток", "Цена", "Стоимость", "Минимум", "Заказать"},
-                  {"Article", "Début", "Entrées", "Sorties", "Reste", "Prix", "Valeur", "Minimum", "Commander"}), t.head);
+    t.row(2,
+          pick({"Item", "At the start", "Received", "Issued", "Left", "Price", "Value", "Minimum", "Order"},
+               {"Товар", "Было", "Приход", "Расход", "Остаток", "Цена", "Стоимость", "Минимум", "Заказать"},
+               {"Article", "Début", "Entrées", "Sorties", "Reste", "Prix", "Valeur", "Minimum", "Commander"}),
+          t.head);
     for (int r = 3; r < 33; ++r) {
         t.formula(r, 4, "=IF(A#=\"\",\"\",B#+C#-D#)");
         t.empty(r, 5, t.money);
@@ -224,7 +247,8 @@ void stock(Workbook& book) {
         t.formula(r, 8, "=IF(A#=\"\",\"\",IF(E#<H#,H#-E#,\"\"))", look(true, "red"));
     }
     int r = 3;
-    for (const auto& [name, start, price] : {std::tuple(pick("Paper", "Бумага", "Papier"), 20.0, 350.0), std::tuple(pick("Pens", "Ручки", "Stylos"), 10.0, 30.0)}) {
+    for (const auto& [name, start, price] : {std::tuple(pick("Paper", "Бумага", "Papier"), 20.0, 350.0),
+                                             std::tuple(pick("Pens", "Ручки", "Stylos"), 10.0, 30.0)}) {
         t.text(r, 0, name);
         t.cell(r, 1, start);
         t.cell(r, 2, 5.0);
@@ -244,8 +268,11 @@ void timesheet(Workbook& book) {
     day.day = 1;
     const int count = dates::days_in(day.year, day.month);
     t.text(0, 0, pick("Working hours", "Табель рабочего времени", "Relevé d'heures"), t.title);
-    t.row(2, pick({"Date", "Start", "End", "Break, min", "Hours", "What was done"}, {"Дата", "Начало", "Конец", "Перерыв, мин", "Часов", "Что сделано"},
-                  {"Date", "Début", "Fin", "Pause, min", "Heures", "Travail"}), t.head);
+    t.row(2,
+          pick({"Date", "Start", "End", "Break, min", "Hours", "What was done"},
+               {"Дата", "Начало", "Конец", "Перерыв, мин", "Часов", "Что сделано"},
+               {"Date", "Début", "Fin", "Pause, min", "Heures", "Travail"}),
+          t.head);
     for (int i = 0; i < count; ++i) {
         const int r = 3 + i;
         const dates::Date d = day + i;
@@ -282,7 +309,10 @@ void grades(Workbook& book) {
 
 void chart(Workbook& book) {
     Table t(book, pick("Sales", "Продажи", "Ventes"));
-    t.row(0, {pick("Month", "Месяц", "Mois"), pick("Plan", "План", "Prévu"), pick("Fact", "Факт", "Réalisé"), "%"}, t.head);
+    t.row(
+        0,
+        {pick("Month", "Месяц", "Mois"), pick("Plan", "План", "Prévu"), pick("Fact", "Факт", "Réalisé"), "%"},
+        t.head);
     const double plan[] = {100, 110, 120, 125, 130, 140}, fact[] = {96, 118, 121, 119, 137, 152};
     const Texts names = months();
     for (int r = 1; r < 7; ++r) {
@@ -297,7 +327,9 @@ void chart(Workbook& book) {
     t.formula(7, 2, "=SUM(C2:C7)", t.bold);
     t.formula(7, 3, "=C8/B8", t.bold, "0%");
     book.changed();
-    book.assign(t.sheet().charts, {book.make_chart(t.sheet(), {0, 0, 6, 2}, "column", pick("Plan and fact", "План и факт", "Prévu et réalisé"))});
+    book.assign(t.sheet().charts,
+                {book.make_chart(t.sheet(), {0, 0, 6, 2}, "column",
+                                 pick("Plan and fact", "План и факт", "Prévu et réalisé"))});
 }
 
 // ==================================================================== the list
@@ -330,7 +362,9 @@ std::string with_date(const Three& text) {
 // Lines of an address stay lines in the formatted document too.
 std::string with_line_breaks(const std::string& text) {
     Texts lines = str::split(text, '\n');
-    const auto is_usual = [](const std::string& line) { return !line.empty() && !str::contains("-#|`", line.substr(0, 1)); };
+    const auto is_usual = [](const std::string& line) {
+        return !line.empty() && !str::contains("-#|`", line.substr(0, 1));
+    };
     for (size_t i = 0; i + 1 < lines.size(); ++i) {
         const std::string& next = lines[i + 1];
         if (is_usual(lines[i]) && is_usual(next) && next[0] != '1' && next[0] != '2') {
@@ -351,7 +385,8 @@ App& app(Office& office, const char* name) {
 }  // namespace
 
 std::shared_ptr<Workbook> template_book(size_t index) {
-    const auto* make = index < std::size(kTemplates) ? std::get_if<void (*)(Workbook&)>(&kTemplates[index].make) : nullptr;
+    const auto* make =
+        index < std::size(kTemplates) ? std::get_if<void (*)(Workbook&)>(&kTemplates[index].make) : nullptr;
     if (make == nullptr) {
         return nullptr;
     }
@@ -376,7 +411,8 @@ void choose_template(Program& asker, Office& office) {
     for (const Sample& sample : databases) {
         rows.push_back({program_title("base"), sample.name});
     }
-    const auto chosen = choose_row(office.ui, _s("New from a template"), rows, {_s("Program"), _s("Document")});
+    const auto chosen =
+        choose_row(office.ui, _s("New from a template"), rows, {_s("Program"), _s("Document")});
     if (!chosen) {
         return;
     }

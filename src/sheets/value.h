@@ -21,16 +21,16 @@ using ArrPtr = std::shared_ptr<const Arr>;
 class Value {
   public:
     Value() = default;
-    Value(double v) : v_(v == 0 ? 0.0 : v) {}  // NOLINT: values are written as they are; -0 is 0
-    Value(int v) : v_(static_cast<double>(v)) {}                // NOLINT
-    Value(long v) : v_(static_cast<double>(v)) {}               // NOLINT
-    Value(long long v) : v_(static_cast<double>(v)) {}          // NOLINT
-    Value(size_t v) : v_(static_cast<double>(v)) {}             // NOLINT
-    Value(bool v) : v_(v) {}                                    // NOLINT
-    Value(std::string v) : v_(std::move(v)) {}                  // NOLINT
-    Value(const char* v) : v_(std::string(v)) {}                // NOLINT
-    Value(Err e) : v_(e) {}                                     // NOLINT
-    Value(ArrPtr a) : v_(std::move(a)) {}                       // NOLINT
+    Value(double v) : v_(v == 0 ? 0.0 : v) {}           // NOLINT: values are written as they are; -0 is 0
+    Value(int v) : v_(static_cast<double>(v)) {}        // NOLINT
+    Value(long v) : v_(static_cast<double>(v)) {}       // NOLINT
+    Value(long long v) : v_(static_cast<double>(v)) {}  // NOLINT
+    Value(size_t v) : v_(static_cast<double>(v)) {}     // NOLINT
+    Value(bool v) : v_(v) {}                            // NOLINT
+    Value(std::string v) : v_(std::move(v)) {}          // NOLINT
+    Value(const char* v) : v_(std::string(v)) {}        // NOLINT
+    Value(Err e) : v_(e) {}                             // NOLINT
+    Value(ArrPtr a) : v_(std::move(a)) {}               // NOLINT
 
     bool empty() const { return v_.index() == 0; }
     bool is_number() const { return v_.index() == 1; }

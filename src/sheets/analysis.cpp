@@ -43,7 +43,8 @@ struct ByOrder {
 
 }  // namespace
 
-std::optional<double> seek(Workbook& book, Sheet& sheet, const Place& formula, const Place& cell, double goal) {
+std::optional<double> seek(Workbook& book, Sheet& sheet, const Place& formula, const Place& cell,
+                           double goal) {
     const Restore restore(book, sheet, cell);
     const auto distance = [&](double v) -> std::optional<double> {
         sheet.cells[cell] = Cell{Value(v)};

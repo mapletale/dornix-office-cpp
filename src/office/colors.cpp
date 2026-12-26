@@ -12,7 +12,8 @@
 namespace dornix {
 namespace {
 
-constexpr std::string_view kNames[] = {"", "red", "green", "blue", "yellow", "cyan", "magenta", "gray", "white"};
+constexpr std::string_view kNames[] = {"",     "red",     "green", "blue", "yellow",
+                                       "cyan", "magenta", "gray",  "white"};
 
 struct ThemeHues {
     std::string_view theme;
@@ -27,8 +28,8 @@ constexpr ThemeHues kHues[] = {
 };
 
 const ThemeHues& hues_of(const std::string& theme) {
-    const auto found =
-        std::find_if(std::begin(kHues), std::end(kHues), [&](const ThemeHues& h) { return h.theme == theme; });
+    const auto found = std::find_if(std::begin(kHues), std::end(kHues),
+                                    [&](const ThemeHues& h) { return h.theme == theme; });
     return found != std::end(kHues) ? *found : kHues[0];
 }
 
@@ -69,8 +70,8 @@ constexpr Icon kIcons[] = {
 };
 
 const Icon& icon_of(std::string_view program) {
-    const auto found =
-        std::find_if(std::begin(kIcons), std::end(kIcons), [&](const Icon& i) { return i.program == program; });
+    const auto found = std::find_if(std::begin(kIcons), std::end(kIcons),
+                                    [&](const Icon& i) { return i.program == program; });
     return found != std::end(kIcons) ? *found : kIcons[0];
 }
 
@@ -102,7 +103,8 @@ Style mix(const Palette& palette, Hue letters, Hue filling, Role base) {
     if (filling != Hue::none) {
         background = hues.fillings[static_cast<size_t>(filling)];
         const bool bright = background == 2 || background == 3 || background == 6 || background == 7;
-        if (theme == "light" || filling == Hue::white || ((theme == "lexicon" || theme == "terminal") && bright)) {
+        if (theme == "light" || filling == Hue::white ||
+            ((theme == "lexicon" || theme == "terminal") && bright)) {
             foreground = theme == "light" || theme == "modern" ? 232 : 0;
         } else {
             foreground = theme == "modern" ? 255 : 15;
@@ -145,7 +147,8 @@ int nearest_color(uint32_t rgb) {
     std::array<int, 3> cube{};
     int far_cube = 0;
     int far_gray = 0;
-    const int gray = std::clamp(static_cast<int>(std::lround(((want[0] + want[1] + want[2]) / 3.0 - 8) / 10)), 0, 23);
+    const int gray =
+        std::clamp(static_cast<int>(std::lround(((want[0] + want[1] + want[2]) / 3.0 - 8) / 10)), 0, 23);
     for (size_t k = 0; k < 3; ++k) {
         const auto best = std::min_element(kSteps.begin(), kSteps.end(), [&](int a, int b) {
             return std::abs(a - want[k]) < std::abs(b - want[k]);

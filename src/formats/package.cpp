@@ -142,7 +142,8 @@ std::string Package::main_part() const {
             return r.target;
         }
     }
-    for (const char* name : {"word/document.xml", "xl/workbook.xml", "xl/workbook.bin", "ppt/presentation.xml"}) {
+    for (const char* name :
+         {"word/document.xml", "xl/workbook.xml", "xl/workbook.bin", "ppt/presentation.xml"}) {
         if (contains(name)) {
             return name;
         }

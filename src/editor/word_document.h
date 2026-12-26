@@ -11,7 +11,8 @@ namespace dornix {
 
 class WordDocument final : public Converter {
   public:
-    explicit WordDocument(std::string ext, std::string title = {}) : ext_(std::move(ext)), title_(std::move(title)) {}
+    explicit WordDocument(std::string ext, std::string title = {})
+        : ext_(std::move(ext)), title_(std::move(title)) {}
 
     static bool can_write(const std::string& ext);  // ".docx"
     static Bytes encode(TextView markdown, const std::string& ext, const std::string& title = {});

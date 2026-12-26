@@ -33,12 +33,25 @@ size_t mark_of(const Text& line) {
 }  // namespace
 
 SlidesApp::SlidesApp(Office& office) : App(office), view_(office.ui) {
-    for (const auto& [key, name] : std::initializer_list<std::pair<const char*, const char*>>{
-             {"F4", "cover"},          {"F5", "show"},           {"S-F5", "show_start"},  {"F8", "delete"},
-             {"F9", "new_slide"},      {"C-d", "duplicate"},     {"C-b", "bold"},         {"C-PgUp", "prev_slide"},
-             {"C-PgDn", "next_slide"}, {"M-PgUp", "prev_slide"}, {"M-PgDn", "next_slide"}, {"M-Right", "indent"},
-             {"M-Left", "outdent"},    {"S-F9", "colors"},       {"C-g", "goto"},         {"C-u", "underline"},
-             {"C-t", "italic"},        {"S-F4", "to_text"}}) {
+    for (const auto& [key, name] :
+         std::initializer_list<std::pair<const char*, const char*>>{{"F4", "cover"},
+                                                                    {"F5", "show"},
+                                                                    {"S-F5", "show_start"},
+                                                                    {"F8", "delete"},
+                                                                    {"F9", "new_slide"},
+                                                                    {"C-d", "duplicate"},
+                                                                    {"C-b", "bold"},
+                                                                    {"C-PgUp", "prev_slide"},
+                                                                    {"C-PgDn", "next_slide"},
+                                                                    {"M-PgUp", "prev_slide"},
+                                                                    {"M-PgDn", "next_slide"},
+                                                                    {"M-Right", "indent"},
+                                                                    {"M-Left", "outdent"},
+                                                                    {"S-F9", "colors"},
+                                                                    {"C-g", "goto"},
+                                                                    {"C-u", "underline"},
+                                                                    {"C-t", "italic"},
+                                                                    {"S-F4", "to_text"}}) {
         bind(key, name);
     }
     add_commands();
@@ -46,9 +59,9 @@ SlidesApp::SlidesApp(Office& office) : App(office), view_(office.ui) {
 }
 
 std::vector<FunctionKey> SlidesApp::function_keys() const {
-    return {{"1", N_("Help"), "help"},   {"2", N_("Save"), "save"},     {"3", N_("Open"), "open"},
+    return {{"1", N_("Help"), "help"},    {"2", N_("Save"), "save"},     {"3", N_("Open"), "open"},
             {"4", N_("Layout"), "cover"}, {"5", N_("Show"), "show"},     {"6", N_("Window"), "next_doc"},
-            {"7", N_("Search"), "find"}, {"8", N_("Delete"), "delete"}, {"9", N_("Slide"), "new_slide"},
+            {"7", N_("Search"), "find"},  {"8", N_("Delete"), "delete"}, {"9", N_("Slide"), "new_slide"},
             {"10", N_("Menu"), "menu"}};
 }
 
@@ -109,8 +122,8 @@ std::vector<MenuRows> SlidesApp::menus() const {
 }
 
 bool SlidesApp::is_checked(const std::string& command) const {
-    return has_doc() && ((command == "cover" && deck().slide().cover) || (command == "hide" && deck().slide().hidden) ||
-                         (command == "preview" && preview_));
+    return has_doc() && ((command == "cover" && deck().slide().cover) ||
+                         (command == "hide" && deck().slide().hidden) || (command == "preview" && preview_));
 }
 
 // ==================================================================== fields and the document
@@ -169,7 +182,8 @@ std::optional<Screen::Place> SlidesApp::draw_body(const Ui::Box& box) {
     take_slide();
     Screen& screen = ui().screen();
     const Deck& d = deck();
-    const int lw = list_width(box.width), x = box.col + lw + 1, w = box.width - lw - 1, end = box.row + box.height;
+    const int lw = list_width(box.width), x = box.col + lw + 1, w = box.width - lw - 1,
+              end = box.row + box.height;
     draw_list({box.row, box.col, box.height, lw});
     for (int y = box.row; y < end; ++y) {
         screen.fill(y, x, w, style(Role::text));
@@ -183,7 +197,8 @@ std::optional<Screen::Place> SlidesApp::draw_body(const Ui::Box& box) {
         int row, height;
         std::string name;
     };
-    for (const Spot& spot : {Spot{heading, box.row, 1, _s("Heading")}, Spot{body, box.row + 2, box.height - note_rows - 3, _s("Text")},
+    for (const Spot& spot : {Spot{heading, box.row, 1, _s("Heading")},
+                             Spot{body, box.row + 2, box.height - note_rows - 3, _s("Text")},
                              Spot{notes, end - note_rows, note_rows, _s("Notes for the speaker")}}) {
         const bool on = pane_ == spot.pane;
         Ui::Box field{spot.row, x + 1, spot.height, fw - 2};
@@ -195,7 +210,8 @@ std::optional<Screen::Place> SlidesApp::draw_body(const Ui::Box& box) {
             put(ui(), spot.row + 1, x, str::repeat("─", fw), style(Role::linenum));
         } else if (spot.pane == notes) {
             put(ui(), spot.row - 1, x, str::repeat("─", fw), style(Role::linenum));
-            put(ui(), spot.row - 1, x + 2, " " + spot.name + " ", style(on ? Role::tab_mod : Role::linenum_cur));
+            put(ui(), spot.row - 1, x + 2, " " + spot.name + " ",
+                style(on ? Role::tab_mod : Role::linenum_cur));
         }
         zones_[static_cast<size_t>(spot.pane)] = field;
         if (field.height < 1 || field.width < 1) {
@@ -203,13 +219,17 @@ std::optional<Screen::Place> SlidesApp::draw_body(const Ui::Box& box) {
         }
         Style letters = spot.pane == heading ? mix(palette(), Hue::cyan) : style(Role::text);
         letters.bold = letters.bold || spot.pane == heading;
-        const auto at = area(spot.pane).draw(ui(), field, letters, on, spot.pane == body ? [this](Index line) { return line_style(line); }
-                                                                                        : std::function<std::optional<Style>(Index)>());
+        const auto at =
+            area(spot.pane).draw(ui(), field, letters, on,
+                                 spot.pane == body ? [this](Index line) { return line_style(line); }
+                                                   : std::function<std::optional<Style>(Index)>());
         cursor = at ? at : cursor;
     }
     if (d.is_empty() && pane_ != body) {
         int y = box.row + 3;
-        for (const std::string& hint : str::split(_s("Type the title, Enter goes on to the text.\nF9 - next slide, F5 - show, Tab - next field."), '\n')) {
+        for (const std::string& hint : str::split(_s("Type the title, Enter goes on to the text.\nF9 - next "
+                                                     "slide, F5 - show, Tab - next field."),
+                                                  '\n')) {
             if (y < end - note_rows - 1) {
                 put(ui(), y++, x + 1, hint, mix(palette(), Hue::gray), fw - 2);
             }
@@ -259,10 +279,17 @@ void SlidesApp::draw_list(const Ui::Box& box) {
             name = str::trim_start(str::split(str::trim(s.body), '\n')[0], "#-*> ");
         }
         name = name.empty() ? _s("(no title)") : name;
-        put(ui(), box.row + i, box.col, str::format("%3zu", n + 1) + (s.hidden ? "×" : s.cover ? "■" : " ") + name, look, box.width);
+        put(ui(), box.row + i, box.col,
+            str::format("%3zu", n + 1) +
+                (s.hidden  ? "×"
+                 : s.cover ? "■"
+                           : " ") +
+                name,
+            look, box.width);
     }
     if (d.slides.size() > height) {
-        ui().draw_scrollbar(box.row, box.col + box.width - 1, box.height, static_cast<Index>(list_top_), std::ssize(d.slides));
+        ui().draw_scrollbar(box.row, box.col + box.width - 1, box.height, static_cast<Index>(list_top_),
+                            std::ssize(d.slides));
     }
 }
 
@@ -316,8 +343,9 @@ bool SlidesApp::on_key(const Event& event) {
         new_line();
         return true;
     }
-    static const std::set<std::string> kOwn{"Left",   "Right",  "Up",    "Down",      "Home", "End",     "PgUp",  "PgDn", "C-Home",
-                                            "C-End",  "C-Left", "C-Right", "Backspace", "Del",  "Enter",   "C-a",   "C-k",  "M-Up", "M-Down"};
+    static const std::set<std::string> kOwn{
+        "Left",   "Right",   "Up",        "Down", "Home",  "End", "PgUp", "PgDn", "C-Home", "C-End",
+        "C-Left", "C-Right", "Backspace", "Del",  "Enter", "C-a", "C-k",  "M-Up", "M-Down"};
     std::string base = key;
     if (const size_t shift = key.find("S-"); shift != key.npos && key.size() > 2) {
         base.erase(shift, 2);
@@ -336,7 +364,8 @@ void SlidesApp::new_line() {
     const Position at = a.cursor();
     const Text line = a.lines()[static_cast<size_t>(at.row)];
     const size_t mark = mark_of(line);
-    const auto fences = std::count_if(a.lines().begin(), a.lines().begin() + at.row, [](const Text& s) { return s.compare(indent_of(s), 3, U"```") == 0; });
+    const auto fences = std::count_if(a.lines().begin(), a.lines().begin() + at.row,
+                                      [](const Text& s) { return s.compare(indent_of(s), 3, U"```") == 0; });
     if (mark == 0 || fences % 2 != 0 || at.col < static_cast<Index>(mark)) {
         a.insert(U"\n");
     } else if (str::is_blank(narrow(line.substr(mark)))) {
@@ -345,7 +374,8 @@ void SlidesApp::new_line() {
     } else {
         Text head = line.substr(0, mark);
         const size_t begin = indent_of(head), end = head.find_first_of(U".)", begin);
-        if (const std::string number = narrow(head.substr(begin, end == head.npos ? 0 : end - begin)); str::is_digits(number)) {
+        if (const std::string number = narrow(head.substr(begin, end == head.npos ? 0 : end - begin));
+            str::is_digits(number)) {
             head.replace(begin, end - begin, wide(std::to_string(str::to_int(number) + 1)));
         }
         a.insert(U"\n" + head);
@@ -355,7 +385,8 @@ void SlidesApp::new_line() {
 
 bool SlidesApp::list_key(const Event& event) {
     const int last = static_cast<int>(deck().slides.size()) - 1, page = std::max(1, body_.height);
-    const std::map<std::string, int> steps{{"Up", -1}, {"Down", 1}, {"PgUp", -page}, {"PgDn", page}, {"Home", -last}, {"End", last}};
+    const std::map<std::string, int> steps{{"Up", -1},     {"Down", 1},     {"PgUp", -page},
+                                           {"PgDn", page}, {"Home", -last}, {"End", last}};
     if (const auto step = steps.find(event.key); event.kind == Event::Kind::key && step != steps.end()) {
         go(static_cast<int>(deck().at) + step->second);
     } else if (event.key == "Enter" || event.key == "Right") {

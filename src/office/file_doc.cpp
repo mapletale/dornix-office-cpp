@@ -6,7 +6,9 @@
 namespace dornix {
 
 std::string ext_of(const std::filesystem::path& path) {
-    const auto ext = [](const std::filesystem::path& p) { return str::lower(narrow(paths::to_text(p.extension()))); };
+    const auto ext = [](const std::filesystem::path& p) {
+        return str::lower(narrow(paths::to_text(p.extension())));
+    };
     const std::string last = ext(path);
     return last == ".age" ? ext(path.stem()) : last;
 }

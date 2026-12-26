@@ -36,9 +36,16 @@ std::string with_place(const std::string& text, const Item& item, const char* sp
 }  // namespace
 
 Calendar::Calendar(Office& office) : PersonalApp(office, kAbout) {
-    for (const auto& [key, name] : std::initializer_list<std::pair<const char*, const char*>>{
-             {"F4", "edit"}, {"F5", "today"}, {"F6", "new_task"}, {"F8", "delete"}, {"F9", "new"}, {"Ins", "new"},
-             {"Del", "delete"}, {"C-d", "duplicate"}, {"C-g", "goto"}}) {
+    for (const auto& [key, name] :
+         std::initializer_list<std::pair<const char*, const char*>>{{"F4", "edit"},
+                                                                    {"F5", "today"},
+                                                                    {"F6", "new_task"},
+                                                                    {"F8", "delete"},
+                                                                    {"F9", "new"},
+                                                                    {"Ins", "new"},
+                                                                    {"Del", "delete"},
+                                                                    {"C-d", "duplicate"},
+                                                                    {"C-g", "goto"}}) {
         bind(key, name);
     }
     add_commands();
@@ -89,7 +96,9 @@ std::vector<MenuRows> Calendar::menus() const {
               {N_("&Copy as text"), "C-c", "copy"},
               {N_("Delete tasks that are done"), "", "clean"}}},
             {N_("&Search"),
-             {{N_("&Find..."), "F7", "find"}, {N_("&Today"), "F5", "today"}, {N_("&Go to date..."), "C-g", "goto"}}},
+             {{N_("&Find..."), "F7", "find"},
+              {N_("&Today"), "F5", "today"},
+              {N_("&Go to date..."), "C-g", "goto"}}},
             std::move(view),
             window_menu(),
             help_menu()};
@@ -201,11 +210,21 @@ std::optional<Screen::Place> Calendar::draw_body(const Ui::Box& box) {
     draw_tabs(box.row, box.width);
     const Ui::Box rest{box.row + 1, 0, box.height - 1, box.width};
     switch (view_) {
-        case View::month: draw_month_view(rest); break;
-        case View::week: draw_week_view(rest); break;
-        case View::day: draw_day_view(rest); break;
-        case View::list: draw_list_view(rest); break;
-        case View::tasks: draw_tasks_view(rest); break;
+        case View::month:
+            draw_month_view(rest);
+            break;
+        case View::week:
+            draw_week_view(rest);
+            break;
+        case View::day:
+            draw_day_view(rest);
+            break;
+        case View::list:
+            draw_list_view(rest);
+            break;
+        case View::tasks:
+            draw_tasks_view(rest);
+            break;
     }
     return std::nullopt;
 }
@@ -217,7 +236,9 @@ void Calendar::draw_tabs(int row, int width) {
     for (size_t i = 0; i < std::size(names); ++i) {
         const std::string text = " " + std::to_string(i + 1) + " " + names[i] + " ";
         zones_.push_back({Zone::view, row, col, col + str::width(text), {}, i});
-        col += put(ui(), row, col, text, style(i == static_cast<size_t>(view_) ? Role::tab_active : Role::tabs)) + 1;
+        col += put(ui(), row, col, text,
+                   style(i == static_cast<size_t>(view_) ? Role::tab_active : Role::tabs)) +
+               1;
     }
     std::string title;
     if (view_ == View::month || view_ == View::list) {
@@ -231,7 +252,8 @@ void Calendar::draw_tabs(int row, int width) {
         title = day_title(day_);
     } else {
         const Agenda::Numbered tasks = agenda().tasks();
-        title = str::say("Left to do: %d", std::count_if(tasks.begin(), tasks.end(), [](const auto& t) { return !t.second->done; }));
+        title = str::say("Left to do: %d", std::count_if(tasks.begin(), tasks.end(),
+                                                         [](const auto& t) { return !t.second->done; }));
     }
     if (const int size = str::width(title); col + size + 2 < width) {
         put(ui(), row, width - size - 2, title, style(Role::tab_mod));
@@ -268,24 +290,27 @@ void Calendar::draw_month_view(const Ui::Box& box) {
             zones_.push_back({Zone::date, row + k, col, col + width, d, 0});
         }
         const auto on_day = all.find(d);
-        const std::vector<Agenda::Entry> items = on_day == all.end() ? std::vector<Agenda::Entry>() : on_day->second;
-        const Style number = here && !inside_                      ? style(Role::list_sel)
+        const std::vector<Agenda::Entry> items =
+            on_day == all.end() ? std::vector<Agenda::Entry>() : on_day->second;
+        const Style number = here && !inside_                    ? style(Role::list_sel)
                              : d.month == day_.month || d == now ? day_style(d, base)
-                                                                   : mix(palette(), Hue::gray, Hue::none, base);
+                                                                 : mix(palette(), Hue::gray, Hue::none, base);
         put(ui(), row, col + 1, str::format("%2d", d.day), number);
         if (height < 3) {  // no room for names: how many there are
             for (int k = 0; k < std::min<int>(width - 5, static_cast<int>(items.size())); ++k) {
                 put(ui(), row, col + 4 + k, "●", item_style(*items[static_cast<size_t>(k)].item, base));
             }
             if (height == 2 && !items.empty()) {
-                put(ui(), row + 1, col + 1, str::clip(line_of(*items[0].item, items[0].start, d), width - 2), item_style(*items[0].item, base));
+                put(ui(), row + 1, col + 1, str::clip(line_of(*items[0].item, items[0].start, d), width - 2),
+                    item_style(*items[0].item, base));
             }
             continue;
         }
         for (int k = 0; k < std::min<int>(height - 1, static_cast<int>(items.size())); ++k) {
             const Agenda::Entry& e = items[static_cast<size_t>(k)];
             const bool is_more = k == height - 2 && std::ssize(items) > height - 1;
-            const std::string text = is_more ? "+" + std::to_string(std::ssize(items) - k) : line_of(*e.item, e.start, d);
+            const std::string text =
+                is_more ? "+" + std::to_string(std::ssize(items) - k) : line_of(*e.item, e.start, d);
             put(ui(), row + 1 + k, col + 1, str::clip(text, width - 2), item_style(*e.item, base));
         }
     }
@@ -306,7 +331,8 @@ void Calendar::draw_panel(const Ui::Box& box) {
     const std::vector<Row> all = records(day_);
     if (all.empty()) {
         inside_ = false;
-        put(ui(), box.row + 1, box.col + 2, _s("Free. Just type: 14:30 Dentist"), style(Role::special), box.width - 4);
+        put(ui(), box.row + 1, box.col + 2, _s("Free. Just type: 14:30 Dentist"), style(Role::special),
+            box.width - 4);
         return;
     }
     chosen_ = std::min(chosen_, all.size() - 1);
@@ -325,7 +351,8 @@ void Calendar::draw_panel(const Ui::Box& box) {
         }
         ui().screen().fill(row, box.col + 1, box.width - 2, here ? look : style(Role::text));
         put(ui(), row, box.col + 2, str::clip(text, box.width - 4), look);
-        zones_.push_back({Zone::row, row, box.col + 1, box.col + box.width - 1, day_, static_cast<size_t>(i)});
+        zones_.push_back(
+            {Zone::row, row, box.col + 1, box.col + box.width - 1, day_, static_cast<size_t>(i)});
     }
 }
 
@@ -349,13 +376,15 @@ void Calendar::draw_week_view(const Ui::Box& box) {
             zones_.push_back({Zone::date, row, col, i < 6 ? col + step : box.width, d, 0});
         }
         const auto on_day = all.find(d);
-        const std::vector<Agenda::Entry> items = on_day == all.end() ? std::vector<Agenda::Entry>() : on_day->second;
+        const std::vector<Agenda::Entry> items =
+            on_day == all.end() ? std::vector<Agenda::Entry>() : on_day->second;
         if (here) {
             chosen_ = std::min(chosen_, items.empty() ? 0 : items.size() - 1);
             inside_ = inside_ && !items.empty();
         }
         const int weekday = dates::weekday(d);
-        put(ui(), box.row, col + 1, (step > 14 ? weekday_name(weekday) : weekday_short(weekday)) + " " + std::to_string(d.day),
+        put(ui(), box.row, col + 1,
+            (step > 14 ? weekday_name(weekday) : weekday_short(weekday)) + " " + std::to_string(d.day),
             here && !inside_ ? style(Role::list_sel) : day_style(d, base), width - 1);
         int row = box.row + 2;
         for (size_t k = 0; k < items.size(); ++k) {
@@ -421,15 +450,19 @@ void Calendar::draw_day_view(const Ui::Box& box) {
             lines.push_back({hour, std::nullopt, hour});
         }
     }
-    const Index first = std::find_if(lines.begin(), lines.end(), [&](const Hour& line) { return line.hour == earliest; }) - lines.begin();
+    const Index first =
+        std::find_if(lines.begin(), lines.end(), [&](const Hour& line) { return line.hour == earliest; }) -
+        lines.begin();
     const Index room = box.row + box.height - row;
-    const Index top = std::max<Index>(0, std::min(std::max(first, wanted - room + 1), std::ssize(lines) - room));
+    const Index top =
+        std::max<Index>(0, std::min(std::max(first, wanted - room + 1), std::ssize(lines) - room));
     const DateTime now = dates::now();
     for (Index k = 0; k < room && top + k < std::ssize(lines); ++k, ++row) {
         const auto& [hour, index, at] = lines[static_cast<size_t>(top + k)];
         if (hour) {
             const bool is_now = day_ == now.date && *hour == now.time.hour;
-            put(ui(), row, 1, str::format("%02d:00", *hour), style(is_now ? Role::linenum_cur : Role::linenum));
+            put(ui(), row, 1, str::format("%02d:00", *hour),
+                style(is_now ? Role::linenum_cur : Role::linenum));
         }
         screen.put(row, 7, U"│", style(Role::eof));
         if (!index) {
@@ -447,7 +480,8 @@ void Calendar::draw_day_view(const Ui::Box& box) {
         const bool here = *index == chosen_;
         const Style look = here ? style(Role::list_sel) : item_style(*r.item);
         const When end = *r.start + r.item->length();
-        const std::string time = dates::show(*r.start->time) + (end > *r.start ? "–" + dates::show(*end.time) : "");
+        const std::string time =
+            dates::show(*r.start->time) + (end > *r.start ? "–" + dates::show(*end.time) : "");
         if (here) {
             screen.fill(row, 8, box.width - 8, look);
         }
@@ -474,7 +508,8 @@ void Calendar::draw_list_view(const Ui::Box& box) {
             }
             lines.push_back({day_title(r.day), std::nullopt, day_style(r.day)});
         }
-        lines.push_back({with_place(line_of(*r.item, r.start, r.day), *r.item, "  "), i, item_style(*r.item)});
+        lines.push_back(
+            {with_place(line_of(*r.item, r.start, r.day), *r.item, "  "), i, item_style(*r.item)});
     }
     if (all.empty()) {
         draw_empty(box, _s("Nothing is planned for a year ahead. F9 - a new event."));
@@ -502,7 +537,8 @@ void Calendar::draw_tasks_view(const Ui::Box& box) {
             lines.push_back({head, std::nullopt, palette().syntax(Syntax::tag, false)});
             last = head;
         }
-        std::string text = std::string(item.done ? "[x] " : "[ ] ") + (item.priority > 0 && item.priority < 5 ? "! " : "") + item.title;
+        std::string text = std::string(item.done ? "[x] " : "[ ] ") +
+                           (item.priority > 0 && item.priority < 5 ? "! " : "") + item.title;
         if (item.start && item.start->date != now) {
             text += "  · " + dates::show(item.start->date);
         }
@@ -518,7 +554,9 @@ void Calendar::draw_tasks_view(const Ui::Box& box) {
 void Calendar::draw_lines(const std::vector<TextLine>& lines, const Ui::Box& box) {
     const Index count = std::ssize(lines);
     chosen_ = std::min(chosen_, rows().size() - 1);
-    const Index at = std::find_if(lines.begin(), lines.end(), [&](const TextLine& line) { return line.row == chosen_; }) - lines.begin();
+    const Index at =
+        std::find_if(lines.begin(), lines.end(), [&](const TextLine& line) { return line.row == chosen_; }) -
+        lines.begin();
     top_ = std::max(at - box.height + 1, std::min(top_, std::max<Index>(0, at - 1)));
     top_ = std::max<Index>(0, std::min(top_, count - box.height));
     for (int k = 0; k < box.height && top_ + k < count; ++k) {
@@ -601,9 +639,11 @@ bool Calendar::on_key(const Event& event) {
         const int step = key == "PgDn" ? 1 : -1;
         if (view_ == View::tasks) {
             const Index last = std::max<Index>(0, std::ssize(rows()) - 1);
-            chosen_ = static_cast<size_t>(std::clamp<Index>(static_cast<Index>(chosen_) + 10 * step, 0, last));
+            chosen_ =
+                static_cast<size_t>(std::clamp<Index>(static_cast<Index>(chosen_) + 10 * step, 0, last));
         } else {
-            go(view_ == View::month || view_ == View::list ? dates::add_months(day_, step) : day_ + step * (view_ == View::week ? 7 : 1));
+            go(view_ == View::month || view_ == View::list ? dates::add_months(day_, step)
+                                                           : day_ + step * (view_ == View::week ? 7 : 1));
         }
     } else if (key == "Home") {
         execute("today");
@@ -636,7 +676,8 @@ bool Calendar::on_key(const Event& event) {
 void Calendar::choose_view(char32_t digit) {
     const auto next = ui().read(std::chrono::milliseconds(350));
     if (next && next->kind == Event::Kind::key &&
-        ((next->character >= U'0' && next->character <= U'9') || next->character == U':' || next->character == U'.')) {
+        ((next->character >= U'0' && next->character <= U'9') || next->character == U':' ||
+         next->character == U'.')) {
         ask_quick({digit, next->character});
         return;
     }
@@ -671,7 +712,9 @@ void Calendar::quick(const std::string& text) {
     item.end = When{day_ + 1};
     // a time and maybe another one in front
     size_t at = text.find_first_not_of("0123456789:.");
-    const auto begins = at == text.npos || text.find_first_of(":.") >= at ? std::nullopt : dates::parse_time(text.substr(0, at));
+    const auto begins = at == text.npos || text.find_first_of(":.") >= at
+                            ? std::nullopt
+                            : dates::parse_time(text.substr(0, at));
     if (begins) {
         std::string rest = str::trim(text.substr(at));
         std::optional<Time> ends;
