@@ -313,7 +313,7 @@ Image read_gif(ByteView data) {
             dots[--place] = codes[static_cast<size_t>(c)].last;
         }
         before = code;
-        if (std::ssize(codes) >= (1 << bits) && bits < 12) {
+        if (codes.size() >= size_t{1} << bits && bits < 12) {
             ++bits;
         }
     }
