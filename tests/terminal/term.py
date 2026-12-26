@@ -141,12 +141,20 @@ class Term:
     def line(self, y):
         return self.screen.display[y].rstrip()
 
+    def _until(self, ready):
+        """A slow computer may need a moment to draw."""
+        end = time.time() + 3
+        while not ready() and time.time() < end and self.exited is None:
+            self.pump(0.05)
+
     def has(self, *needles):
+        self._until(lambda: all(n in self.text() for n in needles))
         for n in needles:
             assert n in self.text(), "%r is not on the screen:\n%s" % (n, self.text())
         return self
 
     def lacks(self, needle):
+        self._until(lambda: needle not in self.text())
         assert needle not in self.text(), "%r is on the screen:\n%s" % (needle, self.text())
         return self
 

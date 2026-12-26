@@ -132,12 +132,7 @@ std::string to_digits(double v, int radix, const Args& a) {
 
 // ---------------------------------------------------------------- distributions
 double log_gamma(double x) {
-#if defined(_WIN32)
     return std::lgamma(x);
-#else
-    int sign = 0;  // lgamma() of the C library writes to a global variable
-    return lgamma_r(x, &sign);
-#endif
 }
 double log_beta(double a, double b) {
     return log_gamma(a) + log_gamma(b) - log_gamma(a + b);

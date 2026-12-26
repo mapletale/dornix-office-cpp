@@ -1,3 +1,4 @@
+openpyxl==3.1.5
 pyte==0.8.2
 pytest>=8
 pytest-rerunfailures==16.7

@@ -197,7 +197,7 @@ std::string Ole::title() const {
     }
     std::string out = codepages::decode(raw, is_wide ? "utf-16" : page);
     out = out.substr(0, out.find('\0'));
-    std::replace_if(out.begin(), out.end(), [](char c) { return c >= 0 && c < 32; }, ' ');
+    std::replace_if(out.begin(), out.end(), [](char c) { return static_cast<unsigned char>(c) < 32; }, ' ');
     return str::trim(out);
 }
 
