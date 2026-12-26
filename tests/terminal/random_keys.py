@@ -10,6 +10,7 @@ import argparse
 import os
 import pathlib
 import random
+import select
 import shutil
 import sys
 import tempfile
@@ -56,6 +57,8 @@ def main():
                     if k == "click":
                         y, x = rnd.randrange(a.rows), rnd.randrange(a.cols)
                         data = b"\x1b[<0;%d;%dM\x1b[<0;%d;%dm" % (x + 1, y + 1, x + 1, y + 1)
+                    while t.exited is None and not select.select([], [t.fd], [], 0)[1]:
+                        t.pump(0.05)    # it cannot read more keys before its screen is taken
                     try:
                         os.write(t.fd, data)
                     except OSError:
