@@ -115,6 +115,12 @@ jobs:
           # A real mistake fails twice; what has passed only the second time is in the summary.
           if [ "$RUNNER_OS" = macOS ]; then again="--reruns 2 -r R"; fi
           python -m pytest -q -n auto ${again:-}
+      - name: Tests of the whole program in a console of Windows
+        if: runner.os == 'Windows'
+        run: |
+          python -m pip install -q -r tests/windows/requirements.txt
+          export DORNIX="$(cygpath -m "$PWD/build/${{ matrix.preset }}/dornix.exe")"
+          python -m pytest -q --reruns 1 -r R tests/windows
       - name: Random keys
         if: matrix.preset == 'vcpkg-sanitize'
         run: |
