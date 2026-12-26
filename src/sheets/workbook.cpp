@@ -2,8 +2,10 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <functional>
 #include <set>
+#include <tuple>
 #include <unordered_set>
 
 #include "engine.h"

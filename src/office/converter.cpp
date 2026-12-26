@@ -1,6 +1,7 @@
 #include "converter.h"
 
 #include <set>
+#include <tuple>
 
 #include "app.h"
 #include "cards.h"

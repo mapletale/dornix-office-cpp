@@ -1,5 +1,6 @@
 #include "dates.h"
 
+#include <algorithm>
 #include <chrono>
 #include <ctime>
 #include <vector>

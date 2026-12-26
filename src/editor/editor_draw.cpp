@@ -1,6 +1,7 @@
 // The picture of the editor.
 #include <algorithm>
 #include <array>
+#include <cstdlib>
 #include <ctime>
 
 #include "cells.h"

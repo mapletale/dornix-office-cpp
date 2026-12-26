@@ -1,6 +1,7 @@
 #include "deck.h"
 
 #include <algorithm>
+#include <cstdlib>
 
 #include "encodings.h"
 #include "open_up.h"

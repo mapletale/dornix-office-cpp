@@ -2,6 +2,7 @@
 #include <pwd.h>
 #include <sys/utsname.h>
 #include <unistd.h>
+#include <algorithm>
 
 #include <clocale>
 #include <cstdlib>

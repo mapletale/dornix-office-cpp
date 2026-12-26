@@ -1,6 +1,7 @@
 // The show: one slide on the whole screen.
 #include <algorithm>
 #include <chrono>
+#include <cstdlib>
 
 #include "paths.h"
 #include "slides_app.h"

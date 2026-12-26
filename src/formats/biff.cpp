@@ -1,6 +1,7 @@
 #include "biff.h"
 
 #include <cmath>
+#include <cstdlib>
 
 #include "binary.h"
 #include "codepages.h"

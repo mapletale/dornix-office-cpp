@@ -1,8 +1,11 @@
 // Distributions, matrices, databases on a sheet, bonds, complex numbers, units.
 #include <algorithm>
+#include <array>
 #include <complex>
+#include <cstdlib>
 #include <map>
 #include <set>
+#include <tuple>
 
 #include "function_parts.h"
 #include "numfmt.h"

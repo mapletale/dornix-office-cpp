@@ -1,5 +1,6 @@
 // Commands of the menu.
 #include <algorithm>
+#include <tuple>
 
 #include "exporting.h"
 #include "paths.h"

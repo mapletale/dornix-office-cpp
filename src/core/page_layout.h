@@ -1,6 +1,7 @@
 // A book as lines and pages of a given size.
 #pragma once
 
+#include <cstdint>
 #include <vector>
 
 #include "books.h"

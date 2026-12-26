@@ -1,6 +1,7 @@
 // Tables in the older text formats: SYLK (.slk), DIF, and the XML of Excel 2002-2003.
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 
 #include "codepages.h"
 #include "numfmt.h"

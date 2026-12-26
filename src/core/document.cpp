@@ -2,6 +2,7 @@
 #include "document.h"
 
 #include <algorithm>
+#include <cstdlib>
 #include <numeric>
 
 #include "document_step.h"

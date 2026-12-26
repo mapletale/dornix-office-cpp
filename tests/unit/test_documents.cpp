@@ -1,5 +1,6 @@
 // Documents: Markdown, blocks and files of other programs.
 #include <doctest/doctest.h>
+#include <algorithm>
 
 #include <random>
 

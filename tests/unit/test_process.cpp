@@ -1,4 +1,5 @@
 #include <doctest/doctest.h>
+#include <cstdlib>
 
 #include <chrono>
 
