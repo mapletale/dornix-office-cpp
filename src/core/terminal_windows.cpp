@@ -47,7 +47,7 @@ class WindowsTerminal final : public Terminal {
                 in_, ENABLE_VIRTUAL_TERMINAL_INPUT | ENABLE_WINDOW_INPUT | ENABLE_EXTENDED_FLAGS) == 0) {
             restore();
             close();
-            throw std::runtime_error(tr("this console is too old: ded needs Windows 10 or later"));
+            throw std::runtime_error(tr("this console is too old: Dornix Office needs Windows 10 or later"));
         }
         stop_wanted = ::CreateEventW(nullptr, TRUE, FALSE, nullptr);
         stop_done = ::CreateEventW(nullptr, TRUE, FALSE, nullptr);

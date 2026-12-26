@@ -150,7 +150,7 @@ void Passwords::set(std::shared_ptr<crypt::Lock>& lock, const std::function<bool
                     const std::function<path()>& file) {
     const std::shared_ptr<crypt::Lock> old = lock;
     const Text about =
-        say("The file is saved encrypted right away, and ded will ask for the password to open it.\n"
+        say("The file is saved encrypted right away, and the password is needed to open it.\n"
             "If you forget the password, nobody can restore the text.");
     Text words = about;
     std::optional<NewPassword> typed;

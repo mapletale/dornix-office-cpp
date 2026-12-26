@@ -436,7 +436,7 @@ bool Editor::save_text(const TextPtr& text, const path& to, bool unprotect) {
         const bool damaged = dynamic_cast<const files::DamagedFile*>(&error) != nullptr;
         const char* question =
             damaged ? N_("The disk has failed while writing, and the file is damaged now:\n%s\n%s\n\n"
-                         "The text is safe in ded. Save it under another name?")
+                         "The text is safe here. Save it under another name?")
                     : N_("Cannot save file:\n%s\n%s\n\nSave under another name?");
         if (damaged) {
             buffer.mark_unsaved();  // the text is only here now
