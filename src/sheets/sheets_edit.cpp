@@ -57,7 +57,9 @@ bool SheetsApp::finish() {
         cell = book().typed(text, s->style(r, c), *s);
     } catch (const FormulaError& error) {
         const Index all = std::ssize(edit_->line.text());
-        edit_->line.go_to(error.position == 0 ? all : std::ssize(wide(std::string_view(text).substr(0, error.position + 1))));
+        edit_->line.go_to(error.position == 0
+                              ? all
+                              : std::ssize(wide(std::string_view(text).substr(0, error.position + 1))));
         fail(_s("The formula has a mistake here, Esc - leave it"));
         return false;
     }
@@ -77,7 +79,8 @@ bool SheetsApp::finish() {
 // A number that does not fit gets a wider column, as in Excel.
 void SheetsApp::grow_width(Sheet& s, int r, int c) {
     const Cell* cell = s.cell(r, c);
-    if (cell == nullptr || cell->style->fmt.empty() || s.merged(r, c) != nullptr || !book().value(s, r, c).is_number()) {
+    if (cell == nullptr || cell->style->fmt.empty() || s.merged(r, c) != nullptr ||
+        !book().value(s, r, c).is_number()) {
         return;
     }
     const int size = str::width(book().shown(s, r, c).text);
@@ -229,8 +232,8 @@ std::vector<std::string> SheetsApp::fitting() const {
     const Text& text = edit_->line.text();
     const auto at = static_cast<size_t>(edit_->line.position());
     const std::string typed = str::upper(word().text);
-    if (!text.starts_with(U'=') || typed.empty() || (typed[0] >= '0' && typed[0] <= '9') || parse_cell(typed) ||
-        (at < text.size() && text[at] == U'(') ||
+    if (!text.starts_with(U'=') || typed.empty() || (typed[0] >= '0' && typed[0] <= '9') ||
+        parse_cell(typed) || (at < text.size() && text[at] == U'(') ||
         std::count(text.begin(), text.begin() + static_cast<Index>(at), U'"') % 2 != 0 ||
         book().names.contains(str::lower(typed))) {
         return {};
@@ -274,7 +277,8 @@ std::string SheetsApp::hint() const {
             const std::string name =
                 str::upper(narrow(text.substr(static_cast<size_t>(begin), static_cast<size_t>(i - begin))));
             const auto english = english_function_names().find(name);
-            if (const Func* found = function(english == english_function_names().end() ? name : english->second)) {
+            if (const Func* found =
+                    function(english == english_function_names().end() ? name : english->second)) {
                 return signature(name, *found, commas);
             }
             break;
@@ -311,7 +315,8 @@ void SheetsApp::complete() {
     if (fit.empty()) {
         return;
     }
-    const auto i = fit.size() == 1 ? std::optional<size_t>(0) : choose_one(ui(), _s("Functions"), shown, 0, true);
+    const auto i =
+        fit.size() == 1 ? std::optional<size_t>(0) : choose_one(ui(), _s("Functions"), shown, 0, true);
     if (i) {
         insert_function(begin, fit[*i]);
     }
@@ -327,8 +332,9 @@ void SheetsApp::insert_function(Index begin, const std::string& name) {
 
 void SheetsApp::choose_function() {
     const std::map<std::string, std::string> names{
-        {"math", _s("Mathematics")},    {"stat", _s("Statistics")}, {"logic", _s("Logic")},  {"text", _s("Text")},
-        {"date", _s("Date and time")}, {"lookup", _s("Lookup")},   {"money", _s("Finance")}, {"info", _s("Information")}};
+        {"math", _s("Mathematics")}, {"stat", _s("Statistics")},    {"logic", _s("Logic")},
+        {"text", _s("Text")},        {"date", _s("Date and time")}, {"lookup", _s("Lookup")},
+        {"money", _s("Finance")},    {"info", _s("Information")}};
     const std::vector<std::string>& groups = function_groups();
     std::vector<std::string> items;
     for (const std::string& group : groups) {
@@ -343,7 +349,8 @@ void SheetsApp::choose_function() {
     for (const auto& [name, function] : function_list()) {
         if (*chosen == groups.size() || function->group == groups[*chosen]) {
             some.push_back(name);
-            shown.push_back(signature(name, *function) + (name == function->name ? "" : "   " + function->name));
+            shown.push_back(signature(name, *function) +
+                            (name == function->name ? "" : "   " + function->name));
         }
     }
     const auto i = choose_one(ui(), _s("Functions"), shown, 0, true);
@@ -526,7 +533,8 @@ void SheetsApp::on_mouse(const Mouse& mouse) {
         const int by = mouse.action == Mouse::Action::wheel_down ? 3 : -3;
         s.top = std::clamp(s.top + by, s.freeze.first, kMaxRows - 1);
         // the cursor goes along, otherwise the screen would jump back
-        s.r = std::clamp(s.r, s.top <= s.freeze.first ? 0 : s.top, std::max(s.top, s.top + page_ - s.freeze.first - 1));
+        s.r = std::clamp(s.r, s.top <= s.freeze.first ? 0 : s.top,
+                         std::max(s.top, s.top + page_ - s.freeze.first - 1));
         s.r = std::min(s.r, kMaxRows - 1);
         s.anchor.reset();
     } else if (mouse.action == Mouse::Action::release) {

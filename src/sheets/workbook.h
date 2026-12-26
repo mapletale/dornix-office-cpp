@@ -143,7 +143,7 @@ class Workbook final : public FileDoc {
     std::map<std::string, std::string> names;   // name in small letters: "=Sheet1!$A$1:$B$5"
     std::map<std::string, std::string> labels;  // and as it was typed
     std::optional<CsvLook> csv;
-    bool local_functions = true;  // =СУММ(...) in the Russian interface; the office sets it
+    bool local_functions = true;         // =СУММ(...) in the Russian interface; the office sets it
     std::map<std::string, Bytes> parts;  // of the file it came from that are written back as they are
 
     std::string usual_ext() const override { return ".xlsx"; }
@@ -168,11 +168,11 @@ class Workbook final : public FileDoc {
         Value value;
     };
     Look shown(const Sheet& s, int r, int c, int width = 0) const;
-    std::string source(const Sheet& s, int r, int c) const;  // for editing
+    std::string source(const Sheet& s, int r, int c) const;   // for editing
     std::string read_formula(const std::string& text) const;  // in the stored form; throws FormulaError
     std::string show_formula(const std::string& text) const;  // as the person sees it
-    const Names& local_names() const;  // of functions
-    bool comma() const;                // decimal
+    const Names& local_names() const;                         // of functions
+    bool comma() const;                                       // decimal
     Cell typed(const std::string& text, StylePtr style, const Sheet& s) const;  // throws FormulaError
 
     // ---------------------------------------------------------------- changes, all inside of an Edit
@@ -180,7 +180,7 @@ class Workbook final : public FileDoc {
     void type_in(Sheet& s, int r, int c, const std::string& text);
     void clear_range(Sheet& s, const Area2& a, bool values = true, bool styles = false);
     std::vector<Place> filled(const Sheet& s, const Area2& a) const;  // cells that exist, line by line
-    Area2 used(const Sheet& s, const Area2& a) const;  // cut to the part that has cells
+    Area2 used(const Sheet& s, const Area2& a) const;                 // cut to the part that has cells
     void restyle(Sheet& s, const Area2& a, const std::function<void(CellStyle&)>& change);
     void set_width(Sheet& s, int c, int width);
     void fit_width(Sheet& s, int c);
@@ -188,7 +188,8 @@ class Workbook final : public FileDoc {
     void insert(Sheet& s, bool rows, int at, int n);
     Block copy_block(const SheetPtr& s, const Area2& a) const;
     enum class Paste { all, values, styles, turn };
-    Area2 paste_block(Sheet& s, int r, int c, const Block& block, const std::optional<Area2>& area, Paste what);
+    Area2 paste_block(Sheet& s, int r, int c, const Block& block, const std::optional<Area2>& area,
+                      Paste what);
     Area2 move(const SheetPtr& s, const Area2& a, const SheetPtr& target, int r, int c);
     Area2 paste_text(Sheet& s, int r, int c, const std::string& text);
     void fill(Sheet& s, const Area2& a, bool down = true, bool copy = false);
@@ -220,7 +221,8 @@ class Workbook final : public FileDoc {
         std::vector<std::pair<std::string, std::vector<std::optional<double>>>> series;
     };
     ChartData chart_data(const Sheet& s, const Chart& chart) const;
-    std::vector<std::vector<std::string>> rows_text(const Sheet& s, std::optional<Area2> a = std::nullopt) const;
+    std::vector<std::vector<std::string>> rows_text(const Sheet& s,
+                                                    std::optional<Area2> a = std::nullopt) const;
     std::vector<bool> aligned(const Sheet& s, const Area2& a) const;
     struct Target {
         SheetPtr sheet;

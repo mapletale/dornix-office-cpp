@@ -42,7 +42,8 @@ Ole::Ole(Bytes data) : data_(std::move(data)) {
             continue;
         }
         for (size_t i = 0; i < sector_ / 4; ++i) {
-            table_.push_back(place(s) + 4 * i + 4 <= data_.size() ? u32(data_, place(s) + 4 * i) : 0xFFFFFFFF);
+            table_.push_back(place(s) + 4 * i + 4 <= data_.size() ? u32(data_, place(s) + 4 * i)
+                                                                  : 0xFFFFFFFF);
         }
     }
     for (const uint32_t s : chain(u32(data_, 60), table_, most)) {
@@ -108,7 +109,8 @@ std::vector<std::pair<size_t, size_t>> Ole::pieces(const Entry& e) const {
     std::vector<std::pair<size_t, size_t>> out;
     uint64_t left = e.size;
     const auto add = [&](size_t at, size_t size) {
-        size = static_cast<size_t>(std::min<uint64_t>({size, left, at < data_.size() ? data_.size() - at : 0}));
+        size =
+            static_cast<size_t>(std::min<uint64_t>({size, left, at < data_.size() ? data_.size() - at : 0}));
         out.emplace_back(at, size);
         left -= size;
     };

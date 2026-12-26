@@ -82,7 +82,8 @@ void Editor::cmd_open_book() {
 void Editor::cmd_read_book() {
     const Buffer& buffer = doc().buffer;
     if (buffer.converter) {
-        show_book(buffer.path, paths::from_text(current().name() + U".md"), unicode::to_utf8(buffer.text()), Encoding::utf8);
+        show_book(buffer.path, paths::from_text(current().name() + U".md"), unicode::to_utf8(buffer.text()),
+                  Encoding::utf8);
         return;
     }
     if (const auto entry = paths::find(buffer.path);

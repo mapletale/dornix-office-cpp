@@ -117,7 +117,8 @@ void Builder::heading(int level, Spans spans) {
 
 void Builder::paragraph(const Spans& spans, Align align, int left) {
     const int letters = left / kLetter;
-    add(Block::of_text(spans, align, align == Align::left && letters >= kFarRight ? std::min(letters, kFarthest) : 0));
+    add(Block::of_text(spans, align,
+                       align == Align::left && letters >= kFarRight ? std::min(letters, kFarthest) : 0));
 }
 
 void Builder::item(int depth, std::optional<int> number, const Spans& spans) {
@@ -155,19 +156,22 @@ std::string symbol(char32_t code, const std::string& font) {
     // the letters that are met most; the rest are bullets and boxes
     static const std::map<char32_t, std::string> kSymbol = [] {
         std::map<char32_t, std::string> all = {
-            {0xB7, "•"}, {0xA7, "♣"}, {0xAE, "→"}, {0xAC, "←"}, {0xAD, "↑"}, {0xAF, "↓"}, {0xB3, "≥"}, {0xA3, "≤"}, {0xB9, "≠"},
-            {0xBB, "≈"}, {0xB1, "±"}, {0xB4, "×"}, {0xB8, "÷"}, {0xA5, "∞"}, {0xB0, "°"}, {0xD6, "√"}, {0xE5, "∑"}, {0xF2, "∫"},
-            {0xCE, "∈"}, {0xDE, "⇒"}, {0xDB, "⇔"}, {0xB2, "″"}, {0xA2, "′"}, {0xD2, "®"}, {0xD3, "©"}, {0xD4, "™"}, {0x2D, "−"},
-            {0x22, "∀"}, {0x24, "∃"}};
-        const Text latin = U"abgdezhqiklmnxoprstufcywGDQLXPSFYW", greek = U"αβγδεζηθικλμνξοπρστυφχψωΓΔΘΛΞΠΣΦΨΩ";
+            {0xB7, "•"}, {0xA7, "♣"}, {0xAE, "→"}, {0xAC, "←"}, {0xAD, "↑"}, {0xAF, "↓"},
+            {0xB3, "≥"}, {0xA3, "≤"}, {0xB9, "≠"}, {0xBB, "≈"}, {0xB1, "±"}, {0xB4, "×"},
+            {0xB8, "÷"}, {0xA5, "∞"}, {0xB0, "°"}, {0xD6, "√"}, {0xE5, "∑"}, {0xF2, "∫"},
+            {0xCE, "∈"}, {0xDE, "⇒"}, {0xDB, "⇔"}, {0xB2, "″"}, {0xA2, "′"}, {0xD2, "®"},
+            {0xD3, "©"}, {0xD4, "™"}, {0x2D, "−"}, {0x22, "∀"}, {0x24, "∃"}};
+        const Text latin = U"abgdezhqiklmnxoprstufcywGDQLXPSFYW",
+                   greek = U"αβγδεζηθικλμνξοπρστυφχψωΓΔΘΛΞΠΣΦΨΩ";
         for (size_t i = 0; i < latin.size(); ++i) {
             all[latin[i]] = narrow(greek.substr(i, 1));
         }
         return all;
     }();
     static const std::map<char32_t, std::string> kWingdings = {
-        {0xFC, "✓"}, {0xFB, "✗"}, {0xFE, "☑"}, {0xFD, "☒"}, {0xA8, "☐"}, {0x6F, "☐"}, {0x71, "❑"}, {0xE0, "→"}, {0xDF, "←"}, {0xE8, "→"},
-        {0xF0, "⇨"}, {0x4A, "☺"}, {0x4C, "☹"}, {0x28, "☎"}, {0x2A, "✉"}, {0xD8, "➢"}, {0x46, "☞"}, {0xAB, "★"}};
+        {0xFC, "✓"}, {0xFB, "✗"}, {0xFE, "☑"}, {0xFD, "☒"}, {0xA8, "☐"}, {0x6F, "☐"},
+        {0x71, "❑"}, {0xE0, "→"}, {0xDF, "←"}, {0xE8, "→"}, {0xF0, "⇨"}, {0x4A, "☺"},
+        {0x4C, "☹"}, {0x28, "☎"}, {0x2A, "✉"}, {0xD8, "➢"}, {0x46, "☞"}, {0xAB, "★"}};
     if (code >= 0xF000) {
         code &= 0xFF;
     }
@@ -195,7 +199,8 @@ std::string field_link(const std::string& instruction) {
     if (s.starts_with("\\")) {  // a place inside of the document, or a switch
         return "";
     }
-    return s.starts_with("\"") ? str::trim(s.substr(1, s.find('"', 1) - 1)) : s.substr(0, s.find_first_of(" \t"));
+    return s.starts_with("\"") ? str::trim(s.substr(1, s.find('"', 1) - 1))
+                               : s.substr(0, s.find_first_of(" \t"));
 }
 
 }  // namespace dornix::documents

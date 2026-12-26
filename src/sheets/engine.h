@@ -127,6 +127,7 @@ bool is_new_function(const std::string& name);                 // Excel writes "
 std::function<bool(const Value&)> criterion(const Value& condition);
 
 // A root of f near the guess; throws XlError if there is none.
-double solve(const std::function<double(double)>& f, double guess = 0.1, double low = -0.999999, double high = 1e6);
+double solve(const std::function<double(double)>& f, double guess = 0.1, double low = -0.999999,
+             double high = 1e6);
 
 }  // namespace dornix

@@ -33,27 +33,36 @@ std::vector<Sample> samples() {
     return {
         {_s("Empty"), {text(N_("Name"))}},
         {_s("Things at home"),
-         {text(N_("Thing")), choice(N_("Room"), {N_("Kitchen"), N_("Living room"), N_("Bedroom"), N_("Storeroom")}),
+         {text(N_("Thing")),
+          choice(N_("Room"), {N_("Kitchen"), N_("Living room"), N_("Bedroom"), N_("Storeroom")}),
           of(N_("Bought"), "date"), of(N_("Price"), "money"), of(N_("Count"), "number", "1"),
-          formula(N_("Cost"), ref("Price") + "*" + ref("Count")), of(N_("Warranty until"), "date"), of(N_("Notes"), "memo")}},
+          formula(N_("Cost"), ref("Price") + "*" + ref("Count")), of(N_("Warranty until"), "date"),
+          of(N_("Notes"), "memo")}},
         {_s("Library"),
          {text(N_("Title")), text(N_("Author")), of(N_("Year"), "number"),
-          choice(N_("Genre"), {N_("Novel"), N_("Detective"), N_("Fantasy"), N_("Science"), N_("Poetry"), N_("Children")}),
+          choice(N_("Genre"),
+                 {N_("Novel"), N_("Detective"), N_("Fantasy"), N_("Science"), N_("Poetry"), N_("Children")}),
           of(N_("Read"), "bool"), of(N_("Mark"), "number"), text(N_("Lent to")), of(N_("Notes"), "memo")}},
         {_s("Income and spending"),
          {of(N_("Date"), "date", "="), text(N_("What")),
-          choice(N_("Category"), {N_("Food"), N_("Home"), N_("Transport"), N_("Health"), N_("Clothes"), N_("Leisure"), N_("Salary")}),
+          choice(N_("Category"), {N_("Food"), N_("Home"), N_("Transport"), N_("Health"), N_("Clothes"),
+                                  N_("Leisure"), N_("Salary")}),
           of(N_("Income"), "money"), of(N_("Spending"), "money"), of(N_("Notes"), "memo")}},
         {_s("Customers and orders"),
-         {of(N_("Number"), "number"), of(N_("Date"), "date", "="), text(N_("Customer")), text(N_("Phone")), text(N_("Order")),
-          of(N_("Sum"), "money"), of(N_("Paid"), "money"), formula(N_("Left to pay"), ref("Sum") + "-" + ref("Paid")),
-          choice(N_("Status"), {N_("new"), N_("in work"), N_("ready"), N_("closed")}), of(N_("Notes"), "memo")}},
+         {of(N_("Number"), "number"), of(N_("Date"), "date", "="), text(N_("Customer")), text(N_("Phone")),
+          text(N_("Order")), of(N_("Sum"), "money"), of(N_("Paid"), "money"),
+          formula(N_("Left to pay"), ref("Sum") + "-" + ref("Paid")),
+          choice(N_("Status"), {N_("new"), N_("in work"), N_("ready"), N_("closed")}),
+          of(N_("Notes"), "memo")}},
         {_s("Members of a club"),
-         {text(N_("Last name")), text(N_("First name")), of(N_("Birthday"), "date"), text(N_("Phone")), text(N_("Email")),
-          of(N_("Joined"), "date", "="), of(N_("Fee is paid"), "bool"), of(N_("Notes"), "memo")}},
+         {text(N_("Last name")), text(N_("First name")), of(N_("Birthday"), "date"), text(N_("Phone")),
+          text(N_("Email")), of(N_("Joined"), "date", "="), of(N_("Fee is paid"), "bool"),
+          of(N_("Notes"), "memo")}},
         {_s("Recipes"),
-         {text(N_("Dish")), choice(N_("Kind"), {N_("soup"), N_("main course"), N_("salad"), N_("dessert"), N_("drink")}),
-          of(N_("Minutes"), "number"), of(N_("Portions"), "number"), of(N_("Products"), "memo"), of(N_("How to cook"), "memo")}},
+         {text(N_("Dish")),
+          choice(N_("Kind"), {N_("soup"), N_("main course"), N_("salad"), N_("dessert"), N_("drink")}),
+          of(N_("Minutes"), "number"), of(N_("Portions"), "number"), of(N_("Products"), "memo"),
+          of(N_("How to cook"), "memo")}},
     };
 }
 
@@ -75,9 +84,18 @@ std::string type_name(const std::string& type) {
 }  // namespace
 
 Database::Database(Office& office) : App(office) {
-    for (const auto& [key, name] : std::initializer_list<std::pair<const char*, const char*>>{
-             {"F4", "card"}, {"F5", "filter"}, {"F6", "sort"}, {"F8", "delete"}, {"F9", "report"}, {"Ins", "add"},
-             {"C-d", "duplicate"}, {"C-g", "goto"}, {"Del", "clear"}, {"S-F5", "filter_by"}, {"C-F2", "next_doc"}}) {
+    for (const auto& [key, name] :
+         std::initializer_list<std::pair<const char*, const char*>>{{"F4", "card"},
+                                                                    {"F5", "filter"},
+                                                                    {"F6", "sort"},
+                                                                    {"F8", "delete"},
+                                                                    {"F9", "report"},
+                                                                    {"Ins", "add"},
+                                                                    {"C-d", "duplicate"},
+                                                                    {"C-g", "goto"},
+                                                                    {"Del", "clear"},
+                                                                    {"S-F5", "filter_by"},
+                                                                    {"C-F2", "next_doc"}}) {
         bind(key, name);
     }
     add_commands();
@@ -188,8 +206,8 @@ std::vector<MenuRows> Database::menus() const {
 }
 
 bool Database::is_checked(const std::string& name) const {
-    return name == "card" ? card_
-           : !has_doc()     ? false
+    return name == "card"     ? card_
+           : !has_doc()       ? false
            : name == "filter" ? !cards().query.tests.empty()
            : name == "sort"   ? !cards().query.order.empty()
                               : false;
@@ -198,7 +216,9 @@ bool Database::is_checked(const std::string& name) const {
 // ================================================================ data
 std::optional<int> Database::number() const {
     const std::vector<int>& all = rows();
-    return all.empty() ? std::nullopt : std::optional(all[static_cast<size_t>(std::clamp<Index>(r_, 0, std::ssize(all) - 1))]);
+    return all.empty()
+               ? std::nullopt
+               : std::optional(all[static_cast<size_t>(std::clamp<Index>(r_, 0, std::ssize(all) - 1))]);
 }
 
 std::vector<size_t> Database::visible() const {
@@ -231,7 +251,8 @@ std::string Database::mark_of(const std::string& name) const {
         }
     }
     const auto& tests = cards().query.tests;
-    const bool is_tested = std::any_of(tests.begin(), tests.end(), [&](const CardTest& test) { return test.field == name; });
+    const bool is_tested =
+        std::any_of(tests.begin(), tests.end(), [&](const CardTest& test) { return test.field == name; });
     return is_tested ? mark + " *" : mark;
 }
 
@@ -273,8 +294,10 @@ void Database::draw_heads(const Ui::Box& box) {
     for (const auto& [i, x, width] : cols_) {
         const std::string& name = cards().fields[i].name;
         const std::string mark = mark_of(name);
-        const int inner = x + width < box.width ? width - 1 : width;  // the last place is for the line between columns
-        put(ui(), box.row, x, str::pad(" " + str::clip(name, std::max(1, width - 2 - str::width(mark))) + mark, inner),
+        const int inner =
+            x + width < box.width ? width - 1 : width;  // the last place is for the line between columns
+        put(ui(), box.row, x,
+            str::pad(" " + str::clip(name, std::max(1, width - 2 - str::width(mark))) + mark, inner),
             style(i == c_ ? Role::tab_active : Role::tabs));
         if (inner < width) {
             screen.put(box.row, x + inner, U"│", style(Role::tabs));
@@ -292,7 +315,8 @@ std::optional<Screen::Place> Database::draw_list(const Ui::Box& box) {
     const std::vector<size_t> shown = visible();
     if (std::find(shown.begin(), shown.end(), c_) == shown.end()) {
         const auto distance = [&](size_t i) { return i > c_ ? i - c_ : c_ - i; };
-        c_ = *std::min_element(shown.begin(), shown.end(), [&](size_t a, size_t b) { return distance(a) < distance(b); });
+        c_ = *std::min_element(shown.begin(), shown.end(),
+                               [&](size_t a, size_t b) { return distance(a) < distance(b); });
     }
     const auto at = static_cast<size_t>(std::find(shown.begin(), shown.end(), c_) - shown.begin());
     left_ = std::min(left_, at);
@@ -328,7 +352,8 @@ std::optional<Screen::Place> Database::draw_list(const Ui::Box& box) {
         const bool current = top_ + k == r_;
         const Style& base = style(current ? Role::curline : Role::text);
         screen.fill(row, 0, box.width, base);
-        put(ui(), row, 0, str::pad(std::to_string(top_ + k + 1), gutter - 1, true), style(current ? Role::linenum_cur : Role::linenum));
+        put(ui(), row, 0, str::pad(std::to_string(top_ + k + 1), gutter - 1, true),
+            style(current ? Role::linenum_cur : Role::linenum));
         for (const auto& [i, col, width] : cols_) {
             const CardField& f = d.fields[i];
             const bool here = current && i == c_;
@@ -341,18 +366,22 @@ std::optional<Screen::Place> Database::draw_list(const Ui::Box& box) {
                 continue;
             }
             const CardValue v = d.value(n, i);
-            const std::string text = f.type == "bool" ? (v.is_no() ? "·" : "✓") : str::replace(f.show(v), "\n", " ¶ ");
+            const std::string text =
+                f.type == "bool" ? (v.is_no() ? "·" : "✓") : str::replace(f.show(v), "\n", " ¶ ");
             const Style& look = here ? style(Role::list_sel) : base;
             if (here) {
                 screen.fill(row, col, inner, look);
             }
-            put(ui(), row, col, v.number() != nullptr ? str::pad(text, width - 1, true) : " " + str::clip(text, width - 2), look, inner);
+            put(ui(), row, col,
+                v.number() != nullptr ? str::pad(text, width - 1, true) : " " + str::clip(text, width - 2),
+                look, inner);
         }
         zones_.push_back({row, top_ + k, std::nullopt});
     }
     if (total == 0) {
-        const std::string text = d.records.empty() ? _s("No records yet. Ins - a new record, F10 - menu: fields, import.")
-                                                   : _s("No record fits the filter. F5 - change it.");
+        const std::string text = d.records.empty()
+                                     ? _s("No records yet. Ins - a new record, F10 - menu: fields, import.")
+                                     : _s("No record fits the filter. F5 - change it.");
         int row = box.row + 2;
         for (const std::string& line : str::wrap(text, box.width - 8)) {
             put(ui(), row++, 4, line, style(Role::special));
@@ -382,7 +411,8 @@ std::optional<Screen::Place> Database::draw_card(const Ui::Box& box) {
     std::vector<Row> lines;
     bool single = true;  // every value takes one line
     for (size_t i = 0; i < d.fields.size(); ++i) {
-        const std::string text = d.fields[i].type == "bool" ? (d.value(n, i).is_no() ? _s("no") : _s("yes")) : d.text(n, i);
+        const std::string text =
+            d.fields[i].type == "bool" ? (d.value(n, i).is_no() ? _s("no") : _s("yes")) : d.text(n, i);
         int line = 0;
         for (const std::string& part : str::split(text, '\n')) {
             std::vector<std::string> wrapped = str::wrap(part, std::max(1, width - 2));
@@ -522,7 +552,8 @@ void Database::store_choice(std::string text) {
     const int n = *number();
     {
         const Cards::Edit edit(cards());
-        const auto same = std::find_if(f.choices.begin(), f.choices.end(), [&](const std::string& c) { return str::same(c, text); });
+        const auto same = std::find_if(f.choices.begin(), f.choices.end(),
+                                       [&](const std::string& c) { return str::same(c, text); });
         if (same != f.choices.end()) {
             text = *same;
         } else if (!text.empty()) {
@@ -594,7 +625,8 @@ void Database::edit_key(const Event& event) {
     } else if (key == "F4" && field().type == "date") {
         edit_.reset();
         start_edit();
-    } else if (event.character == 0 && (is_one_of(key, {"F2", "C-s", "F10", "F6", "M-q", "F11", "C-F6", "M-x", "C-q", "PgDn", "PgUp"}) ||
+    } else if (event.character == 0 && (is_one_of(key, {"F2", "C-s", "F10", "F6", "M-q", "F11", "C-F6", "M-x",
+                                                        "C-q", "PgDn", "PgUp"}) ||
                                         (is_one_of(key, {"Down", "Up"}) && !edit_->has_history))) {
         if (finish()) {
             dispatch(event);
@@ -626,7 +658,9 @@ bool Database::on_key(const Event& event) {
     const auto found = std::find(all.begin(), all.end(), c_);
     const Index at = found == all.end() ? 0 : found - all.begin();
     const Index last = std::max<Index>(0, std::ssize(rows()) - 1);
-    const auto to_field = [&](Index i) { c_ = all[static_cast<size_t>(std::clamp<Index>(i, 0, std::ssize(all) - 1))]; };
+    const auto to_field = [&](Index i) {
+        c_ = all[static_cast<size_t>(std::clamp<Index>(i, 0, std::ssize(all) - 1))];
+    };
     const bool may_add = r_ >= last && number() && is_filled(*number());
     const bool is_down = key == "Down" || key == "PgDn";
     if ((key == "Up" || key == "Down") && card_) {

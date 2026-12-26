@@ -21,14 +21,20 @@ struct Column {
 
 const char* codepage(uint8_t mark) {
     switch (mark) {
-        case 0x01: return "cp437";
-        case 0x02: return "cp850";
+        case 0x01:
+            return "cp437";
+        case 0x02:
+            return "cp850";
         case 0x03:
-        case 0x57: return "cp1252";
+        case 0x57:
+            return "cp1252";
         case 0x26:
-        case 0x65: return "cp866";
-        case 0xC9: return "cp1251";
-        default: return nullptr;
+        case 0x65:
+            return "cp866";
+        case 0xC9:
+            return "cp1251";
+        default:
+            return nullptr;
     }
 }
 
@@ -38,7 +44,9 @@ const char* guess(ByteView body) {
             return static_cast<uint8_t>(ch) >= low && static_cast<uint8_t>(ch) <= high;
         });
     };
-    return between(0x80, 0xFF) == 0 ? "cp1252" : between(0x80, 0xAF) > between(0xC0, 0xFF) ? "cp866" : "cp1251";
+    return between(0x80, 0xFF) == 0                    ? "cp1252"
+           : between(0x80, 0xAF) > between(0xC0, 0xFF) ? "cp866"
+                                                       : "cp1251";
 }
 
 const char* type_of(char kind) {
@@ -46,12 +54,18 @@ const char* type_of(char kind) {
         case 'N':
         case 'F':
         case 'I':
-        case 'B': return "number";
-        case 'Y': return "money";
-        case 'D': return "date";
-        case 'L': return "bool";
-        case 'M': return "memo";
-        default: return "text";
+        case 'B':
+            return "number";
+        case 'Y':
+            return "money";
+        case 'D':
+            return "date";
+        case 'L':
+            return "bool";
+        case 'M':
+            return "memo";
+        default:
+            return "text";
     }
 }
 
@@ -65,18 +79,25 @@ CardValue read(const Column& column, ByteView raw, const std::string& codec) {
                 return *number;
             }
             return {};
-        case 'I': return static_cast<double>(s32(raw, 0));
-        case 'Y': return static_cast<double>(static_cast<int64_t>(u64(raw, 0))) / 10000;
-        case 'B': return column.size == 8 && std::isfinite(f64(raw, 0)) ? CardValue(f64(raw, 0)) : CardValue();
+        case 'I':
+            return static_cast<double>(s32(raw, 0));
+        case 'Y':
+            return static_cast<double>(static_cast<int64_t>(u64(raw, 0))) / 10000;
+        case 'B':
+            return column.size == 8 && std::isfinite(f64(raw, 0)) ? CardValue(f64(raw, 0)) : CardValue();
         case 'D': {
             const auto number = bare.size() == 8 && str::is_digits(bare) ? str::integer(bare) : std::nullopt;
             const int n = static_cast<int>(number.value_or(0));
             const dates::Date day{n / 10000, n / 100 % 100, n % 100};
             return number && dates::is_valid(day) ? CardValue(day) : CardValue();
         }
-        case 'L': return bare.empty() || bare == "?" ? CardValue() : CardValue(str::contains("TtYy", bare.substr(0, 1)));
-        case 'M': return {};  // the texts are in another file
-        default: return text.empty() ? CardValue() : CardValue(codepages::decode(text, codec));
+        case 'L':
+            return bare.empty() || bare == "?" ? CardValue()
+                                               : CardValue(str::contains("TtYy", bare.substr(0, 1)));
+        case 'M':
+            return {};  // the texts are in another file
+        default:
+            return text.empty() ? CardValue() : CardValue(codepages::decode(text, codec));
     }
 }
 
@@ -93,7 +114,8 @@ DbfTable read_dbf(ByteView data) {
     size_t total = 1;
     for (size_t i = 32; i + 32 <= std::min(head, data.size()) && data[i] != 0x0D; i += 32) {
         const ByteView name = part(data, i, 11);
-        columns.push_back({std::string(name.substr(0, name.find('\0'))), data[i + 11], u8(data, i + 16), u8(data, i + 17)});
+        columns.push_back(
+            {std::string(name.substr(0, name.find('\0'))), data[i + 11], u8(data, i + 16), u8(data, i + 17)});
         total += columns.back().size;
     }
     if (columns.empty() || size < total || head > data.size()) {

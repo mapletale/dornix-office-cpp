@@ -18,7 +18,7 @@ class Ole {
     // Names are "folder/stream" in small letters.
     std::vector<std::string> names() const;
     bool contains(const std::string& name) const { return find(name) != nullptr; }
-    std::optional<Bytes> read(const std::string& name) const;  // damaged ones are shorter
+    std::optional<Bytes> read(const std::string& name) const;   // damaged ones are shorter
     void overwrite(const std::string& name, ByteView content);  // of the same size
     const Bytes& data() const { return data_; }
     std::string title() const;  // of the document

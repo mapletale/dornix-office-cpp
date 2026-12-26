@@ -85,7 +85,8 @@ class Database final : public App {
     void keep_query();
     void choose_query();
     void fill();
-    std::optional<CardField> field_form(const std::string& title, const CardField& field, std::optional<size_t> own);
+    std::optional<CardField> field_form(const std::string& title, const CardField& field,
+                                        std::optional<size_t> own);
     void edit_field();
     void delete_field();
     void move_field();

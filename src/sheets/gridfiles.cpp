@@ -17,7 +17,8 @@ bool digit(char ch) {
     return ch >= '0' && ch <= '9';
 }
 bool word(char ch) {
-    return digit(ch) || (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || ch == '_' || static_cast<unsigned char>(ch) >= 0x80;
+    return digit(ch) || (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || ch == '_' ||
+           static_cast<unsigned char>(ch) >= 0x80;
 }
 
 // ---------------------------------------------------------------- places like R1C1
@@ -50,7 +51,9 @@ Axis axis_at(const std::string& f, size_t& i) {
 
 std::string line_name(const Axis& a, int own, bool row) {
     const long limit = row ? kMaxRows : kMaxCols;
-    const long n = !a.given ? own : a.relative ? ((own + a.n) % limit + limit) % limit : std::clamp(a.n, 1L, limit) - 1;
+    const long n = !a.given     ? own
+                   : a.relative ? ((own + a.n) % limit + limit) % limit
+                                : std::clamp(a.n, 1L, limit) - 1;
     const std::string name = row ? std::to_string(n + 1) : col_name(static_cast<int>(n));
     return (a.given && !a.relative ? "$" : "") + name;
 }
@@ -77,7 +80,9 @@ std::string a1(const std::string& f, int r, int c) {
         }
         const char up = static_cast<char>(ch & ~32);
         const bool free = i == 0 || f[i - 1] != '.';
-        const auto ends = [&](size_t j) { return j >= f.size() || (!word(f[j]) && f[j] != '.' && f[j] != '(' && f[j] != '!'); };
+        const auto ends = [&](size_t j) {
+            return j >= f.size() || (!word(f[j]) && f[j] != '.' && f[j] != '(' && f[j] != '!');
+        };
         if (free && (up == 'R' || up == 'C')) {
             size_t j = i + 1;
             const Axis first = axis_at(f, j);
@@ -151,7 +156,8 @@ void one_sheet(Workbook& book, SheetPtr s) {
 
 // ---------------------------------------------------------------- SYLK
 std::string sylk_text(const std::string& t) {
-    static const std::map<char, char32_t> kMarks = {{'A', 0x300}, {'B', 0x301}, {'C', 0x302}, {'D', 0x303}, {'H', 0x308}, {'J', 0x30A}, {'K', 0x327}};
+    static const std::map<char, char32_t> kMarks = {{'A', 0x300}, {'B', 0x301}, {'C', 0x302}, {'D', 0x303},
+                                                    {'H', 0x308}, {'J', 0x30A}, {'K', 0x327}};
     std::string out;
     for (size_t i = 0; i < t.size(); ++i) {
         if (t[i] != '\x1b' || i + 2 >= t.size()) {
@@ -256,12 +262,21 @@ LostSet load_sylk(Workbook& book, ByteView data) {
                 look.fmt = formats[static_cast<size_t>(n)];
                 styled = true;
             } else if (k == 'F' && v.size() >= 2) {
-                look.align = v.back() == 'C' ? "center" : v.back() == 'L' ? "left" : v.back() == 'R' ? "right" : "";
+                look.align = v.back() == 'C'   ? "center"
+                             : v.back() == 'L' ? "left"
+                             : v.back() == 'R' ? "right"
+                                               : "";
                 const std::string digits = v.substr(1, v.size() - 2);
                 const int places = std::clamp(static_cast<int>(str::to_int(digits)), 0, 15);
-                const char* start = v[0] == 'F' || v[0] == '%' || v[0] == 'E' ? "0" : v[0] == '$' ? "#,##0" : nullptr;
+                const char* start = v[0] == 'F' || v[0] == '%' || v[0] == 'E' ? "0"
+                                    : v[0] == '$'                             ? "#,##0"
+                                                                              : nullptr;
                 if (start != nullptr && !look.fmt) {
-                    look.fmt = std::string(start) + (places > 0 ? "." + std::string(static_cast<size_t>(places), '0') : "") + (v[0] == '%' ? "%" : v[0] == 'E' ? "E+00" : "");
+                    look.fmt = std::string(start) +
+                               (places > 0 ? "." + std::string(static_cast<size_t>(places), '0') : "") +
+                               (v[0] == '%'   ? "%"
+                                : v[0] == 'E' ? "E+00"
+                                              : "");
                 }
                 styled = true;
             } else if (k == 'S') {
@@ -270,9 +285,12 @@ LostSet load_sylk(Workbook& book, ByteView data) {
                 styled = true;
             } else if (k == 'W') {
                 const auto got = str::words(v);
-                if (got.size() == 3 && str::is_digits(got[0]) && str::is_digits(got[1]) && str::is_digits(got[2])) {
-                    for (long long i = std::max(1LL, str::to_int(got[0])) - 1; i < std::min(str::to_int(got[1]), 300LL); ++i) {
-                        s->widths[static_cast<int>(i)] = static_cast<int>(std::clamp(str::to_int(got[2]), 1LL, 200LL));
+                if (got.size() == 3 && str::is_digits(got[0]) && str::is_digits(got[1]) &&
+                    str::is_digits(got[2])) {
+                    for (long long i = std::max(1LL, str::to_int(got[0])) - 1;
+                         i < std::min(str::to_int(got[1]), 300LL); ++i) {
+                        s->widths[static_cast<int>(i)] =
+                            static_cast<int>(std::clamp(str::to_int(got[2]), 1LL, 200LL));
                     }
                 }
             }
@@ -284,7 +302,8 @@ LostSet load_sylk(Workbook& book, ByteView data) {
             if (fields.contains('R') || (fields.contains('W') && !fields.contains('X'))) {
                 continue;
             }
-            if (const auto column = fields.find('C'); column != fields.end() && str::is_digits(column->second)) {
+            if (const auto column = fields.find('C');
+                column != fields.end() && str::is_digits(column->second)) {
                 columns[static_cast<int>(str::to_int(column->second)) - 1] = look;
             } else if (fields.contains('X') || fields.contains('Y') || styled) {
                 looks[{r, c}] = look;
@@ -297,7 +316,8 @@ LostSet load_sylk(Workbook& book, ByteView data) {
         Value v;
         if (value) {
             if (value->starts_with('"')) {
-                v = sylk_text(value->size() > 1 && value->ends_with('"') ? value->substr(1, value->size() - 2) : value->substr(1));
+                v = sylk_text(value->size() > 1 && value->ends_with('"') ? value->substr(1, value->size() - 2)
+                                                                         : value->substr(1));
             } else if (*value == "TRUE" || *value == "FALSE") {
                 v = *value == "TRUE";
             } else if (const auto e = error_from(*value)) {
@@ -320,7 +340,9 @@ LostSet load_sylk(Workbook& book, ByteView data) {
         const auto own = looks.find({r, c});
         const auto column = columns.find(c);
         put(*s, {r, c}, whole, std::move(v),
-            own != looks.end() ? own->second.on(plain()) : column != columns.end() ? column->second.on(plain()) : plain());
+            own != looks.end()        ? own->second.on(plain())
+            : column != columns.end() ? column->second.on(plain())
+                                      : plain());
     }
     one_sheet(book, std::move(s));
     for (const auto& [name, target] : names) {
@@ -343,7 +365,8 @@ LostSet load_dif(Workbook& book, ByteView data) {
         const std::string head = lines[i];
         std::string text = str::trim(lines[i + 1]);
         const size_t comma = std::min(head.find(','), head.size());
-        const std::string kind = str::trim(head.substr(0, comma)), number = head.substr(std::min(comma + 1, head.size()));
+        const std::string kind = str::trim(head.substr(0, comma)),
+                          number = head.substr(std::min(comma + 1, head.size()));
         i += 2;
         if (kind == "-1") {
             if (str::upper(text) == "EOD") {
@@ -357,10 +380,16 @@ LostSet load_dif(Workbook& book, ByteView data) {
         if (kind == "0") {
             const std::string up = str::upper(text);
             const auto n = str::number(str::replace(number, ",", "."));
-            v = up == "TRUE" ? Value(true) : up == "FALSE" ? Value(false) : up == "NA" ? Value(Err::na) : up == "ERROR" ? Value(Err::value) : n ? Value(*n) : Value();
+            v = up == "TRUE"    ? Value(true)
+                : up == "FALSE" ? Value(false)
+                : up == "NA"    ? Value(Err::na)
+                : up == "ERROR" ? Value(Err::value)
+                : n             ? Value(*n)
+                                : Value();
         } else if (kind == "1") {
             if (text.starts_with('"')) {
-                while (!(text.size() > 1 && text.ends_with('"')) && i < lines.size()) {  // a text of several lines
+                while (!(text.size() > 1 && text.ends_with('"')) &&
+                       i < lines.size()) {  // a text of several lines
                     text += "\n" + lines[i++];
                 }
                 text = str::replace(text.substr(1, std::max<size_t>(text.size(), 2) - 2), "\"\"", "\"");
@@ -381,10 +410,20 @@ LostSet load_dif(Workbook& book, ByteView data) {
 
 // ---------------------------------------------------------------- XML of Excel 2002-2003
 LostSet load_xml2003(Workbook& book, const Node& root) {
-    static const std::map<std::string, std::string> kNamed = {
-        {"General Number", ""}, {"General", ""}, {"General Date", "dd/mm/yyyy hh:mm"}, {"Long Date", "d mmmm yyyy"}, {"Medium Date", "dd-mmm-yy"},
-        {"Short Date", "dd/mm/yyyy"}, {"Long Time", "hh:mm:ss"}, {"Medium Time", "hh:mm AM/PM"}, {"Short Time", "hh:mm"}, {"Currency", "#,##0.00"},
-        {"Fixed", "0.00"}, {"Standard", "#,##0.00"}, {"Percent", "0.00%"}, {"Scientific", "0.00E+00"}};
+    static const std::map<std::string, std::string> kNamed = {{"General Number", ""},
+                                                              {"General", ""},
+                                                              {"General Date", "dd/mm/yyyy hh:mm"},
+                                                              {"Long Date", "d mmmm yyyy"},
+                                                              {"Medium Date", "dd-mmm-yy"},
+                                                              {"Short Date", "dd/mm/yyyy"},
+                                                              {"Long Time", "hh:mm:ss"},
+                                                              {"Medium Time", "hh:mm AM/PM"},
+                                                              {"Short Time", "hh:mm"},
+                                                              {"Currency", "#,##0.00"},
+                                                              {"Fixed", "0.00"},
+                                                              {"Standard", "#,##0.00"},
+                                                              {"Percent", "0.00%"},
+                                                              {"Scientific", "0.00E+00"}};
     std::map<std::string, std::map<std::string, const Node*>> raw;
     root.visit([&](const Node& st) {
         if (st.is("ss:CellStyle")) {
@@ -410,7 +449,8 @@ LostSet load_xml2003(Workbook& book, const Node& root) {
             s.underline = font->get("ss:Underline", "None") != "None";
             s.color = looks::hue(font->get("ss:Color"), false);
         }
-        if (const Node* back = part("Interior"); back != nullptr && back->get("ss:Pattern", "None") != "None") {
+        if (const Node* back = part("Interior");
+            back != nullptr && back->get("ss:Pattern", "None") != "None") {
             s.fill = looks::hue(back->get("ss:Color"), true);
         }
         if (const Node* side = part("Alignment")) {
@@ -437,7 +477,8 @@ LostSet load_xml2003(Workbook& book, const Node& root) {
     LostSet lost;
     for (const Node* ws : root.all("ss:Worksheet")) {
         const std::string name = ws->get("ss:Name");
-        auto s = std::make_shared<Sheet>(str::part(name.empty() ? str::say("Sheet%d", static_cast<int>(sheets.size()) + 1) : name, 0, 31));
+        auto s = std::make_shared<Sheet>(
+            str::part(name.empty() ? str::say("Sheet%d", static_cast<int>(sheets.size()) + 1) : name, 0, 31));
         sheets.push_back(s);
         const Node* table = ws->child("ss:Table");
         if (table == nullptr) {
@@ -483,27 +524,33 @@ LostSet load_xml2003(Workbook& book, const Node& root) {
                 const Place p{r, at};
                 const int across = size(*x, "ss:MergeAcross"), down = size(*x, "ss:MergeDown");
                 if (across > 0 || down > 0) {
-                    s->merges.push_back({r, at, std::min(r + down, kMaxRows - 1), std::min(at + across, kMaxCols - 1)});
+                    s->merges.push_back(
+                        {r, at, std::min(r + down, kMaxRows - 1), std::min(at + across, kMaxCols - 1)});
                 }
                 std::string id = x->get("ss:StyleID");
                 id = id.empty() ? el.get("ss:StyleID") : id;
                 id = id.empty() && column_styles.contains(at) ? column_styles[at] : id;
                 const auto found = styles.find(id);
                 StylePtr style = found == styles.end() ? base : found->second;
-                const auto d = std::find_if(x->kids.begin(), x->kids.end(), [](const Node& k) { return k.local() == "Data"; });
+                const auto d = std::find_if(x->kids.begin(), x->kids.end(),
+                                            [](const Node& k) { return k.local() == "Data"; });
                 Value v;
                 if (d != x->kids.end()) {
-                    const std::string text = str::replace(d->all_text(), "\r\n", "\n"), kind = d->get("ss:Type"), t = str::trim(text);
+                    const std::string text = str::replace(d->all_text(), "\r\n", "\n"),
+                                      kind = d->get("ss:Type"), t = str::trim(text);
                     if (kind == "Number" && str::number(t)) {
                         v = *str::number(t);
                     } else if (kind == "Boolean") {
                         v = t == "1";
                     } else if (kind == "Error") {
                         v = error_from(t).value_or(Err::value);
-                    } else if (const auto n = kind == "DateTime" ? serial_of_iso(t.substr(0, 19)) : std::nullopt) {
+                    } else if (const auto n =
+                                   kind == "DateTime" ? serial_of_iso(t.substr(0, 19)) : std::nullopt) {
                         v = *n;
                         if (style->fmt.empty()) {
-                            style = restyled(style, [&](CellStyle& look) { look.fmt = *n == std::floor(*n) ? "dd/mm/yyyy" : "dd/mm/yyyy hh:mm"; });
+                            style = restyled(style, [&](CellStyle& look) {
+                                look.fmt = *n == std::floor(*n) ? "dd/mm/yyyy" : "dd/mm/yyyy hh:mm";
+                            });
                         }
                     } else {
                         v = text.empty() ? Value() : Value(text);

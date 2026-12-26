@@ -22,7 +22,8 @@ bool knows(const Names2& names, const std::string& id) {
 }
 
 // Calls change(name) for every [name] outside of quotes and puts the answer in its place.
-std::string with_names(const std::string& formula, const std::function<std::string(const std::string&)>& change) {
+std::string with_names(const std::string& formula,
+                       const std::function<std::string(const std::string&)>& change) {
     std::string out;
     bool quoted = false;
     for (size_t i = 0; i < formula.size(); ++i) {
@@ -70,22 +71,36 @@ bool has_comma() {
 
 // ================================================================ fields
 Names2 field_types() {
-    return {{"text", _s("text")}, {"memo", _s("long text")},   {"number", _s("number")},         {"money", _s("money")},
-            {"date", _s("date")}, {"bool", _s("yes or no")}, {"choice", _s("one of a list")}, {"formula", _s("calculated")}};
+    return {{"text", _s("text")},
+            {"memo", _s("long text")},
+            {"number", _s("number")},
+            {"money", _s("money")},
+            {"date", _s("date")},
+            {"bool", _s("yes or no")},
+            {"choice", _s("one of a list")},
+            {"formula", _s("calculated")}};
 }
 
 Names2 card_operations() {
-    return {{"has", _s("contains")}, {"=", "="},   {"<>", "≠"}, {"<", "<"}, {"<=", "≤"}, {">", ">"}, {">=", "≥"},
-            {"empty", _s("is empty")}, {"full", _s("is not empty")}};
+    return {{"has", _s("contains")},
+            {"=", "="},
+            {"<>", "≠"},
+            {"<", "<"},
+            {"<=", "≤"},
+            {">", ">"},
+            {">=", "≥"},
+            {"empty", _s("is empty")},
+            {"full", _s("is not empty")}};
 }
 
 Names2 card_totals() {
-    return {{"", _s("no")},          {"sum", _s("sum")},      {"avg", _s("average")},
-            {"count", _s("how many")}, {"min", _s("smallest")}, {"max", _s("largest")}};
+    return {{"", _s("no")},          {"sum", _s("sum")},    {"avg", _s("average")}, {"count", _s("how many")},
+            {"min", _s("smallest")}, {"max", _s("largest")}};
 }
 
 bool is_yes(const std::string& text) {
-    static const std::set<std::string> words{"1", "yes", "y", "true", "x", "+", "да", "д", "истина", "oui", "o", "vrai", "✓", "v"};
+    static const std::set<std::string> words{"1", "yes",    "y",   "true", "x",    "+", "да",
+                                             "д", "истина", "oui", "o",    "vrai", "✓", "v"};
     const std::string word = str::lower(str::trim(text));
     return words.contains(word) || word == str::lower(_s("yes"));
 }
@@ -287,7 +302,8 @@ CardValue value_of(const CardField& f, const Json& json) {
     const auto parts = str::split(text, '-');
     dates::Date day{0, 0, 0};
     if (parts.size() == 3) {
-        day = {static_cast<int>(str::to_int(parts[0])), static_cast<int>(str::to_int(parts[1])), static_cast<int>(str::to_int(parts[2]))};
+        day = {static_cast<int>(str::to_int(parts[0])), static_cast<int>(str::to_int(parts[1])),
+               static_cast<int>(str::to_int(parts[2]))};
     }
     return dates::is_valid(day) ? CardValue(day) : CardValue();
 }
@@ -304,7 +320,8 @@ std::vector<CardTest> tests_of(const Json* json, const std::set<std::string>& na
     std::vector<CardTest> out;
     for (const Json& test : list_of(json)) {
         const Json::Array& parts = list_of(&test);
-        if (parts.size() == 3 && names.contains(text_of(&parts[0])) && knows(card_operations(), text_of(&parts[1]))) {
+        if (parts.size() == 3 && names.contains(text_of(&parts[0])) &&
+            knows(card_operations(), text_of(&parts[1]))) {
             out.push_back({text_of(&parts[0]), text_of(&parts[1]), text_of(&parts[2])});
         }
     }
@@ -385,7 +402,8 @@ void Cards::load_json(ByteView data) {
         if (text_of(top.find(U"format")) != kFormat) {
             throw Json::Error("format");
         }
-        if (const Json* version = top.find(U"version"); version != nullptr && version->integer().value_or(1) > 1) {
+        if (const Json* version = top.find(U"version");
+            version != nullptr && version->integer().value_or(1) > 1) {
             throw FormatError(_s("The file was made by a newer version of Dornix Office"));
         }
         if (const Json* all = top.find(U"fields"); all != nullptr && all->array() == nullptr) {
@@ -400,7 +418,8 @@ void Cards::load_json(ByteView data) {
             for (size_t i = 0; i < std::min(values.size(), found.size()); ++i) {
                 row[i] = value_of(found[i], values[i]);
             }
-            rows.emplace_hint(rows.end(), static_cast<int>(rows.size()) + 1, std::make_shared<const Values>(std::move(row)));
+            rows.emplace_hint(rows.end(), static_cast<int>(rows.size()) + 1,
+                              std::make_shared<const Values>(std::move(row)));
         }
     } catch (const Json::Error&) {
         throw FormatError(_s("This is not a database of Dornix Office, or it is damaged"));
@@ -416,12 +435,14 @@ void Cards::load_json(ByteView data) {
     for (const CardField& f : fields) {
         names.insert(f.name);
     }
-    query = {tests_of(top.find(U"filter"), names), flag_of(top.find(U"any")), order_of(top.find(U"sort"), names)};
+    query = {tests_of(top.find(U"filter"), names), flag_of(top.find(U"any")),
+             order_of(top.find(U"sort"), names)};
     if (const Json* all = top.find(U"queries"); all != nullptr && all->object() != nullptr) {
         for (const auto& [name, json] : *all->object()) {
             const Json::Array& parts = list_of(&json);
             if (parts.size() == 3) {
-                queries[narrow(name)] = {tests_of(&parts[0], names), flag_of(&parts[1]), order_of(&parts[2], names)};
+                queries[narrow(name)] = {tests_of(&parts[0], names), flag_of(&parts[1]),
+                                         order_of(&parts[2], names)};
             }
         }
     }
@@ -472,7 +493,8 @@ Bytes Cards::dump(const std::string& ext) {
         top.emplace_back(U"reports", std::move(kept));
     }
     // One record in a line: such files can be compared and kept in version control.
-    Bytes out = str::trim_end(Json(std::move(top)).dump(Json::Layout::lines), " \n}") + ",\n \"records\": [\n";
+    Bytes out =
+        str::trim_end(Json(std::move(top)).dump(Json::Layout::lines), " \n}") + ",\n \"records\": [\n";
     const char* between = "";
     for (const auto& [number, record] : records) {
         Json::Array row;
@@ -490,7 +512,8 @@ void Cards::load_table(ByteView data, const std::string& ext) {
     Workbook book;
     book.file = file;
     book.load(data, ext);
-    const auto full = std::find_if(book.sheets.begin(), book.sheets.end(), [](const SheetPtr& s) { return !s->cells.empty(); });
+    const auto full = std::find_if(book.sheets.begin(), book.sheets.end(),
+                                   [](const SheetPtr& s) { return !s->cells.empty(); });
     const Sheet& s = full == book.sheets.end() ? *book.sheets[0] : **full;
     const auto [height, width] = s.size();
     if (height == 0) {
@@ -508,8 +531,9 @@ void Cards::load_table(ByteView data, const std::string& ext) {
             const Value v = book.value(s, r, c);
             if (v.is_number() && numfmt::is_date_code(s.style(r, c)->fmt)) {
                 const auto day = numfmt::from_serial(v.number());
-                row.push_back(day && v.number() >= 1 && v.number() == std::floor(v.number()) ? CardValue(day->date)
-                                                                                                 : CardValue(book.shown(s, r, c).text));
+                row.push_back(day && v.number() >= 1 && v.number() == std::floor(v.number())
+                                  ? CardValue(day->date)
+                                  : CardValue(book.shown(s, r, c).text));
             } else {
                 row.push_back(v.is_number()  ? CardValue(v.number())
                               : v.is_bool()  ? CardValue(v.boolean())
@@ -525,7 +549,8 @@ void Cards::load_table(ByteView data, const std::string& ext) {
     take_rows(names, std::move(rows));
 }
 
-void Cards::take_rows(const std::vector<std::string>& names, std::vector<Values> rows, const std::vector<std::string>& types) {
+void Cards::take_rows(const std::vector<std::string>& names, std::vector<Values> rows,
+                      const std::vector<std::string>& types) {
     std::vector<CardField> all;
     std::set<std::string> seen;
     for (size_t c = 0; c < names.size(); ++c) {
@@ -547,7 +572,9 @@ void Cards::take_rows(const std::vector<std::string>& names, std::vector<Values>
                 values.push_back(&row[c]);
             }
         }
-        const auto every = [&](const auto& test) { return !values.empty() && std::all_of(values.begin(), values.end(), test); };
+        const auto every = [&](const auto& test) {
+            return !values.empty() && std::all_of(values.begin(), values.end(), test);
+        };
         if (every([](const CardValue* v) { return v->number() != nullptr; })) {
             f.type = "number";
         } else if (every([](const CardValue* v) { return v->date() != nullptr; })) {
@@ -569,8 +596,9 @@ void Cards::take_rows(const std::vector<std::string>& names, std::vector<Values>
             } else if (values.size() >= 12 && different.size() <= std::min<size_t>(8, values.size() / 4)) {
                 f.type = "choice";
                 f.choices.assign(different.begin(), different.end());
-                std::sort(f.choices.begin(), f.choices.end(),
-                          [](const std::string& a, const std::string& b) { return str::lower(a) < str::lower(b); });
+                std::sort(f.choices.begin(), f.choices.end(), [](const std::string& a, const std::string& b) {
+                    return str::lower(a) < str::lower(b);
+                });
             }
         }
         all.push_back(f);
@@ -580,14 +608,16 @@ void Cards::take_rows(const std::vector<std::string>& names, std::vector<Values>
     for (Values& row : rows) {
         row.resize(fields.size());
         for (size_t c = 0; c < fields.size(); ++c) {
-            const bool is_text = fields[c].type == "text" || fields[c].type == "memo" || fields[c].type == "choice";
+            const bool is_text =
+                fields[c].type == "text" || fields[c].type == "memo" || fields[c].type == "choice";
             if (row[c].empty()) {
                 row[c] = {};
             } else if (is_text && row[c].text() == nullptr) {
                 row[c] = fields[c].edit_text(row[c]);
             }
         }
-        records.emplace_hint(records.end(), static_cast<int>(records.size()) + 1, std::make_shared<const Values>(std::move(row)));
+        records.emplace_hint(records.end(), static_cast<int>(records.size()) + 1,
+                             std::make_shared<const Values>(std::move(row)));
     }
     last_ = static_cast<int>(records.size());
     changed();
@@ -595,7 +625,8 @@ void Cards::take_rows(const std::vector<std::string>& names, std::vector<Values>
 
 // ================================================================ values
 std::optional<size_t> Cards::index(const std::string& name) const {
-    const auto found = std::find_if(fields.begin(), fields.end(), [&](const CardField& f) { return str::same(f.name, name); });
+    const auto found = std::find_if(fields.begin(), fields.end(),
+                                    [&](const CardField& f) { return str::same(f.name, name); });
     return found == fields.end() ? std::nullopt : std::optional(static_cast<size_t>(found - fields.begin()));
 }
 
@@ -643,9 +674,9 @@ CardValue Cards::value(int number, size_t field) const {
         book.changed();
     }
     const Value v = book.value(s, number, static_cast<int>(field));
-    return v.is_number()                     ? CardValue(v.number())
-           : v.is_bool()                     ? CardValue(v.boolean())
-           : v.is_error()                    ? CardValue(v.error())
+    return v.is_number()                      ? CardValue(v.number())
+           : v.is_bool()                      ? CardValue(v.boolean())
+           : v.is_error()                     ? CardValue(v.error())
            : v.is_text() && !v.text().empty() ? CardValue(v.text())
                                               : CardValue();
 }
@@ -729,7 +760,8 @@ const std::vector<int>& Cards::shown() const {
     std::vector<int> rows;
     for (const auto& [number, record] : records) {
         const auto fits = [n = number](const auto& test) { return test(n); };
-        if (tests.empty() || (query.any ? std::any_of(tests.begin(), tests.end(), fits) : std::all_of(tests.begin(), tests.end(), fits))) {
+        if (tests.empty() || (query.any ? std::any_of(tests.begin(), tests.end(), fits)
+                                        : std::all_of(tests.begin(), tests.end(), fits))) {
             rows.push_back(number);
         }
     }
@@ -777,7 +809,9 @@ std::function<bool(int)> Cards::tester(const CardTest& test) const {
         wanted = is_yes(test.text);
     } else if (f.is_numeric()) {
         const Value v = numfmt::parse_input(test.text).value;
-        wanted = v.is_number() ? CardValue(v.number()) : v.is_bool() ? CardValue(v.boolean()) : CardValue(str::trim(test.text));
+        wanted = v.is_number() ? CardValue(v.number())
+                 : v.is_bool() ? CardValue(v.boolean())
+                               : CardValue(str::trim(test.text));
     }
     return [this, i, op, want = key(wanted), is_bool = f.type == "bool"](int n) {
         const CardValue v = value(n, i);
@@ -1017,7 +1051,8 @@ std::string Cards::total(const std::string& how, const std::vector<int>& numbers
     }
     double v = 0;
     if (how == "min" || how == "max") {
-        v = how == "min" ? *std::min_element(all.begin(), all.end()) : *std::max_element(all.begin(), all.end());
+        v = how == "min" ? *std::min_element(all.begin(), all.end())
+                         : *std::max_element(all.begin(), all.end());
     } else {
         for (const double x : all) {
             v += x;
@@ -1052,7 +1087,8 @@ std::vector<Cards::Line> Cards::report(const CardReport& about) const {
         std::vector<std::string> cells;
         for (const size_t i : cols) {
             const auto how = about.totals.find(fields[i].name);
-            cells.push_back(how == about.totals.end() || how->second.empty() ? "" : total(how->second, numbers, i));
+            cells.push_back(
+                how == about.totals.end() || how->second.empty() ? "" : total(how->second, numbers, i));
         }
         const auto free = std::find(cells.begin(), cells.end(), "");
         if (free == cells.end()) {

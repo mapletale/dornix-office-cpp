@@ -144,7 +144,8 @@ class SheetsApp final : public App {
     void statistics();
     void seek_goal();
     void make_pivot();
-    std::optional<std::string> ask_sheet_name(const std::string& title, std::string value, const Sheet* own = nullptr);
+    std::optional<std::string> ask_sheet_name(const std::string& title, std::string value,
+                                              const Sheet* own = nullptr);
     void export_table();
 
     std::optional<Editing> edit_;

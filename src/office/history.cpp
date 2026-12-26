@@ -40,8 +40,8 @@ void History::end(bool failed) {
     if (!group->ops.empty()) {
         Group* last = undo_.empty() ? nullptr : undo_.back().get();
         const auto now = std::chrono::steady_clock::now();
-        if (last != nullptr && group->kind.starts_with("type") && last->kind == group->kind && redo_.empty() &&
-            saved_id_ != last->id && now - last->time < std::chrono::seconds(2)) {
+        if (last != nullptr && group->kind.starts_with("type") && last->kind == group->kind &&
+            redo_.empty() && saved_id_ != last->id && now - last->time < std::chrono::seconds(2)) {
             for (auto& op : group->ops) {
                 last->ops.push_back(std::move(op));
             }

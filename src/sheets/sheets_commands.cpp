@@ -25,12 +25,14 @@ std::vector<std::pair<std::string, std::string>> color_names() {
 
 SheetsApp::SheetsApp(Office& office) : App(office) {
     for (const auto& [key, name] : std::initializer_list<std::pair<const char*, const char*>>{
-             {"F4", "edit"},          {"F5", "insert_date"},   {"F8", "delete_rows"},  {"F9", "autosum"},
-             {"M-=", "autosum"},      {"S-F9", "chart"},       {"S-F3", "function"},   {"C-g", "goto"},
-             {"C-b", "bold"},         {"C-u", "underline"},    {"C-d", "fill_down"},   {"C-e", "fill_right"},
-             {"C-a", "select_all"},   {"Del", "clear"},        {"Backspace", "clear"}, {"C-PgDn", "next_sheet"},
-             {"C-PgUp", "prev_sheet"}, {"M-PgDn", "next_sheet"}, {"M-PgUp", "prev_sheet"}, {"C-Space", "select_col"},
-             {"C-k", "delete_rows"},  {"M-c", "copy_table"},   {"C-t", "insert_time"}, {"F12", "note"}}) {
+             {"F4", "edit"},           {"F5", "insert_date"},     {"F8", "delete_rows"},
+             {"F9", "autosum"},        {"M-=", "autosum"},        {"S-F9", "chart"},
+             {"S-F3", "function"},     {"C-g", "goto"},           {"C-b", "bold"},
+             {"C-u", "underline"},     {"C-d", "fill_down"},      {"C-e", "fill_right"},
+             {"C-a", "select_all"},    {"Del", "clear"},          {"Backspace", "clear"},
+             {"C-PgDn", "next_sheet"}, {"C-PgUp", "prev_sheet"},  {"M-PgDn", "next_sheet"},
+             {"M-PgUp", "prev_sheet"}, {"C-Space", "select_col"}, {"C-k", "delete_rows"},
+             {"M-c", "copy_table"},    {"C-t", "insert_time"},    {"F12", "note"}}) {
         bind(key, name);
     }
     add_commands();
@@ -42,8 +44,8 @@ FileKinds SheetsApp::kinds() const {
 }
 
 std::vector<FunctionKey> SheetsApp::function_keys() const {
-    return {{"1", N_("Help"), "help"},   {"2", N_("Save"), "save"},        {"3", N_("Open"), "open"},
-            {"4", N_("Edit"), "edit"},   {"5", N_("Date"), "insert_date"}, {"6", N_("Window"), "next_doc"},
+    return {{"1", N_("Help"), "help"},   {"2", N_("Save"), "save"},          {"3", N_("Open"), "open"},
+            {"4", N_("Edit"), "edit"},   {"5", N_("Date"), "insert_date"},   {"6", N_("Window"), "next_doc"},
             {"7", N_("Search"), "find"}, {"8", N_("DelRow"), "delete_rows"}, {"9", N_("Sum"), "autosum"},
             {"10", N_("Menu"), "menu"}};
 }
@@ -197,7 +199,9 @@ void SheetsApp::add_commands() {
     command("paste_special", [this] { paste_special(); });
     command("copy_table", [this] {
         const Area2 area = book().table_at(sheet());
-        set_clip(framed(book().rows_text(sheet(), area), book().aligned(sheet(), area), book().has_heads(sheet(), area)) + "\n");
+        set_clip(framed(book().rows_text(sheet(), area), book().aligned(sheet(), area),
+                        book().has_heads(sheet(), area)) +
+                 "\n");
         message(_s("The table with frames is copied, paste it into a text"));
     });
     command("fill_down", [this] { fill(true, true); });
@@ -215,7 +219,8 @@ void SheetsApp::add_commands() {
     });
     command("replace", [this] { replace(); });
     command("goto", [this] {
-        if (const auto text = ui().prompt(say("Go to"), say("Cell, range or name (B12, Sheet2!A1, total):"), {}, {}, 56)) {
+        if (const auto text =
+                ui().prompt(say("Go to"), say("Cell, range or name (B12, Sheet2!A1, total):"), {}, {}, 56)) {
             go_to(str::trim(narrow(*text)));
         }
     });
@@ -231,7 +236,8 @@ void SheetsApp::add_commands() {
         Sheet& s = sheet();
         const Area2 area = s.selection();
         const int now = s.width(s.c);
-        if (const auto n = ask_int(_s("Column width"), _s("Width in characters:"), now > 0 ? now : 10, 1, 200)) {
+        if (const auto n =
+                ask_int(_s("Column width"), _s("Width in characters:"), now > 0 ? now : 10, 1, 200)) {
             const Workbook::Edit edit(book());
             for (int c = area.c1; c <= std::min(area.c2, area.c1 + 500); ++c) {
                 book().set_width(s, c, *n);
@@ -330,7 +336,8 @@ void SheetsApp::add_commands() {
     });
     command("move_sheet", [this] {
         const int count = static_cast<int>(book().sheets.size());
-        if (const auto n = ask_int(_s("Move the sheet"), _s("New number of the sheet:"), book().active + 1, 1, count)) {
+        if (const auto n =
+                ask_int(_s("Move the sheet"), _s("New number of the sheet:"), book().active + 1, 1, count)) {
             const Workbook::Edit edit(book());
             book().move_sheet(sheet_ptr(), *n - 1 - book().active);
         }
@@ -423,9 +430,11 @@ void SheetsApp::paste_special() {
         paste();
         return;
     }
-    const auto i = choose_one(ui(), _s("Paste"), {_s("Values without formulas"), _s("Only the look"), _s("Rows become columns")});
+    const auto i = choose_one(
+        ui(), _s("Paste"), {_s("Values without formulas"), _s("Only the look"), _s("Rows become columns")});
     if (i) {
-        constexpr Workbook::Paste kWhat[] = {Workbook::Paste::values, Workbook::Paste::styles, Workbook::Paste::turn};
+        constexpr Workbook::Paste kWhat[] = {Workbook::Paste::values, Workbook::Paste::styles,
+                                             Workbook::Paste::turn};
         paste_cells(kWhat[*i]);
     }
 }
@@ -490,7 +499,8 @@ bool SheetsApp::find_form(const std::string& title, bool replace) {
     last_.query = form["query"];
     last_.match_case = form.on("case");
     last_.whole = form.on("whole");
-    const bool secret = std::any_of(docs_.begin(), docs_.end(), [](const DocPtr& d) { return d->lock != nullptr; });
+    const bool secret =
+        std::any_of(docs_.begin(), docs_.end(), [](const DocPtr& d) { return d->lock != nullptr; });
     office_.state.add_history("find", wide(last_.query), secret);
     if (replace) {
         last_.to = form["to"];
@@ -545,7 +555,8 @@ void SheetsApp::replace() {
     int count = 0;
     {
         const Workbook::Edit edit(book());
-        for (const Place& at : book().filled(s, area.single() ? Area2{0, 0, kMaxRows - 1, kMaxCols - 1} : area)) {
+        for (const Place& at :
+             book().filled(s, area.single() ? Area2{0, 0, kMaxRows - 1, kMaxCols - 1} : area)) {
             const std::string text = book().source(s, at.r, at.c);
             if (text.empty() || !matches(text)) {
                 continue;
@@ -554,7 +565,8 @@ void SheetsApp::replace() {
             Text after;
             Index done = 0;
             for (const Pattern::Match& match : pattern.find_all(before)) {
-                after += before.substr(static_cast<size_t>(done), static_cast<size_t>(match.begin - done)) + to;
+                after +=
+                    before.substr(static_cast<size_t>(done), static_cast<size_t>(match.begin - done)) + to;
                 done = match.end;
             }
             after += before.substr(static_cast<size_t>(done));
@@ -587,7 +599,8 @@ void SheetsApp::go_to(std::string text) {
         fail(str::say("There is no such place: %s", text));
         return;
     }
-    book().active = static_cast<int>(std::find(book().sheets.begin(), book().sheets.end(), s) - book().sheets.begin());
+    book().active =
+        static_cast<int>(std::find(book().sheets.begin(), book().sheets.end(), s) - book().sheets.begin());
     select(*area);
 }
 
@@ -711,7 +724,8 @@ void SheetsApp::autosum() {
     }
     const Names& names = book().local_names();
     const auto local = names.find("SUM");
-    start_edit(wide("=" + (local == names.end() ? "SUM" : local->second) + "(" + ref + (ref.empty() ? "" : ")")));
+    start_edit(
+        wide("=" + (local == names.end() ? "SUM" : local->second) + "(" + ref + (ref.empty() ? "" : ")")));
 }
 
 void SheetsApp::insert_date() {
@@ -796,7 +810,8 @@ void SheetsApp::list_names() {
 // ================================================================ charts
 std::optional<Form> SheetsApp::chart_form(const Chart& chart, bool turn) {
     Form form(ui(), _s("Chart"), 56);
-    form.choice("kind", _s("Kind:"), charts::kind_names(), chart.kind).edit("title", _s("Title:"), chart.title);
+    form.choice("kind", _s("Kind:"), charts::kind_names(), chart.kind)
+        .edit("title", _s("Title:"), chart.title);
     if (turn) {
         form.check("turn", _s("&Swap rows and columns"), false);
     }
@@ -809,7 +824,8 @@ void SheetsApp::make_chart() {
     const Chart first = book().make_chart(s, area, "column");
     const auto data = book().chart_data(s, first);
     const bool has_numbers = std::any_of(data.series.begin(), data.series.end(), [](const auto& series) {
-        return std::any_of(series.second.begin(), series.second.end(), [](const auto& v) { return v.has_value(); });
+        return std::any_of(series.second.begin(), series.second.end(),
+                           [](const auto& v) { return v.has_value(); });
     });
     if (!has_numbers) {
         fail(_s("Put the cursor into a table with numbers first"));
@@ -852,7 +868,8 @@ void SheetsApp::choose_chart() {
             title = str::clip(str::join(series, ", "), 40);
         }
         const auto name = names.find(chart.kind);
-        items.push_back(std::to_string(items.size() + 1) + ". " + (name == names.end() ? chart.kind : name->second) + "  " + title);
+        items.push_back(std::to_string(items.size() + 1) + ". " +
+                        (name == names.end() ? chart.kind : name->second) + "  " + title);
     }
     if (items.size() == 1) {
         show_chart(0);
@@ -871,17 +888,21 @@ void SheetsApp::show_chart(size_t index) {
         const Chart& chart = s.charts[index];
         screen.clear(style(Role::text));
         screen.fill(0, 0, cols, style(Role::menu));
-        put(ui(), 0, 1, str::format("%s - %s %zu/%zu", book().name().c_str(), _s("Chart").c_str(), index + 1, s.charts.size()),
+        put(ui(), 0, 1,
+            str::format("%s - %s %zu/%zu", book().name().c_str(), _s("Chart").c_str(), index + 1,
+                        s.charts.size()),
             style(Role::menu), cols - 2);
-        const charts::Canvas canvas =
-            charts::draw(chart.kind, chart.title, book().chart_data(s, chart), std::max(20, cols - 4), std::max(5, rows - 4));
+        const charts::Canvas canvas = charts::draw(chart.kind, chart.title, book().chart_data(s, chart),
+                                                   std::max(20, cols - 4), std::max(5, rows - 4));
         for (int row = 0; row < canvas.height(); ++row) {
             int col = 2;
             for (const auto& [part, slot] : canvas.segments(row)) {
-                const Style look = slot == charts::kText ? style(Role::text)
-                                                         : mix(palette(), slot == charts::kMuted
-                                                                              ? Hue::gray
-                                                                              : hue_named(charts::kSlots[static_cast<size_t>(slot)]));
+                const Style look =
+                    slot == charts::kText
+                        ? style(Role::text)
+                        : mix(palette(), slot == charts::kMuted
+                                             ? Hue::gray
+                                             : hue_named(charts::kSlots[static_cast<size_t>(slot)]));
                 col += screen.put(row + 2, col, part, look);
             }
         }
@@ -910,7 +931,7 @@ void SheetsApp::show_chart(size_t index) {
         if (event.kind == Event::Kind::mouse) {
             index += event.mouse.action == Mouse::Action::wheel_down ? 1
                      : event.mouse.action == Mouse::Action::wheel_up ? count - 1
-                                                                       : 0;
+                                                                     : 0;
         } else if (event.kind != Event::Kind::key) {
             continue;
         } else if (key == "Esc" || key == "F10" || key == "q" || key == "M-q") {
@@ -967,7 +988,8 @@ void SheetsApp::number_format() {
     if (*i < items.size()) {
         code = items[*i].first;
     } else {
-        const auto own = ui().prompt(say("Number format"), say("As in Excel, for example 0.00 or dd.mm.yy:"), wide(now));
+        const auto own =
+            ui().prompt(say("Number format"), say("As in Excel, for example 0.00 or dd.mm.yy:"), wide(now));
         if (!own || own->empty()) {
             return;
         }
@@ -1004,7 +1026,8 @@ void SheetsApp::change_digits(int step) {
         Text after;
         Index done = 0;
         for (const Pattern::Match& match : last.find_all(before)) {
-            const textutil::Range fraction = match.groups.size() > 2 ? match.groups[2] : textutil::Range{-1, -1};
+            const textutil::Range fraction =
+                match.groups.size() > 2 ? match.groups[2] : textutil::Range{-1, -1};
             const Index had = fraction.begin >= 0 ? fraction.end - fraction.begin - 1 : 0;
             const Index digits = std::clamp<Index>(had + step, 0, 15);
             after += before.substr(static_cast<size_t>(done), static_cast<size_t>(match.begin + 1 - done));
@@ -1051,7 +1074,9 @@ void SheetsApp::merge() {
         return;
     }
     std::vector<Place> rest = book().filled(s, area);
-    std::erase_if(rest, [&](const Place& at) { return at == Place{area.r1, area.c1} || s.cell(at.r, at.c)->v.empty(); });
+    std::erase_if(rest, [&](const Place& at) {
+        return at == Place{area.r1, area.c1} || s.cell(at.r, at.c)->v.empty();
+    });
     if (!rest.empty() &&
         !confirm(ui(), _s("Join cells"), _s("Only the first cell keeps its content. Continue?"), 1)) {
         return;
@@ -1175,11 +1200,15 @@ void SheetsApp::filter() {
         }
     }
     const std::string title =
-        str::say("Filter: %s", counts.empty() || book().shown(s, area.r1, c).text.empty() ? col_name(c) : book().shown(s, area.r1, c).text);
-    std::vector<std::string> items{_s("Condition: > 100, <> 5, A*...") + (now.empty() ? "" : "   [" + now + "]"),
-                                   _s("All values of this column")};
+        str::say("Filter: %s", counts.empty() || book().shown(s, area.r1, c).text.empty()
+                                   ? col_name(c)
+                                   : book().shown(s, area.r1, c).text);
+    std::vector<std::string> items{
+        _s("Condition: > 100, <> 5, A*...") + (now.empty() ? "" : "   [" + now + "]"),
+        _s("All values of this column")};
     for (const Row& row : values) {
-        items.push_back((row.text.empty() ? _s("(empty)") : row.text) + "  (" + std::to_string(counts[row.text]) + ")");
+        items.push_back((row.text.empty() ? _s("(empty)") : row.text) + "  (" +
+                        std::to_string(counts[row.text]) + ")");
     }
     const auto i = choose_one(ui(), title, items, 0, true);
     if (!i) {
@@ -1224,16 +1253,19 @@ void SheetsApp::split_text() {
     size_t width = 1;
     for (int r = area.r1; r <= area.r2; ++r) {
         const Value v = book().value(r, area.c1);
-        rows.push_back(!v.is_text() ? std::vector<std::string>()
+        rows.push_back(!v.is_text()       ? std::vector<std::string>()
                        : separator == ' ' ? str::words(v.text())
                                           : str::split(v.text(), separator));
         width = std::max(width, rows.back().size());
     }
     width = std::min(width, static_cast<size_t>(kMaxCols - area.c1));
     if (width > 1) {
-        const auto right = book().filled(s, {area.r1, area.c1 + 1, area.r2, area.c1 + static_cast<int>(width) - 1});
-        const bool busy = std::any_of(right.begin(), right.end(), [&](const Place& at) { return !s.cell(at.r, at.c)->v.empty(); });
-        if (busy && !confirm(ui(), _s("Split text"), _s("Cells to the right will be replaced. Continue?"), 1)) {
+        const auto right =
+            book().filled(s, {area.r1, area.c1 + 1, area.r2, area.c1 + static_cast<int>(width) - 1});
+        const bool busy = std::any_of(right.begin(), right.end(),
+                                      [&](const Place& at) { return !s.cell(at.r, at.c)->v.empty(); });
+        if (busy &&
+            !confirm(ui(), _s("Split text"), _s("Cells to the right will be replaced. Continue?"), 1)) {
             return;
         }
     }
@@ -1251,16 +1283,16 @@ void SheetsApp::statistics() {
     const Sheet& s = sheet();
     const std::string area = range_name(book().used(s, book().table_at(s)));
     std::vector<std::pair<std::string, std::string>> rows{{_s("Block"), area}};
-    for (const auto& [name, function] : std::initializer_list<std::pair<const char*, const char*>>{
-             {N_("Sum"), "SUM"},
-             {N_("Average"), "AVERAGE"},
-             {N_("Median"), "MEDIAN"},
-             {N_("Minimum"), "MIN"},
-             {N_("Maximum"), "MAX"},
-             {N_("Standard deviation"), "STDEV"},
-             {N_("Numbers"), "COUNT"},
-             {N_("Filled cells"), "COUNTA"},
-             {N_("Empty cells"), "COUNTBLANK"}}) {
+    for (const auto& [name, function] :
+         std::initializer_list<std::pair<const char*, const char*>>{{N_("Sum"), "SUM"},
+                                                                    {N_("Average"), "AVERAGE"},
+                                                                    {N_("Median"), "MEDIAN"},
+                                                                    {N_("Minimum"), "MIN"},
+                                                                    {N_("Maximum"), "MAX"},
+                                                                    {N_("Standard deviation"), "STDEV"},
+                                                                    {N_("Numbers"), "COUNT"},
+                                                                    {N_("Filled cells"), "COUNTA"},
+                                                                    {N_("Empty cells"), "COUNTBLANK"}}) {
         const Value v = book().engine().evaluate(std::string("=") + function + "(" + area + ")", s);
         rows.emplace_back(_s(name), v.is_error() ? "-" : numfmt::show(v).text);
     }
@@ -1283,7 +1315,8 @@ void SheetsApp::seek_goal() {
     };
     const Cell* here = s.cell(s.r, s.c);
     Form form(ui(), _s("Goal seek"), 56);
-    form.edit("formula", _s("Cell with the formula:"), here != nullptr && here->is_formula() ? cell_name(s.r, s.c) : "")
+    form.edit("formula", _s("Cell with the formula:"),
+              here != nullptr && here->is_formula() ? cell_name(s.r, s.c) : "")
         .edit("goal", _s("Should become:"))
         .edit("cell", _s("By changing the cell:"));
     form.verify([&](const Form& f) {
@@ -1309,8 +1342,8 @@ void SheetsApp::seek_goal() {
         const Workbook::Edit edit(book());
         book().set(s, cell.r, cell.c, Cell{Value(*found), s.style(cell.r, cell.c)});
     }
-    message(cell_name(cell.r, cell.c) + " = " + numfmt::show(*found).text + ", " + cell_name(formula.r, formula.c) + " = " +
-            book().shown(s, formula.r, formula.c).text);
+    message(cell_name(cell.r, cell.c) + " = " + numfmt::show(*found).text + ", " +
+            cell_name(formula.r, formula.c) + " = " + book().shown(s, formula.r, formula.c).text);
 }
 
 void SheetsApp::make_pivot() {
@@ -1327,7 +1360,8 @@ void SheetsApp::make_pivot() {
         cols.emplace_back(std::to_string(c), name);
     }
     for (int c = area.c1; c <= area.c2; ++c) {
-        if (book().value(area.r1 + 1, c).is_number() && !numfmt::is_date_code(s->style(area.r1 + 1, c)->fmt)) {
+        if (book().value(area.r1 + 1, c).is_number() &&
+            !numfmt::is_date_code(s->style(area.r1 + 1, c)->fmt)) {
             values = std::to_string(c);
         }
     }
@@ -1339,7 +1373,11 @@ void SheetsApp::make_pivot() {
         .choice("cols", _s("Columns:"), optional, "")
         .choice("vals", _s("Values:"), cols, values)
         .choice("func", _s("Function:"),
-                {{"SUM", _s("Sum")}, {"COUNTA", _s("Count")}, {"AVERAGE", _s("Average")}, {"MIN", _s("Minimum")}, {"MAX", _s("Maximum")}},
+                {{"SUM", _s("Sum")},
+                 {"COUNTA", _s("Count")},
+                 {"AVERAGE", _s("Average")},
+                 {"MIN", _s("Minimum")},
+                 {"MAX", _s("Maximum")}},
                 "SUM");
     if (!form.run()) {
         return;
@@ -1350,7 +1388,8 @@ void SheetsApp::make_pivot() {
         question.cols = static_cast<int>(*c);
     }
     const Rows rows = pivot(book(), *s, area, question);
-    const std::string format = question.function == "COUNTA" ? "" : s->style(area.r1 + 1, question.values)->fmt;
+    const std::string format =
+        question.function == "COUNTA" ? "" : s->style(area.r1 + 1, question.values)->fmt;
     const Workbook::Edit edit(book());
     const std::string name = _s("Pivot");
     const SheetPtr made = book().add_sheet(book().find(name) != nullptr ? book().free_name(name) : name);
@@ -1379,10 +1418,12 @@ void SheetsApp::next_sheet(int step) {
     book().active = (book().active + step + count) % count;
 }
 
-std::optional<std::string> SheetsApp::ask_sheet_name(const std::string& title, std::string value, const Sheet* own) {
+std::optional<std::string> SheetsApp::ask_sheet_name(const std::string& title, std::string value,
+                                                     const Sheet* own) {
     std::string wrong;
     while (true) {
-        const auto typed = ui().prompt(wide(title), say("Name of the sheet:"), wide(value), {}, 60, wide(wrong));
+        const auto typed =
+            ui().prompt(wide(title), say("Name of the sheet:"), wide(value), {}, 60, wide(wrong));
         if (!typed) {
             return std::nullopt;
         }
@@ -1399,10 +1440,11 @@ std::optional<std::string> SheetsApp::ask_sheet_name(const std::string& title, s
 }
 
 void SheetsApp::export_table() {
-    export_as(_s("Export"), {{".html", "HTML"}, {".pdf", N_("PDF, LibreOffice")}}, [this](const std::string& ext) {
-        return ext == ".pdf" ? exporting::by_office(sheetio::dump_xlsx(book()), "xlsx", "pdf")
-                             : sheetio::dump_html(book(), book().sheets);
-    });
+    export_as(_s("Export"), {{".html", "HTML"}, {".pdf", N_("PDF, LibreOffice")}},
+              [this](const std::string& ext) {
+                  return ext == ".pdf" ? exporting::by_office(sheetio::dump_xlsx(book()), "xlsx", "pdf")
+                                       : sheetio::dump_html(book(), book().sheets);
+              });
 }
 
 }  // namespace dornix

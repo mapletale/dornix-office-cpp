@@ -10,13 +10,13 @@ namespace dornix {
 class PersonalApp : public App {
   public:
     struct About {
-        std::string Options::*setting;  // another place for the file
-        const char* file;               // its name in the folder with data
+        std::string Options::* setting;  // another place for the file
+        const char* file;                // its name in the folder with data
         const char* title;
     };
     PersonalApp(Office& office, const About& about);
 
-    void begin() override;  // show the personal document
+    void begin() override;                       // show the personal document
     std::shared_ptr<const FileDoc> own() const;  // null: not read yet
 
     static path own_file(const Office& office, const About& about);

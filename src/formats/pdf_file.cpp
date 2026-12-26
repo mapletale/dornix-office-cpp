@@ -14,7 +14,7 @@
 namespace dornix::pdf {
 namespace {
 
-constexpr int kDeepest = 60;                    // arrays in arrays
+constexpr int kDeepest = 60;                     // arrays in arrays
 constexpr size_t kMostData = size_t{200} << 20;  // of one stream
 
 bool is_space(char c) {
@@ -27,7 +27,10 @@ bool is_digit(char c) {
     return c >= '0' && c <= '9';
 }
 int hex(char c) {
-    return is_digit(c) ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1;
+    return is_digit(c)            ? c - '0'
+           : c >= 'a' && c <= 'f' ? c - 'a' + 10
+           : c >= 'A' && c <= 'F' ? c - 'A' + 10
+                                  : -1;
 }
 
 Object of_kind(Object::Kind kind) {
@@ -38,8 +41,8 @@ Object of_kind(Object::Kind kind) {
 
 // "1 0 R" in arrays and dictionaries
 void join_references(std::vector<Object>& items) {
-    if (items.size() > 2 && items.back().is(Object::word) && items.back().text == "R" && items[items.size() - 2].is(Object::number) &&
-        items[items.size() - 3].is(Object::number)) {
+    if (items.size() > 2 && items.back().is(Object::word) && items.back().text == "R" &&
+        items[items.size() - 2].is(Object::number) && items[items.size() - 3].is(Object::number)) {
         items.resize(items.size() - 2);
         items.back().kind = Object::reference;
     }
@@ -171,7 +174,8 @@ Bytes unpredict(const Bytes& data, int how, int colors, int bits, int columns) {
         return data;
     }
     const size_t pixel = static_cast<size_t>(std::max(1, colors * bits / 8));
-    const size_t width = (static_cast<size_t>(colors) * static_cast<size_t>(bits) * static_cast<size_t>(columns) + 7) / 8;
+    const size_t width =
+        (static_cast<size_t>(colors) * static_cast<size_t>(bits) * static_cast<size_t>(columns) + 7) / 8;
     if (width == 0 || width > data.size() + 1) {
         return data;
     }
@@ -182,7 +186,8 @@ Bytes unpredict(const Bytes& data, int how, int colors, int bits, int columns) {
         row = data.substr(at + (how >= 10 ? 1 : 0), width);
         row.resize(width);
         for (size_t i = 0; i < width; ++i) {
-            const int a = i >= pixel ? static_cast<unsigned char>(row[i - pixel]) : 0, b = static_cast<unsigned char>(above[i]);
+            const int a = i >= pixel ? static_cast<unsigned char>(row[i - pixel]) : 0,
+                      b = static_cast<unsigned char>(above[i]);
             const int c = i >= pixel ? static_cast<unsigned char>(above[i - pixel]) : 0;
             const int pa = std::abs(b - c), pb = std::abs(a - c), pc = std::abs(a + b - 2 * c);
             const int paeth = pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
@@ -232,7 +237,12 @@ Object Lexer::string() {
             } else if (c == '\r' || c == '\n') {
                 at_ += c == '\r' && at_ + 1 < data_.size() && data_[at_ + 1] == '\n' ? 1 : 0;
             } else {
-                out.text += c == 'n' ? '\n' : c == 'r' ? '\r' : c == 't' ? '\t' : c == 'b' ? '\b' : c == 'f' ? '\f' : c;
+                out.text += c == 'n'   ? '\n'
+                            : c == 'r' ? '\r'
+                            : c == 't' ? '\t'
+                            : c == 'b' ? '\b'
+                            : c == 'f' ? '\f'
+                                       : c;
             }
             continue;
         }
@@ -265,7 +275,8 @@ Object Lexer::next(int depth) {
     if (c == '/') {
         Object out = of_kind(Object::name);
         for (++at_; at_ < data_.size() && !is_space(data_[at_]) && !is_sign(data_[at_]); ++at_) {
-            if (data_[at_] == '#' && at_ + 2 < data_.size() && hex(data_[at_ + 1]) >= 0 && hex(data_[at_ + 2]) >= 0) {
+            if (data_[at_] == '#' && at_ + 2 < data_.size() && hex(data_[at_ + 1]) >= 0 &&
+                hex(data_[at_ + 2]) >= 0) {
                 out.text += static_cast<char>(hex(data_[at_ + 1]) << 4 | hex(data_[at_ + 2]));
                 at_ += 2;
             } else {
@@ -373,8 +384,12 @@ void File::scan() {
         if (o.is(Object::dictionary) && data_.substr(lexer.at()).starts_with("stream")) {
             const auto length = o.dict->find("Length");
             const size_t begin = lexer.at() + 6;
-            size_t next = begin + (length != o.dict->end() && length->second.is(Object::number) ? static_cast<size_t>(std::max(0, length->second.integer())) : 0);
-            next = next < data_.size() && data_.substr(next, 20).find("endstream") != data_.npos ? next : data_.find("endstream", begin);
+            size_t next = begin + (length != o.dict->end() && length->second.is(Object::number)
+                                       ? static_cast<size_t>(std::max(0, length->second.integer()))
+                                       : 0);
+            next = next < data_.size() && data_.substr(next, 20).find("endstream") != data_.npos
+                       ? next
+                       : data_.find("endstream", begin);
             at = std::min(next, data_.size());
             const auto type = o.dict->find("Type");
             if (type != o.dict->end() && type->second.is_name("XRef")) {
@@ -399,7 +414,8 @@ void File::scan() {
 // Objects inside of streams
 void File::read_containers() {
     std::vector<std::pair<int, Place>> all(places_.begin(), places_.end());
-    std::sort(all.begin(), all.end(), [](const auto& a, const auto& b) { return a.second.order < b.second.order; });
+    std::sort(all.begin(), all.end(),
+              [](const auto& a, const auto& b) { return a.second.order < b.second.order; });
     for (const auto& [number, place] : all) {
         if (data_.substr(place.at, 400).find("ObjStm") == data_.npos) {
             continue;
@@ -449,12 +465,16 @@ Object File::read_object(int number, const Place& place) const {
     lexer.skip_space();
     if (o.is(Object::dictionary) && data_.substr(lexer.at()).starts_with("stream")) {
         size_t begin = lexer.at() + 6;
-        begin += data_.substr(begin).starts_with("\r\n") ? 2 : data_.substr(begin).starts_with("\n") || data_.substr(begin).starts_with("\r") ? 1 : 0;
+        begin += data_.substr(begin).starts_with("\r\n")                                          ? 2
+                 : data_.substr(begin).starts_with("\n") || data_.substr(begin).starts_with("\r") ? 1
+                                                                                                  : 0;
         const size_t length = static_cast<size_t>(std::max(0, get(o, "Length").integer()));
-        const bool good = begin + length <= data_.size() && data_.substr(begin + length, 20).find("endstream") != data_.npos;
+        const bool good = begin + length <= data_.size() &&
+                          data_.substr(begin + length, 20).find("endstream") != data_.npos;
         o.kind = Object::stream;
         o.owner = number;
-        o.data = data_.substr(begin, good ? length : std::min(data_.find("endstream", begin), data_.size()) - begin);
+        o.data = data_.substr(begin,
+                              good ? length : std::min(data_.find("endstream", begin), data_.size()) - begin);
     }
     return o;
 }
@@ -495,7 +515,8 @@ Bytes File::content(const Object& stream) const {
         const Object& o = get(stream, key).is(Object::null) ? get(stream, brief) : get(stream, key);
         return o.is(Object::array) ? o.items : std::vector<Object>{o};
     };
-    Bytes out = lock_ == open || get(stream, "Type").is_name("XRef") ? Bytes(stream.data) : decrypt(stream.data, stream.owner);
+    Bytes out = lock_ == open || get(stream, "Type").is_name("XRef") ? Bytes(stream.data)
+                                                                     : decrypt(stream.data, stream.owner);
     const std::vector<Object> filters = listed("Filter", "F"), parameters = listed("DecodeParms", "DP");
     for (size_t i = 0; i < filters.size(); ++i) {
         const std::string name = follow(filters[i]).text;
@@ -506,7 +527,8 @@ Bytes File::content(const Object& stream) const {
         };
         if (name == "FlateDecode" || name == "Fl" || name == "LZWDecode" || name == "LZW") {
             out = name[0] == 'F' ? inflate(out) : from_lzw(out, parameter("EarlyChange", 1) != 0);
-            out = unpredict(out, parameter("Predictor", 1), parameter("Colors", 1), parameter("BitsPerComponent", 8), parameter("Columns", 1));
+            out = unpredict(out, parameter("Predictor", 1), parameter("Colors", 1),
+                            parameter("BitsPerComponent", 8), parameter("Columns", 1));
         } else if (name == "ASCII85Decode" || name == "A85") {
             out = from_ascii85(out);
         } else if (name == "ASCIIHexDecode" || name == "AHx") {
@@ -551,12 +573,15 @@ void File::unlock() {
         const auto hash = [&](const Bytes& salt, const Bytes& more) {
             Bytes k = ciphers::sha256(salt + more);
             for (int i = 0; revision >= 6; ++i) {
-                const Bytes e = ciphers::aes_cbc_encrypt(k.substr(0, 16), k.substr(16, 16), str::repeat(k + more, 64));
+                const Bytes e =
+                    ciphers::aes_cbc_encrypt(k.substr(0, 16), k.substr(16, 16), str::repeat(k + more, 64));
                 int sum = 0;
                 for (size_t b = 0; b < 16; ++b) {
                     sum += static_cast<unsigned char>(e[b]);
                 }
-                k = sum % 3 == 0 ? ciphers::sha256(e) : sum % 3 == 1 ? ciphers::sha384(e) : ciphers::sha512(e);
+                k = sum % 3 == 0   ? ciphers::sha256(e)
+                    : sum % 3 == 1 ? ciphers::sha384(e)
+                                   : ciphers::sha512(e);
                 if (i >= 63 && static_cast<unsigned char>(e.back()) <= i - 31) {
                     break;
                 }
@@ -565,17 +590,21 @@ void File::unlock() {
         };
         const Bytes known = user.substr(0, 48);
         if (hash(eight(user, 32), "") == user.substr(0, 32)) {
-            key_ = ciphers::aes_cbc_decrypt(hash(eight(user, 40), ""), Bytes(16, '\0'), get(how, "UE").text.substr(0, 32));
-        } else if (hash(eight(owner, 32), known) == owner.substr(0, 32)) {  // the password of the owner is empty
-            key_ = ciphers::aes_cbc_decrypt(hash(eight(owner, 40), known), Bytes(16, '\0'), get(how, "OE").text.substr(0, 32));
+            key_ = ciphers::aes_cbc_decrypt(hash(eight(user, 40), ""), Bytes(16, '\0'),
+                                            get(how, "UE").text.substr(0, 32));
+        } else if (hash(eight(owner, 32), known) ==
+                   owner.substr(0, 32)) {  // the password of the owner is empty
+            key_ = ciphers::aes_cbc_decrypt(hash(eight(owner, 40), known), Bytes(16, '\0'),
+                                            get(how, "OE").text.substr(0, 32));
         } else {
             throw locked;
         }
         lock_ = aes256;
         return;
     }
-    static constexpr unsigned char kPadding[] = {0x28, 0xBF, 0x4E, 0x5E, 0x4E, 0x75, 0x8A, 0x41, 0x64, 0x00, 0x4E, 0x56, 0xFF, 0xFA, 0x01, 0x08,
-                                                 0x2E, 0x2E, 0x00, 0xB6, 0xD0, 0x68, 0x3E, 0x80, 0x2F, 0x0C, 0xA9, 0xFE, 0x64, 0x53, 0x69, 0x7A};
+    static constexpr unsigned char kPadding[] = {
+        0x28, 0xBF, 0x4E, 0x5E, 0x4E, 0x75, 0x8A, 0x41, 0x64, 0x00, 0x4E, 0x56, 0xFF, 0xFA, 0x01, 0x08,
+        0x2E, 0x2E, 0x00, 0xB6, 0xD0, 0x68, 0x3E, 0x80, 0x2F, 0x0C, 0xA9, 0xFE, 0x64, 0x53, 0x69, 0x7A};
     const Bytes padding(reinterpret_cast<const char*>(kPadding), 32);
     const auto rights = static_cast<uint32_t>(static_cast<int64_t>(get(how, "P").value));
     Bytes id;
@@ -708,8 +737,8 @@ std::string File::title() const {
 
 std::string text_of(ByteView s) {
     std::string out = s.starts_with("\xFE\xFF") || s.starts_with("\xFF\xFE") ? codepages::decode(s, "utf-16")
-                      : s.starts_with("\xEF\xBB\xBF")                         ? std::string(s.substr(3))
-                                                                              : codepages::decode(s, "cp1252");
+                      : s.starts_with("\xEF\xBB\xBF")                        ? std::string(s.substr(3))
+                                                                             : codepages::decode(s, "cp1252");
     std::erase_if(out, [](char c) { return static_cast<unsigned char>(c) < 32 && c != '\t'; });
     return out;
 }

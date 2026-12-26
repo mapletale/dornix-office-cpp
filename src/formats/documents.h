@@ -18,9 +18,9 @@ Document read(ByteView data, const std::string& ext);
 Document read_docx(const Package& package);
 Document read_odt(const Package& package);
 Document read_rtf(ByteView data);
-Document read_doc(ByteView data);    // Word 6 - 2003
-Document read_wri(ByteView data);    // Write of Windows 3, Word for DOS, Word 2
-Document read_html(ByteView data);   // also MHT, "web page in one file"
+Document read_doc(ByteView data);   // Word 6 - 2003
+Document read_wri(ByteView data);   // Write of Windows 3, Word for DOS, Word 2
+Document read_html(ByteView data);  // also MHT, "web page in one file"
 Document read_pdf(ByteView data);
 
 Bytes to_docx(const Blocks& blocks, const std::string& title = "");

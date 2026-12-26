@@ -16,7 +16,7 @@ using markup::Marks;
 using markup::Spans;
 
 constexpr int kWidestPicture = 72, kHighestPicture = 22, kLowestPicture = 5;
-constexpr int kStored = 240;  // dots of a side, enough for every screen
+constexpr int kStored = 240;   // dots of a side, enough for every screen
 constexpr int kNarrowest = 3;  // column of a table
 
 // "one two" -> "one", " ", "two"
@@ -97,7 +97,8 @@ std::vector<SlideView::Line> SlideView::wrap(const Spans& spans, int width) {
                 }
                 while (w > width) {  // a word longer than the line
                     const size_t n = fitting(word, width);
-                    out.back().push_back({narrow(TextView(word).substr(0, n)), span.marks, Piece::usual, !span.link.empty()});
+                    out.back().push_back(
+                        {narrow(TextView(word).substr(0, n)), span.marks, Piece::usual, !span.link.empty()});
                     word.erase(0, n);
                     w = columns(word);
                     if (!word.empty()) {
@@ -125,11 +126,15 @@ void SlideView::add_text(const Chunk& chunk, int width, bool loose, bool center,
         before = b.kind;
         if (b.kind == Block::item) {
             static constexpr const char* kPoints[] = {"•", "–", "▪"};
-            const std::string mark = str::repeat("   ", b.level) + (b.number ? std::to_string(*b.number) + "." : kPoints[b.level % 3]) + " ";
+            const std::string mark = str::repeat("   ", b.level) +
+                                     (b.number ? std::to_string(*b.number) + "." : kPoints[b.level % 3]) +
+                                     " ";
             const int indent = str::width(mark);
             bool first = true;
             for (Line& line : wrap(b.spans, width - indent)) {
-                line.insert(line.begin(), {first ? mark : std::string(static_cast<size_t>(indent), ' '), {}, Piece::accent});
+                line.insert(
+                    line.begin(),
+                    {first ? mark : std::string(static_cast<size_t>(indent), ' '), {}, Piece::accent});
                 out.push_back({std::move(line)});
                 first = false;
             }
@@ -152,7 +157,9 @@ void SlideView::add_text(const Chunk& chunk, int width, bool loose, bool center,
         } else {
             for (Line& line : wrap(b.spans, width)) {
                 const int room = width - width_of(line);
-                const int left = b.align == Align::right ? room : center || b.align == Align::center ? room / 2 : 0;
+                const int left = b.align == Align::right              ? room
+                                 : center || b.align == Align::center ? room / 2
+                                                                      : 0;
                 if (left > 0) {
                     line.insert(line.begin(), {std::string(static_cast<size_t>(left), ' ')});
                 }
@@ -201,7 +208,9 @@ void SlideView::add_table(const Block& table, int width, std::vector<Row>& out) 
             for (size_t c = 0; c < count; ++c) {
                 Line text = k < cells[c].size() ? cells[c][k] : Line();
                 const int room = widths[c] - width_of(text);
-                const int left = table.columns[c] == Align::right ? room : table.columns[c] == Align::center ? room / 2 : 0;
+                const int left = table.columns[c] == Align::right    ? room
+                                 : table.columns[c] == Align::center ? room / 2
+                                                                     : 0;
                 line.push_back({"│", {}, Piece::frame});
                 line.push_back({std::string(static_cast<size_t>(std::max(0, left) + 1), ' ')});
                 for (Piece& p : text) {
@@ -224,7 +233,9 @@ void SlideView::add_table(const Block& table, int width, std::vector<Row>& out) 
 const SlideView::Stored& SlideView::stored(const Deck& deck, const std::string& name) {
     const auto inside = deck.media.find(name);
     const std::pair key(&deck, name);
-    if (const auto known = pictures_.find(key); known != pictures_.end() && (inside == deck.media.end() || inside->second.size() == known->second.size)) {
+    if (const auto known = pictures_.find(key);
+        known != pictures_.end() &&
+        (inside == deck.media.end() || inside->second.size() == known->second.size)) {
         return known->second;
     }
     Stored& out = pictures_[key];
@@ -234,7 +245,8 @@ const SlideView::Stored& SlideView::stored(const Deck& deck, const std::string& 
     if (auto image = size ? pictures::read(data) : std::nullopt) {
         const int most = std::max(image->width, image->height);
         if (most > kStored) {
-            image = pictures::scaled(*image, std::max(1, image->width * kStored / most), std::max(1, image->height * kStored / most));
+            image = pictures::scaled(*image, std::max(1, image->width * kStored / most),
+                                     std::max(1, image->height * kStored / most));
         }
         out.image = std::move(image);
     }
@@ -245,7 +257,8 @@ void SlideView::add_picture(const Deck& deck, const Chunk& chunk, int width, std
     const Stored& picture = stored(deck, chunk.name);
     if (picture.image && ui_.palette().depth() != ColorDepth::mono) {
         int w = std::clamp(picture.width, 1, std::min(std::max(1, width), kWidestPicture));
-        int h = std::max(1, static_cast<int>(std::lround(static_cast<double>(w) * picture.height / picture.width / 2)));
+        int h = std::max(
+            1, static_cast<int>(std::lround(static_cast<double>(w) * picture.height / picture.width / 2)));
         if (h > highest_) {
             w = std::max(1, w * highest_ / h);
             h = highest_;
@@ -262,14 +275,17 @@ void SlideView::add_picture(const Deck& deck, const Chunk& chunk, int width, std
         return;
     }
     const std::string name = chunk.alt.empty() ? chunk.name.substr(chunk.name.rfind('/') + 1) : chunk.alt;
-    const std::string text = str::clip(" " + (picture.size > 0 ? name : str::say("%s - no such picture", name)) + " ", std::max(4, width - 2));
+    const std::string text =
+        str::clip(" " + (picture.size > 0 ? name : str::say("%s - no such picture", name)) + " ",
+                  std::max(4, width - 2));
     const std::string line = str::repeat("─", str::width(text));
     out.push_back({{{"┌" + line + "┐", {}, Piece::frame}}});
     out.push_back({{{"│", {}, Piece::frame}, {text, {.italic = true}}, {"│", {}, Piece::frame}}});
     out.push_back({{{"└" + line + "┘", {}, Piece::frame}}});
 }
 
-std::vector<SlideView::Row> SlideView::lay_out(const Deck& deck, const std::string& body, int width, bool loose, bool center) {
+std::vector<SlideView::Row> SlideView::lay_out(const Deck& deck, const std::string& body, int width,
+                                               bool loose, bool center) {
     std::vector<Row> out;
     for (const Chunk& chunk : chunks(body)) {
         if (chunk.kind == Chunk::text) {
@@ -303,8 +319,11 @@ std::vector<SlideView::Row> SlideView::lay_out(const Deck& deck, const std::stri
 Style SlideView::look(const Piece& piece) const {
     const DeckTheme& t = *theme_;
     const Marks& m = piece.marks;
-    uint32_t color = piece.kind == Piece::accent || piece.link ? t.accent : piece.kind == Piece::frame ? blend(t.text, t.background, 45) : t.text;
-    color = m.italic && color == t.text ? blend(t.text, t.title, 45) : color;  // terminals seldom have sloping letters
+    uint32_t color = piece.kind == Piece::accent || piece.link ? t.accent
+                     : piece.kind == Piece::frame              ? blend(t.text, t.background, 45)
+                                                               : t.text;
+    color = m.italic && color == t.text ? blend(t.text, t.title, 45)
+                                        : color;  // terminals seldom have sloping letters
     color = m.strike ? blend(color, t.background, 50) : color;
     Style style = m.code ? rgb_style(ui_.palette(), color, blend(t.text, t.background, 14)) : ink(color);
     style.bold = m.bold;
@@ -317,7 +336,9 @@ void SlideView::draw_row(const Row& row, int y, int x, int width) {
         if (width-- <= 0) {
             return;
         }
-        const auto color = [&](const pictures::Dot& dot) { return dot.opaque ? dot.rgb() : theme_->background; };
+        const auto color = [&](const pictures::Dot& dot) {
+            return dot.opaque ? dot.rgb() : theme_->background;
+        };
         ui_.screen().put(y, x++, U"▀", dots_style(ui_.palette(), color(upper), color(lower)));
     }
     for (const Piece& piece : row.line) {
@@ -335,9 +356,11 @@ int SlideView::draw(const Deck& deck, const Slide& slide, const Ui::Box& box, bo
     for (int i = 0; i < box.height; ++i) {
         ui_.screen().fill(box.row + i, box.col, box.width, ink(theme_->text));
     }
-    const int side = small ? std::clamp(box.width / 12, 1, 12) : std::max({2, (box.width - 110) / 2, box.width / 12});
+    const int side =
+        small ? std::clamp(box.width / 12, 1, 12) : std::max({2, (box.width - 110) / 2, box.width / 12});
     const int width = std::max(1, box.width - 2 * side), left = box.col + side, end = box.row + box.height;
-    const std::vector<Line> head = slide.title.empty() ? std::vector<Line>() : wrap(markup::parse_inline(slide.title), width);
+    const std::vector<Line> head =
+        slide.title.empty() ? std::vector<Line>() : wrap(markup::parse_inline(slide.title), width);
     const std::vector<std::string> columns = slide.columns();
     const int gap = columns.size() > 1 ? 4 : 0;
     const int column = std::max(1, (width - gap) / static_cast<int>(columns.size()));
@@ -347,7 +370,8 @@ int SlideView::draw(const Deck& deck, const Slide& slide, const Ui::Box& box, bo
     int tall = 0;
     const int free = box.height - static_cast<int>(head.size()) - (airy ? 4 : 2);
     highest_ = kHighestPicture;
-    for (const bool loose : {true, false, false}) {  // closer to each other if there is no room, then smaller pictures
+    for (const bool loose :
+         {true, false, false}) {  // closer to each other if there is no room, then smaller pictures
         texts.clear();
         tall = shown_highest_ = 0;
         for (const std::string& body : columns) {
@@ -359,7 +383,11 @@ int SlideView::draw(const Deck& deck, const Slide& slide, const Ui::Box& box, bo
         }
         highest_ = loose ? highest_ : std::max(kLowestPicture, shown_highest_ - (tall - free));
     }
-    int y = box.row + (slide.cover ? (top == 0 ? std::max(0, (box.height - static_cast<int>(head.size()) - tall - 2) / 2) : 0) : airy ? 1 : 0);
+    int y = box.row +
+            (slide.cover
+                 ? (top == 0 ? std::max(0, (box.height - static_cast<int>(head.size()) - tall - 2) / 2) : 0)
+             : airy ? 1
+                    : 0);
     Style title = ink(theme_->title);
     title.bold = true;
     int widest = 8;
@@ -380,7 +408,8 @@ int SlideView::draw(const Deck& deck, const Slide& slide, const Ui::Box& box, bo
     const int room = std::max(0, end - y);
     for (size_t c = 0; c < texts.size(); ++c) {
         for (int i = 0; i < room && top + i < std::ssize(texts[c]); ++i) {
-            draw_row(texts[c][static_cast<size_t>(top + i)], y + i, left + static_cast<int>(c) * (column + gap), column);
+            draw_row(texts[c][static_cast<size_t>(top + i)], y + i,
+                     left + static_cast<int>(c) * (column + gap), column);
         }
     }
     return std::max(0, tall - top - room);

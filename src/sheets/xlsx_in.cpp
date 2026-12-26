@@ -20,11 +20,13 @@ std::vector<std::string> theme_colors(const Package& p, const std::string& part)
     }
     const dom::Node* scheme = root ? root->first("a:clrScheme") : nullptr;
     size_t n = 0;
-    for (const char* name : {"a:lt1", "a:dk1", "a:lt2", "a:dk2", "a:accent1", "a:accent2", "a:accent3", "a:accent4", "a:accent5",
-                             "a:accent6", "a:hlink", "a:folHlink"}) {
+    for (const char* name : {"a:lt1", "a:dk1", "a:lt2", "a:dk2", "a:accent1", "a:accent2", "a:accent3",
+                             "a:accent4", "a:accent5", "a:accent6", "a:hlink", "a:folHlink"}) {
         if (const dom::Node* c = scheme != nullptr ? scheme->child(name) : nullptr) {
             const dom::Node *rgb = c->child("a:srgbClr"), *sys = c->child("a:sysClr");
-            const std::string v = rgb != nullptr ? rgb->get("val") : sys != nullptr ? sys->get("lastClr") : "";
+            const std::string v = rgb != nullptr   ? rgb->get("val")
+                                  : sys != nullptr ? sys->get("lastClr")
+                                                   : "";
             if (v.size() == 6) {
                 out[n] = str::upper(v);
             }
@@ -61,7 +63,8 @@ std::vector<const Node*> kids(const Node* parent, std::string_view name) {
 
 std::string without_escapes(std::string s) {  // _x000D_
     for (size_t at = s.find("_x"); at != s.npos; at = s.find("_x", at + 1)) {
-        if (at + 6 < s.size() && s[at + 6] == '_' && s.find_first_not_of("0123456789abcdefABCDEF", at + 2) == at + 6) {
+        if (at + 6 < s.size() && s[at + 6] == '_' &&
+            s.find_first_not_of("0123456789abcdefABCDEF", at + 2) == at + 6) {
             const auto ch = static_cast<char32_t>(std::strtoul(s.substr(at + 2, 4).c_str(), nullptr, 16));
             s.replace(at, 7, ch == U'\r' ? "" : narrow(Text(1, ch)));
             at -= at > 0 && s.compare(at, 1, "_") != 0 ? 1 : 0;
@@ -138,7 +141,9 @@ class Styles {
         }
         if (color.find("theme") != nullptr) {
             const int n = color.number("theme", -1);
-            return n >= 0 && n < static_cast<int>(theme_.size()) ? looks::tinted(theme_[static_cast<size_t>(n)], str::to_double(color.get("tint"))) : "";
+            return n >= 0 && n < static_cast<int>(theme_.size())
+                       ? looks::tinted(theme_[static_cast<size_t>(n)], str::to_double(color.get("tint")))
+                       : "";
         }
         if (color.find("indexed") != nullptr) {
             const int n = color.number("indexed", -1);
@@ -209,7 +214,8 @@ class Styles {
         }
         if (const size_t n = static_cast<size_t>(xf.number("fillId")); n > 1 && n < fills_.size()) {
             const Node* pattern = fills_[n].child("patternFill");
-            if (pattern != nullptr && pattern->get("patternType") == "solid" && pattern->child("fgColor") != nullptr) {
+            if (pattern != nullptr && pattern->get("patternType") == "solid" &&
+                pattern->child("fgColor") != nullptr) {
                 s.fill = looks::hue(pattern->child("fgColor")->get("rgb"), true);
             }
             if (pattern == nullptr || pattern->get("patternType", "none") != "none") {
@@ -219,7 +225,8 @@ class Styles {
         if (const size_t n = static_cast<size_t>(xf.number("borderId")); n < borders_.size()) {
             for (const char* side : {"left", "right", "top", "bottom", "start", "end"}) {
                 const Node* k = borders_[n].child(side);
-                s.border = s.border || (k != nullptr && !k->get("style").empty() && k->get("style") != "none");
+                s.border =
+                    s.border || (k != nullptr && !k->get("style").empty() && k->get("style") != "none");
             }
             const Node* diagonal = borders_[n].child("diagonal");
             if (s.border || (diagonal != nullptr && !diagonal->get("style").empty())) {
@@ -228,7 +235,9 @@ class Styles {
         }
         if (const Node* a = xf.child("s:alignment")) {
             const std::string side = a->get("horizontal");
-            s.align = side == "left" || side == "right" || side == "center" ? side : side == "centerContinuous" ? "center" : "";
+            s.align = side == "left" || side == "right" || side == "center" ? side
+                      : side == "centerContinuous"                          ? "center"
+                                                                            : "";
             s.wrap = a->flag("wrapText", false);
             const Node clean = simple(*a);
             e.alignment = clean.attributes.empty() ? "" : dom::write(clean);
@@ -237,7 +246,8 @@ class Styles {
             const Node clean = simple(*p);
             e.protection = clean.attributes.empty() ? "" : dom::write(clean);
         }
-        if (s == CellStyle{} && e.font == normal_font && e.fill.empty() && e.border.empty() && e.alignment.empty() && e.protection.empty()) {
+        if (s == CellStyle{} && e.font == normal_font && e.fill.empty() && e.border.empty() &&
+            e.alignment.empty() && e.protection.empty()) {
             return plain();
         }
         return looks::with(s, std::move(e));
@@ -281,8 +291,9 @@ std::optional<Chart> chart_in(const Node& root) {
         return std::nullopt;
     }
     static const std::map<std::string, std::string> kKinds = {
-        {"c:barChart", "column"}, {"c:bar3DChart", "column"}, {"c:lineChart", "line"}, {"c:line3DChart", "line"}, {"c:pieChart", "pie"},
-        {"c:pie3DChart", "pie"}, {"c:doughnutChart", "pie"}, {"c:areaChart", "area"}, {"c:area3DChart", "area"}};
+        {"c:barChart", "column"},   {"c:bar3DChart", "column"}, {"c:lineChart", "line"},
+        {"c:line3DChart", "line"},  {"c:pieChart", "pie"},      {"c:pie3DChart", "pie"},
+        {"c:doughnutChart", "pie"}, {"c:areaChart", "area"},    {"c:area3DChart", "area"}};
     const auto kind = kKinds.find(found->name);
     if (kind == kKinds.end()) {
         return std::nullopt;
@@ -341,8 +352,12 @@ void filter_in(Sheet& s, const Node& el) {
             const auto all = own->all("s:customFilter");
             if (all.size() == 1) {
                 const std::string op = all[0]->get("operator", "equal");
-                const char* sign = op == "notEqual" ? "<>" : op == "lessThan" ? "<" : op == "greaterThan" ? ">" : op == "lessThanOrEqual" ? "<="
-                                   : op == "greaterThanOrEqual" ? ">=" : "";
+                const char* sign = op == "notEqual"             ? "<>"
+                                   : op == "lessThan"           ? "<"
+                                   : op == "greaterThan"        ? ">"
+                                   : op == "lessThanOrEqual"    ? "<="
+                                   : op == "greaterThanOrEqual" ? ">="
+                                                                : "";
                 filter.conditions.emplace_back(c, Value(sign + all[0]->get("val")));
             }
         } else if (const Node* list = fc->child("s:filters")) {
@@ -372,8 +387,8 @@ class SheetReader {
                 row(in.element());
             } else if (name == "s:c") {
                 cell(in);
-            } else if (name == "s:sheetPr" || name == "s:printOptions" || name == "s:pageMargins" || name == "s:pageSetup" ||
-                       name == "s:headerFooter") {
+            } else if (name == "s:sheetPr" || name == "s:printOptions" || name == "s:pageMargins" ||
+                       name == "s:pageSetup" || name == "s:headerFooter") {
                 keep(in.take());
             } else if (name == "s:sheetViews") {
                 view(in.take());
@@ -431,7 +446,8 @@ class SheetReader {
                 }
                 f = first->second.first;
                 try {
-                    f = shift("=" + f, at.r - first->second.second.r, at.c - first->second.second.c).substr(1);
+                    f = shift("=" + f, at.r - first->second.second.r, at.c - first->second.second.c)
+                            .substr(1);
                 } catch (const FormulaError&) {
                 }
             } else {
@@ -604,7 +620,8 @@ class SheetReader {
 
     void columns(const Node& cols) {
         for (const Node* el : cols.all("s:col")) {
-            const int first = el->number("min", 1), end = el->number("max", first), last = end < 16000 ? end : std::min(end, first + 499);
+            const int first = el->number("min", 1), end = el->number("max", first),
+                      last = end < 16000 ? end : std::min(end, first + 499);
             const double width = str::to_double(el->get("width"));
             const StylePtr style = x_.styles.style(static_cast<size_t>(std::max(0, el->number("style"))));
             for (int c = std::max(first, 1) - 1; c < last; ++c) {
@@ -637,7 +654,8 @@ class SheetReader {
                     }
                     const auto at = parse_cell(n.get("ref"));
                     if (at && n.child("s:text") != nullptr) {
-                        s_.notes[*at] = str::replace(without_escapes(rich_text(*n.child("s:text"))), "\r\n", "\n");
+                        s_.notes[*at] =
+                            str::replace(without_escapes(rich_text(*n.child("s:text"))), "\r\n", "\n");
                     }
                     return false;
                 });
@@ -670,7 +688,8 @@ std::vector<std::string> strings_in(const Package& p, const std::string& part) {
 }
 
 bool name_letter(char ch) {
-    return (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || ch == '_' || ch == '\\' || static_cast<unsigned char>(ch) >= 0x80;
+    return (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || ch == '_' || ch == '\\' ||
+           static_cast<unsigned char>(ch) >= 0x80;
 }
 
 }  // namespace
@@ -702,7 +721,8 @@ void read_drawing(const Package& p, const std::string& part, Sheet& s, LostSet& 
     }
 }
 
-std::string without_tables(const std::string& f, const std::map<std::string, Table>& tables, const std::string& sheet, int row) {
+std::string without_tables(const std::string& f, const std::map<std::string, Table>& tables,
+                           const std::string& sheet, int row) {
     const auto one = [&](const Table& t, const std::string& inside) -> std::string {
         Area2 a = t.area;
         std::set<std::string> rows;
@@ -745,7 +765,9 @@ std::string without_tables(const std::string& f, const std::map<std::string, Tab
                 continue;
             }
             std::string plain_name = p;
-            std::replace_if(plain_name.begin(), plain_name.end(), [](char ch) { return ch == '\n' || ch == '\r' || ch == '\t'; }, ' ');
+            std::replace_if(
+                plain_name.begin(), plain_name.end(),
+                [](char ch) { return ch == '\n' || ch == '\r' || ch == '\t'; }, ' ');
             const auto found = std::find(t.columns.begin(), t.columns.end(), plain_name);
             if (found == t.columns.end()) {
                 return "#REF!";
@@ -805,7 +827,8 @@ std::string without_tables(const std::string& f, const std::map<std::string, Tab
             ++j;
         }
         const std::string name = f.substr(i, j - i);
-        const bool after = i > 0 && (std::string_view(".!]$").find(f[i - 1]) != std::string_view::npos || (f[i - 1] >= '0' && f[i - 1] <= '9'));
+        const bool after = i > 0 && (std::string_view(".!]$").find(f[i - 1]) != std::string_view::npos ||
+                                     (f[i - 1] >= '0' && f[i - 1] <= '9'));
         std::string inside;
         size_t end = j;
         if (end < f.size() && f[end] == '[') {
@@ -855,8 +878,12 @@ LostSet load_xlsx(Workbook& book, const Package& p) {
     const auto strings = strings_in(p, part_of("sharedStrings", "sharedStrings.xml"));
 
     LostSet lost;
-    for (const auto& [part, key] : {std::pair("xl/vbaProject.bin", Lost::macros), {"xl/pivotTables/", Lost::pivot}, {"xl/media/", Lost::pictures},
-                                    {"xl/slicers/", Lost::slicers}, {"xl/externalLinks/", Lost::links}, {"xl/activeX/", Lost::forms},
+    for (const auto& [part, key] : {std::pair("xl/vbaProject.bin", Lost::macros),
+                                    {"xl/pivotTables/", Lost::pivot},
+                                    {"xl/media/", Lost::pictures},
+                                    {"xl/slicers/", Lost::slicers},
+                                    {"xl/externalLinks/", Lost::links},
+                                    {"xl/activeX/", Lost::forms},
                                     {"xl/ctrlProps/", Lost::forms}}) {
         if (p.any(part)) {
             lost.insert(key);
@@ -871,9 +898,11 @@ LostSet load_xlsx(Workbook& book, const Package& p) {
     std::map<std::string, Table> tables;
     for (const Node* el : kids(root->child("s:sheets"), "s:sheet")) {
         const auto r = relations.find(el->get("r:id"));
-        Tab tab{el->get("name"), r == relations.end() ? "" : r->second.target, el->get("state", "visible"), -1};
+        Tab tab{el->get("name"), r == relations.end() ? "" : r->second.target, el->get("state", "visible"),
+                -1};
         const std::string type = r == relations.end() ? "" : r->second.type;
-        if (type == "worksheet" || type.ends_with("acrosheet") || (type.empty() && root->at("s:sheets")->kids.size() == 1)) {
+        if (type == "worksheet" || type.ends_with("acrosheet") ||
+            (type.empty() && root->at("s:sheets")->kids.size() == 1)) {
             tab.place = 0;
             if (tab.part.empty()) {
                 tab.part = "xl/worksheets/sheet1.xml";
@@ -888,12 +917,19 @@ LostSet load_xlsx(Workbook& book, const Package& p) {
                     if (!area) {
                         continue;
                     }
-                    Table out{tab.name, *area, table->number("headerRowCount", 1), table->number("totalsRowCount"), {}};
+                    Table out{tab.name,
+                              *area,
+                              table->number("headerRowCount", 1),
+                              table->number("totalsRowCount"),
+                              {}};
                     for (const Node* c : kids(table->child("s:tableColumns"), "s:tableColumn")) {
-                        std::string name = str::lower(str::trim(str::replace(str::replace(c->get("name"), "_x000a_", " "), "_x000A_", " ")));
-                        out.columns.push_back(str::replace(str::replace(str::replace(name, "_x000d_", " "), "_x000D_", " "), "\n", " "));
+                        std::string name = str::lower(str::trim(
+                            str::replace(str::replace(c->get("name"), "_x000a_", " "), "_x000A_", " ")));
+                        out.columns.push_back(str::replace(
+                            str::replace(str::replace(name, "_x000d_", " "), "_x000D_", " "), "\n", " "));
                     }
-                    tables[str::lower(table->get("displayName", table->get("name").c_str()))] = std::move(out);
+                    tables[str::lower(table->get("displayName", table->get("name").c_str()))] =
+                        std::move(out);
                 } catch (const FormatError&) {
                 }
             }
@@ -911,7 +947,8 @@ LostSet load_xlsx(Workbook& book, const Package& p) {
             continue;
         }
         tab.place = static_cast<int>(sheets.size());
-        auto s = std::make_shared<Sheet>(tab.name.empty() ? str::say("Sheet%d", static_cast<int>(sheets.size()) + 1) : tab.name);
+        auto s = std::make_shared<Sheet>(
+            tab.name.empty() ? str::say("Sheet%d", static_cast<int>(sheets.size()) + 1) : tab.name);
         s->keep["state"] = tab.state;
         SheetReader(context, *s, tab.part).read();
         sheets.push_back(std::move(s));
@@ -942,14 +979,16 @@ LostSet load_xlsx(Workbook& book, const Package& p) {
             }
             if (name.starts_with("_xlnm")) {
                 const int n = d->number("localSheetId", -1);
-                if ((name == "_xlnm.Print_Area" || name == "_xlnm.Print_Titles") && n >= 0 && n < static_cast<int>(tabs.size()) &&
-                    tabs[static_cast<size_t>(n)].place >= 0) {
-                    book.sheets[static_cast<size_t>(tabs[static_cast<size_t>(n)].place)]->keep[name] = "=" + target;
+                if ((name == "_xlnm.Print_Area" || name == "_xlnm.Print_Titles") && n >= 0 &&
+                    n < static_cast<int>(tabs.size()) && tabs[static_cast<size_t>(n)].place >= 0) {
+                    book.sheets[static_cast<size_t>(tabs[static_cast<size_t>(n)].place)]->keep[name] =
+                        "=" + target;
                 }
                 continue;
             }
             if (!d->flag("hidden", false) && !book.names.contains(str::lower(name))) {
-                add_name(book, name, tables.empty() ? "=" + target : without_tables("=" + target, tables, "", 0));
+                add_name(book, name,
+                         tables.empty() ? "=" + target : without_tables("=" + target, tables, "", 0));
             }
         }
     }

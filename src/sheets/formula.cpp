@@ -265,7 +265,8 @@ struct Lexer {
             }
         }
         if (s[i] == '#') {
-            for (const Err e : {Err::div0, Err::na, Err::name, Err::num, Err::ref, Err::value, Err::null, Err::circ}) {
+            for (const Err e :
+                 {Err::div0, Err::na, Err::name, Err::num, Err::ref, Err::value, Err::null, Err::circ}) {
                 if (s.substr(i).starts_with(code(e))) {
                     return make(Tok::error, std::string_view(code(e)).size());
                 }
@@ -434,12 +435,18 @@ class Parser {
     NodePtr atom() {
         const Token t = next();
         switch (t.kind) {
-            case Tok::number: return make(Value(std::strtod(t.text.c_str(), nullptr)));
-            case Tok::string: return make(Value(str::replace(t.text.substr(1, t.text.size() - 2), "\"\"", "\"")));
-            case Tok::error: return make(Value(*error_from(t.text)));
-            case Tok::bad_ref: return make(Value(Err::ref));
-            case Tok::ref: return reference(t.text, t.at);
-            case Tok::link: return make(Node::link, "", {});
+            case Tok::number:
+                return make(Value(std::strtod(t.text.c_str(), nullptr)));
+            case Tok::string:
+                return make(Value(str::replace(t.text.substr(1, t.text.size() - 2), "\"\"", "\"")));
+            case Tok::error:
+                return make(Value(*error_from(t.text)));
+            case Tok::bad_ref:
+                return make(Value(Err::ref));
+            case Tok::ref:
+                return reference(t.text, t.at);
+            case Tok::link:
+                return make(Node::link, "", {});
             case Tok::deep: {
                 const size_t bang = t.text.rfind('!');
                 const std::string sheets = str::trim(t.text.substr(0, bang), "'");
@@ -453,7 +460,8 @@ class Parser {
                 n.last_sheet = sheets.substr(sheets.find(':') + 1);
                 return std::make_shared<Node>(std::move(n));
             }
-            case Tok::func: return call(t.text);
+            case Tok::func:
+                return call(t.text);
             case Tok::name: {
                 const std::string up = str::upper(t.text);
                 if (up == "TRUE" || up == "FALSE") {
@@ -461,7 +469,8 @@ class Parser {
                 }
                 return make(Node::name, t.text, {});
             }
-            default: break;
+            default:
+                break;
         }
         if (t.op("(")) {
             NodePtr n = expression(0);
@@ -657,12 +666,14 @@ std::string rewrite(const std::string& text,
 }  // namespace
 
 const char* code(Err e) {
-    constexpr const char* kCodes[] = {"#DIV/0!", "#N/A", "#NAME?", "#NUM!", "#REF!", "#VALUE!", "#NULL!", "#CIRC!"};
+    constexpr const char* kCodes[] = {"#DIV/0!", "#N/A",    "#NAME?", "#NUM!",
+                                      "#REF!",   "#VALUE!", "#NULL!", "#CIRC!"};
     return kCodes[static_cast<size_t>(e)];
 }
 
 std::optional<Err> error_from(std::string_view text) {
-    for (const Err e : {Err::div0, Err::na, Err::name, Err::num, Err::ref, Err::value, Err::null, Err::circ}) {
+    for (const Err e :
+         {Err::div0, Err::na, Err::name, Err::num, Err::ref, Err::value, Err::null, Err::circ}) {
         if (text == code(e)) {
             return e;
         }
@@ -820,8 +831,8 @@ std::optional<std::pair<int, int>> slide(int lo, int hi, int at, int n) {
     return std::pair(lo < at ? lo : lo < end ? at : lo + n, hi < at ? hi : hi < end ? at - 1 : hi + n);
 }
 
-std::string insert_lines(const std::string& text, const std::string& home, const std::string& sheet, bool rows,
-                         int at, int n) {
+std::string insert_lines(const std::string& text, const std::string& home, const std::string& sheet,
+                         bool rows, int at, int n) {
     const int limit = rows ? kMaxRows : kMaxCols;
     return rewrite(text, [&](const std::optional<std::string>& where, Parts& parts) {
         if (!str::same(where ? *where : home, sheet)) {
@@ -852,8 +863,9 @@ std::string move_block(const std::string& text, const std::string& home, const s
                        const Area2& area, int dr, int dc) {
     return rewrite(text, [&](const std::optional<std::string>& where, Parts& parts) {
         if (!str::same(where ? *where : home, sheet) ||
-            !std::all_of(parts.begin(), parts.end(),
-                         [&](const Part& p) { return p.row >= 0 && p.col >= 0 && area.contains(p.row, p.col); })) {
+            !std::all_of(parts.begin(), parts.end(), [&](const Part& p) {
+                return p.row >= 0 && p.col >= 0 && area.contains(p.row, p.col);
+            })) {
             return true;
         }
         for (Part& p : parts) {
@@ -864,7 +876,8 @@ std::string move_block(const std::string& text, const std::string& home, const s
     });
 }
 
-std::string rename_sheet(const std::string& text, const std::string& old, const std::optional<std::string>& now) {
+std::string rename_sheet(const std::string& text, const std::string& old,
+                         const std::optional<std::string>& now) {
     if (text.empty() || text[0] != '=' || text.find('!') == text.npos) {
         return text;
     }

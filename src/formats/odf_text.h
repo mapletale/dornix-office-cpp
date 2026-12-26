@@ -18,7 +18,7 @@ class OdfText {
     OdfText(const OdfText&) = delete;
     OdfText& operator=(const OdfText&) = delete;
 
-    const dom::Node& root() const;                // of content.xml
+    const dom::Node& root() const;               // of content.xml
     markup::Blocks blocks(const dom::Node& el);  // everything inside of the element
 
   private:

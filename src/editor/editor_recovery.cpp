@@ -165,7 +165,8 @@ void Editor::offer_copy(const TextPtr& text, bool restore) {
 bool Editor::has_lost_texts() {
     const recovery::Copies copies;
     const auto all = copies.all();
-    return std::any_of(all.begin(), all.end(), [&](const recovery::Copy& copy) { return !copies.is_alive(copy); });
+    return std::any_of(all.begin(), all.end(),
+                       [&](const recovery::Copy& copy) { return !copies.is_alive(copy); });
 }
 
 void Editor::recover_texts() {

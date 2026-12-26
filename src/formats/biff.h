@@ -36,7 +36,7 @@ class Decoder {
         enum { own, gone, other_file } what = own;
         std::string first, last;
     };
-    std::vector<Span> places;                             // for references to other sheets
+    std::vector<Span> places;                              // for references to other sheets
     std::map<std::pair<int, int>, std::string> externals;  // (number of the place, number of the name): text
     struct Table {
         std::string sheet;

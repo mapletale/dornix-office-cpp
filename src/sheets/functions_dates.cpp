@@ -118,7 +118,8 @@ void add_dates(Table& def) {
     def.simple("HOUR", "time", [](double d) -> double { return moment(d).time.hour; }, "date");
     def.simple("MINUTE", "time", [](double d) -> double { return moment(d).time.minute; }, "date");
     def.simple("SECOND", "time", [](double d) -> double { return moment(d).time.second; }, "date");
-    def.simple("ISOWEEKNUM", "date", [](double d) -> double { return dates::iso_week(day_of(d)).week; }, "date");
+    def.simple(
+        "ISOWEEKNUM", "date", [](double d) -> double { return dates::iso_week(day_of(d)).week; }, "date");
     def("DATE", "year, month, day", "date", values, [](const Args& a) -> Value {
         double y = int_of(a, 0), m = int_of(a, 1);
         const double d = int_of(a, 2);
@@ -169,8 +170,9 @@ void add_dates(Table& def) {
     });
     def("DAYS360", "start, end, [european]", "date", values,
         [](const Args& a) -> Value { return days360(num(a, 0), num(a, 1), num(a, 2, 0) != 0); });
-    def("YEARFRAC", "start, end, [basis]", "date", values,
-        [](const Args& a) -> Value { return year_part(num(a, 0), num(a, 1), static_cast<int>(int_of(a, 2, 0))); });
+    def("YEARFRAC", "start, end, [basis]", "date", values, [](const Args& a) -> Value {
+        return year_part(num(a, 0), num(a, 1), static_cast<int>(int_of(a, 2, 0)));
+    });
     def("NETWORKDAYS", "start, end, [holidays]", "date", refs, [](const Args& args) -> Value {
         double a = std::floor(one_num(args, 0)), b = std::floor(one_num(args, 1));
         const int sign = a <= b ? 1 : -1;
@@ -228,8 +230,9 @@ long find_value(const Value& what, const std::vector<Value>& vals, bool approx) 
             if (v.empty() || v.is_error()) {
                 continue;
             }
-            if (what.is_text() ? v.is_text() && (wild ? wild_match(what.text(), v.text()) : str::lower(v.text()) == low)
-                               : same_kind(v, what) && compare(v, what) == 0) {
+            if (what.is_text()
+                    ? v.is_text() && (wild ? wild_match(what.text(), v.text()) : str::lower(v.text()) == low)
+                    : same_kind(v, what) && compare(v, what) == 0) {
                 return i;
             }
         }
@@ -405,16 +408,18 @@ void add_lookup(Table& def) {
     def("ADDRESS", "row, column, [type], [a1], [sheet]", "lookup", values, [](const Args& a) -> Value {
         const double r = int_of(a, 0), c = int_of(a, 1), kind = int_of(a, 2, 1);
         need(r >= 1 && r <= kMaxRows && c >= 1 && c <= kMaxCols && kind >= 1 && kind <= 4, Err::value);
-        const std::string s = std::string(kind == 1 || kind == 3 ? "$" : "") + col_name(static_cast<int>(c) - 1) +
-                              (kind <= 2 ? "$" : "") + std::to_string(static_cast<int>(r));
+        const std::string s = std::string(kind == 1 || kind == 3 ? "$" : "") +
+                              col_name(static_cast<int>(c) - 1) + (kind <= 2 ? "$" : "") +
+                              std::to_string(static_cast<int>(r));
         return given(a, 4) ? quote_sheet(to_text(a[4])) + "!" + s : s;
     });
-    def.lazy("CHOOSE", "index, value, ...", "lookup", [](Engine& eng, const Sheet& s, const Nodes& n) -> Value {
-        const double i = whole(to_number(arg(eng, s, n, 0)));
-        need(i >= 1 && i < static_cast<double>(n.size()), Err::value);
-        const NodePtr& k = n[static_cast<size_t>(i)];
-        return k == nullptr ? Value(0) : eng.ref(*k, s);
-    });
+    def.lazy("CHOOSE", "index, value, ...", "lookup",
+             [](Engine& eng, const Sheet& s, const Nodes& n) -> Value {
+                 const double i = whole(to_number(arg(eng, s, n, 0)));
+                 need(i >= 1 && i < static_cast<double>(n.size()), Err::value);
+                 const NodePtr& k = n[static_cast<size_t>(i)];
+                 return k == nullptr ? Value(0) : eng.ref(*k, s);
+             });
     def("VLOOKUP", "value, table, column, [approximate]", "lookup", refs,
         [](const Args& a) { return table_lookup(a, false); });
     def("HLOOKUP", "value, table, row, [approximate]", "lookup", refs,
@@ -518,27 +523,28 @@ void add_lookup(Table& def) {
         const int y = static_cast<int>(r), x = static_cast<int>(c);
         return make_range(at, {y, x, y + static_cast<int>(h) - 1, x + static_cast<int>(w) - 1});
     });
-    def.lazy("INDIRECT", "text, [a1_style]", "lookup", [](Engine& eng, const Sheet& s, const Nodes& n) -> Value {
-        std::string text = to_text(one(arg(eng, s, n, 0)));
-        if (n.size() > 1 && n[1] != nullptr && to_number(one(arg(eng, s, n, 1))) == 0) {
-            const size_t bang = text.rfind('!');
-            const std::string head = bang == text.npos ? "" : text.substr(0, bang + 1);
-            const auto* at = eng.where();
-            std::vector<std::string> parts;
-            for (const std::string& p : str::split(text.substr(head.size()), ':')) {
-                parts.push_back(from_r1c1(p, at == nullptr ? 0 : at->r, at == nullptr ? 0 : at->c));
+    def.lazy(
+        "INDIRECT", "text, [a1_style]", "lookup", [](Engine& eng, const Sheet& s, const Nodes& n) -> Value {
+            std::string text = to_text(one(arg(eng, s, n, 0)));
+            if (n.size() > 1 && n[1] != nullptr && to_number(one(arg(eng, s, n, 1))) == 0) {
+                const size_t bang = text.rfind('!');
+                const std::string head = bang == text.npos ? "" : text.substr(0, bang + 1);
+                const auto* at = eng.where();
+                std::vector<std::string> parts;
+                for (const std::string& p : str::split(text.substr(head.size()), ':')) {
+                    parts.push_back(from_r1c1(p, at == nullptr ? 0 : at->r, at == nullptr ? 0 : at->c));
+                }
+                text = head + str::join(parts, ":");
             }
-            text = head + str::join(parts, ":");
-        }
-        NodePtr tree;
-        try {
-            tree = parse(text);
-        } catch (const FormulaError&) {
-            fail(Err::ref);
-        }
-        need(tree->kind == Node::cell || tree->kind == Node::range || tree->kind == Node::name, Err::ref);
-        return eng.ref(*tree, s);
-    });
+            NodePtr tree;
+            try {
+                tree = parse(text);
+            } catch (const FormulaError&) {
+                fail(Err::ref);
+            }
+            need(tree->kind == Node::cell || tree->kind == Node::range || tree->kind == Node::name, Err::ref);
+            return eng.ref(*tree, s);
+        });
     def("TRANSPOSE", "range", "lookup", refs, [](const Args& a) -> Value {
         const ArrPtr source = table(a[0]);
         const Rows& rows = source->rows();
@@ -585,25 +591,38 @@ void add_lookup(Table& def) {
             return fn(v);
         });
     };
-    of_error("TYPE", [](const Value& v) -> double { return v.is_error() ? 16 : v.is_bool() ? 4 : v.is_text() ? 2 : 1; });
+    of_error("TYPE", [](const Value& v) -> double {
+        return v.is_error() ? 16 : v.is_bool() ? 4 : v.is_text() ? 2 : 1;
+    });
     of_error("ERROR.TYPE", [](const Value& v) -> double {
         need(v.is_error(), Err::na);
         switch (v.error()) {
-            case Err::null: return 1;
-            case Err::div0: return 2;
-            case Err::value: return 3;
-            case Err::ref: return 4;
-            case Err::name: return 5;
-            case Err::num: return 6;
-            case Err::na: return 7;
-            default: fail(Err::na);
+            case Err::null:
+                return 1;
+            case Err::div0:
+                return 2;
+            case Err::value:
+                return 3;
+            case Err::ref:
+                return 4;
+            case Err::name:
+                return 5;
+            case Err::num:
+                return 6;
+            case Err::na:
+                return 7;
+            default:
+                fail(Err::na);
         }
     });
-    def("ISEVEN", "number", "info", values, [](const Args& a) -> Value { return std::fmod(int_of(a, 0), 2) == 0; });
-    def("ISODD", "number", "info", values, [](const Args& a) -> Value { return std::fmod(int_of(a, 0), 2) != 0; });
+    def("ISEVEN", "number", "info", values,
+        [](const Args& a) -> Value { return std::fmod(int_of(a, 0), 2) == 0; });
+    def("ISODD", "number", "info", values,
+        [](const Args& a) -> Value { return std::fmod(int_of(a, 0), 2) != 0; });
     def("N", "value", "info", values, [](const Args& a) -> Value { return a[0].is_text() ? 0 : num(a, 0); });
     def("NA", "", "info", values, [](const Args&) -> Value { fail(Err::na); });
-    def("ISFORMULA", "cell", "info", refs, [](const Args& a) -> Value { return formula_cell(a[0]) != nullptr; });
+    def("ISFORMULA", "cell", "info", refs,
+        [](const Args& a) -> Value { return formula_cell(a[0]) != nullptr; });
     def("FORMULATEXT", "cell", "info", refs, [](const Args& a) -> Value {
         const Cell* c = formula_cell(a[0]);
         need(c != nullptr, Err::na);
@@ -686,7 +705,8 @@ double largest_size(const std::vector<double>& v) {
     return m;
 }
 void need_both_signs(const std::vector<double>& v) {
-    need(!v.empty() && *std::min_element(v.begin(), v.end()) < 0 && *std::max_element(v.begin(), v.end()) > 0);
+    need(!v.empty() && *std::min_element(v.begin(), v.end()) < 0 &&
+         *std::max_element(v.begin(), v.end()) > 0);
 }
 
 double by_dates(const std::vector<double>& v, const std::vector<double>& d, double r, double scale) {
@@ -717,16 +737,19 @@ std::pair<double, double> interest(double rate, double per, double n, double pv,
 
 void add_money(Table& def) {
     using enum Takes;
-    def("PMT", "rate, periods, present, [future], [type]", "money", values,
-        [](const Args& a) -> Value { return annuity_payment(num(a, 0), num(a, 1), num(a, 2), num(a, 3, 0), num(a, 4, 0)); });
-    def("FV", "rate, periods, payment, [present], [type]", "money", values,
-        [](const Args& a) -> Value { return future(num(a, 0), num(a, 1), num(a, 2), num(a, 3, 0), num(a, 4, 0)); });
+    def("PMT", "rate, periods, present, [future], [type]", "money", values, [](const Args& a) -> Value {
+        return annuity_payment(num(a, 0), num(a, 1), num(a, 2), num(a, 3, 0), num(a, 4, 0));
+    });
+    def("FV", "rate, periods, payment, [present], [type]", "money", values, [](const Args& a) -> Value {
+        return future(num(a, 0), num(a, 1), num(a, 2), num(a, 3, 0), num(a, 4, 0));
+    });
     def("PV", "rate, periods, payment, [future], [type]", "money", values, [](const Args& a) -> Value {
         const auto [q, s] = annuity(num(a, 0), num(a, 1), num(a, 4, 0));
         return finite(-(num(a, 3, 0) + num(a, 2) * s) / q);
     });
     def("NPER", "rate, payment, present, [future], [type]", "money", values, [](const Args& a) -> Value {
-        const double rate = num(a, 0), pmt = num(a, 1), pv = num(a, 2), fv = num(a, 3, 0), kind = num(a, 4, 0);
+        const double rate = num(a, 0), pmt = num(a, 1), pv = num(a, 2), fv = num(a, 3, 0),
+                     kind = num(a, 4, 0);
         if (rate == 0) {
             need(pmt != 0);
             return -(pv + fv) / pmt;
@@ -735,23 +758,29 @@ void add_money(Table& def) {
         need(pv + x != 0 && (x - fv) / (pv + x) > 0);
         return std::log((x - fv) / (pv + x)) / std::log(1 + rate);
     });
-    def("IPMT", "rate, period, periods, present, [future], [type]", "money", values, [](const Args& a) -> Value {
-        return finite(interest(num(a, 0), num(a, 1), num(a, 2), num(a, 3), num(a, 4, 0), num(a, 5, 0)).first);
-    });
-    def("PPMT", "rate, period, periods, present, [future], [type]", "money", values, [](const Args& a) -> Value {
-        const auto [i, pay] = interest(num(a, 0), num(a, 1), num(a, 2), num(a, 3), num(a, 4, 0), num(a, 5, 0));
-        return finite(pay - i);
-    });
-    def("RATE", "periods, payment, present, [future], [type], [guess]", "money", values, [](const Args& a) -> Value {
-        const double n = num(a, 0), pmt = num(a, 1), pv = num(a, 2), fv = num(a, 3, 0), kind = num(a, 4, 0);
-        const double scale = std::max({std::fabs(pv), std::fabs(fv), std::fabs(pmt), 1.0});
-        return solve(
-            [&](double rate) {
-                const auto [q, s] = annuity(rate, n, kind);
-                return (pv * q + pmt * s + fv) / scale;
-            },
-            num(a, 5, 0.1));
-    });
+    def("IPMT", "rate, period, periods, present, [future], [type]", "money", values,
+        [](const Args& a) -> Value {
+            return finite(
+                interest(num(a, 0), num(a, 1), num(a, 2), num(a, 3), num(a, 4, 0), num(a, 5, 0)).first);
+        });
+    def("PPMT", "rate, period, periods, present, [future], [type]", "money", values,
+        [](const Args& a) -> Value {
+            const auto [i, pay] =
+                interest(num(a, 0), num(a, 1), num(a, 2), num(a, 3), num(a, 4, 0), num(a, 5, 0));
+            return finite(pay - i);
+        });
+    def("RATE", "periods, payment, present, [future], [type], [guess]", "money", values,
+        [](const Args& a) -> Value {
+            const double n = num(a, 0), pmt = num(a, 1), pv = num(a, 2), fv = num(a, 3, 0),
+                         kind = num(a, 4, 0);
+            const double scale = std::max({std::fabs(pv), std::fabs(fv), std::fabs(pmt), 1.0});
+            return solve(
+                [&](double rate) {
+                    const auto [q, s] = annuity(rate, n, kind);
+                    return (pv * q + pmt * s + fv) / scale;
+                },
+                num(a, 5, 0.1));
+        });
     def("NPV", "rate, value, ...", "money", refs, [](const Args& a) -> Value {
         const double rate = one_num(a, 0);
         need(rate != -1, Err::div0);
@@ -845,7 +874,8 @@ double solve(const std::function<double(double)>& f, double guess, double low, d
     }
     bool have = false;
     double a = 0, ya = 0;
-    for (const double p : {low + 0.0001, -0.9, -0.5, -0.1, 0.0001, 0.05, 0.2, 0.5, 1.0, 3.0, 10.0, 100.0, 1000.0, high}) {
+    for (const double p :
+         {low + 0.0001, -0.9, -0.5, -0.1, 0.0001, 0.05, 0.2, 0.5, 1.0, 3.0, 10.0, 100.0, 1000.0, high}) {
         const double y = at(p);
         if (!good(y)) {
             have = false;

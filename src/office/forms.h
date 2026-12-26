@@ -80,7 +80,8 @@ class Form {
     Form(Ui& ui, std::string title, int width = 60) : ui_(ui), title_(std::move(title)), width_(width) {}
 
     // Labels are translated already; "&" marks the letter for Alt.
-    Form& edit(std::string name, std::string label, std::string_view value = {}, std::vector<Text> history = {});
+    Form& edit(std::string name, std::string label, std::string_view value = {},
+               std::vector<Text> history = {});
     // The text that is there is not replaced by the first letter typed.
     Form& keep();
     Form& check(std::string name, std::string label, bool on);
@@ -96,7 +97,9 @@ class Form {
     // A line under the fields for the values typed so far
     Form& note(std::function<std::string(const Form&)> note) { return note_ = std::move(note), *this; }
     // What is wrong with the values, or an empty text; the form stays open then.
-    Form& verify(std::function<std::string(const Form&)> verify) { return verify_ = std::move(verify), *this; }
+    Form& verify(std::function<std::string(const Form&)> verify) {
+        return verify_ = std::move(verify), *this;
+    }
 
     bool run();  // false after Esc
 
@@ -113,7 +116,7 @@ class Form {
         std::string label;
         LineEdit line;
         TextArea area = TextArea();
-        bool on = false;     // a check box; a label that is a heading; a date that is required
+        bool on = false;  // a check box; a label that is a heading; a date that is required
         Items items = {};
         size_t chosen = 0;
         int rows = 1;
@@ -154,19 +157,20 @@ class Form {
 std::string month_name(int month);
 std::string weekday_name(int weekday);
 std::string month_day(const dates::Date& day);  // 25 декабря, December 25
-std::string weekday_short(int weekday);  // Monday is 0
-int& first_weekday();  // of the options, for the calendars in dialogs
+std::string weekday_short(int weekday);         // Monday is 0
+int& first_weekday();                           // of the options, for the calendars in dialogs
 // Weeks of the month with the days around it. first: the first day of the week, Monday is 0.
 std::vector<std::vector<dates::Date>> month_weeks(int year, int month, int first);
 // Up to seven rows, 20 columns.
-void draw_month(Ui& ui, int row, int col, const dates::Date& chosen, int first, const std::set<long>& marks = {},
-                std::optional<Style> base = std::nullopt);
+void draw_month(Ui& ui, int row, int col, const dates::Date& chosen, int first,
+                const std::set<long>& marks = {}, std::optional<Style> base = std::nullopt);
 std::optional<dates::Date> month_day_at(int row, int col, int year, int month, int first);
 std::optional<dates::Date> pick_date(Ui& ui, std::optional<dates::Date> day);
 
 // ------------------------------------------------------------ lists
 // Choose from a table with columns.
-std::optional<size_t> choose_row(Ui& ui, const std::string& title, const std::vector<std::vector<std::string>>& rows,
+std::optional<size_t> choose_row(Ui& ui, const std::string& title,
+                                 const std::vector<std::vector<std::string>>& rows,
                                  const std::vector<std::string>& heads, size_t selected = 0,
                                  const std::string& hint = {});
 std::optional<size_t> choose_one(Ui& ui, const std::string& title, const std::vector<std::string>& items,

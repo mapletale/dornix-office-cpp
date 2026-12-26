@@ -34,7 +34,8 @@ std::string reference_in(const std::string& inside) {
             }
         }
         std::string name = dot == inside.npos ? "" : inside.substr(i, dot - i);
-        const std::string cell = dot == inside.npos ? inside.substr(i, end - i) : inside.substr(dot + 1, end - dot - 1);
+        const std::string cell =
+            dot == inside.npos ? inside.substr(i, end - i) : inside.substr(dot + 1, end - dot - 1);
         if (cell.find("#REF!") != cell.npos || name.find("#REF!") != name.npos) {
             return "#REF!";
         }
@@ -56,13 +57,18 @@ std::string reference_in(const std::string& inside) {
     }
     if (const size_t colon = out.find(':'); colon != out.npos) {  // whole columns and rows
         std::string a = out.substr(0, colon), b = out.substr(colon + 1);
-        const auto digits = [](const std::string& s) { return std::min(s.find_first_of("0123456789"), s.size()); };
+        const auto digits = [](const std::string& s) {
+            return std::min(s.find_first_of("0123456789"), s.size());
+        };
         const auto bare = [](std::string s) { return str::trim_end(s, "$"); };
         const std::string last_row = std::to_string(kMaxRows);
         if (a.substr(digits(a)) == "1" && b.substr(digits(b)) == last_row) {
             out = bare(a.substr(0, digits(a))) + ":" + bare(b.substr(0, digits(b)));
-        } else if (str::replace(a.substr(0, digits(a)), "$", "") == "A" && str::replace(b.substr(0, digits(b)), "$", "") == "XFD") {
-            const auto row = [&](const std::string& s) { return (digits(s) > 0 && s[digits(s) - 1] == '$' ? "$" : "") + s.substr(digits(s)); };
+        } else if (str::replace(a.substr(0, digits(a)), "$", "") == "A" &&
+                   str::replace(b.substr(0, digits(b)), "$", "") == "XFD") {
+            const auto row = [&](const std::string& s) {
+                return (digits(s) > 0 && s[digits(s) - 1] == '$' ? "$" : "") + s.substr(digits(s));
+            };
             out = row(a) + ":" + row(b);
         }
     }
@@ -109,8 +115,10 @@ std::string formula_in(std::string f) {
 }
 
 std::string formula_out(const std::string& f) {
-    static const std::set<std::string> kForeign = {"IFS", "SWITCH", "TEXTJOIN", "CONCAT", "MAXIFS", "MINIFS", "XLOOKUP", "XMATCH", "FILTER", "SORT",
-                                                   "SORTBY", "UNIQUE", "SEQUENCE", "RANDARRAY", "LET", "ENCODEURL", "WEBSERVICE", "FILTERXML"};
+    static const std::set<std::string> kForeign = {
+        "IFS",      "SWITCH",    "TEXTJOIN", "CONCAT",    "MAXIFS",     "MINIFS",
+        "XLOOKUP",  "XMATCH",    "FILTER",   "SORT",      "SORTBY",     "UNIQUE",
+        "SEQUENCE", "RANDARRAY", "LET",      "ENCODEURL", "WEBSERVICE", "FILTERXML"};
     std::string out;
     int depth = 0;
     for (const Token& t : tokens(std::string_view(f).substr(1))) {
@@ -120,7 +128,8 @@ std::string formula_out(const std::string& f) {
             const std::string head = bang == s.npos ? "" : "$" + s.substr(0, bang);
             auto parts = str::split(bang == s.npos ? s : s.substr(bang + 1), ':');
             const auto bare = [](std::string p) { return p.starts_with("$") ? p.substr(1) : p; };
-            if (parts.size() == 2 && bare(parts[0]).find_first_of("0123456789") == std::string::npos) {  // A:C
+            if (parts.size() == 2 &&
+                bare(parts[0]).find_first_of("0123456789") == std::string::npos) {  // A:C
                 parts = {parts[0] + "1", parts[1] + std::to_string(kMaxRows)};
             } else if (parts.size() == 2 && str::is_digits(bare(parts[0]))) {
                 parts = {"A" + parts[0], "XFD" + parts[1]};
@@ -195,7 +204,9 @@ class Formats {
                 if (tag == "year") {
                     out += longer ? "yyyy" : "yy";
                 } else if (tag == "month") {
-                    out += k.get("number:textual") == "true" ? (longer ? "mmmm" : "mmm") : longer ? "mm" : "m";
+                    out += k.get("number:textual") == "true" ? (longer ? "mmmm" : "mmm")
+                           : longer                          ? "mm"
+                                                             : "m";
                 } else if (tag == "day") {
                     out += longer ? "dd" : "d";
                 } else if (tag == "day-of-week") {
@@ -206,7 +217,8 @@ class Formats {
                     out += longer ? "mm" : "m";
                 } else if (tag == "seconds") {
                     const int places = std::clamp(k.number("number:decimal-places"), 0, 6);
-                    out += (longer ? "ss" : "s") + (places > 0 ? "." + std::string(static_cast<size_t>(places), '0') : "");
+                    out += (longer ? "ss" : "s") +
+                           (places > 0 ? "." + std::string(static_cast<size_t>(places), '0') : "");
                 } else if (tag == "am-pm") {
                     out += "AM/PM";
                 }
@@ -222,19 +234,28 @@ class Formats {
                 plain = false;
                 std::string digits(static_cast<size_t>(whole), '0');
                 if (k.get("number:grouping") == "true") {
-                    digits = whole >= 4 ? "0,000" : whole == 3 ? "#,000" : whole == 2 ? "#,#00" : whole == 1 ? "#,##0" : "#,###";
+                    digits = whole >= 4   ? "0,000"
+                             : whole == 3 ? "#,000"
+                             : whole == 2 ? "#,#00"
+                             : whole == 1 ? "#,##0"
+                                          : "#,###";
                 } else if (whole == 0) {
                     digits = "#";
                 }
-                out += digits + (places > 0 ? "." + std::string(static_cast<size_t>(least), '0') + std::string(static_cast<size_t>(places - least), '#') : "");
+                out += digits + (places > 0 ? "." + std::string(static_cast<size_t>(least), '0') +
+                                                  std::string(static_cast<size_t>(places - least), '#')
+                                            : "");
                 if (tag == "scientific-number") {
-                    out += "E+" + std::string(static_cast<size_t>(std::clamp(k.number("number:min-exponent-digits", 2), 1, 5)), '0');
+                    out += "E+" + std::string(static_cast<size_t>(std::clamp(
+                                                  k.number("number:min-exponent-digits", 2), 1, 5)),
+                                              '0');
                 }
                 const double factor = str::to_double(k.get("number:display-factor"), 1);
                 out += factor >= 1e6 ? ",," : factor >= 1e3 ? "," : "";
             } else if (tag == "fraction") {
                 const int n = std::clamp(k.number("number:min-denominator-digits", 1), 1, 5);
-                out += "# " + std::string(static_cast<size_t>(n), '?') + "/" + std::string(static_cast<size_t>(n), '?');
+                out += "# " + std::string(static_cast<size_t>(n), '?') + "/" +
+                       std::string(static_cast<size_t>(n), '?');
                 plain = false;
             } else if (tag == "currency-symbol") {
                 out += "\"" + k.all_text() + "\"";
@@ -287,7 +308,10 @@ class Styles {
             return std::nullopt;
         }
         const std::string unit = w.substr(end);
-        const double cm = str::to_double(w.substr(0, end)) * (unit == "in" ? 2.54 : unit == "mm" ? 0.1 : unit == "pt" ? 0.0353 : 1);
+        const double cm = str::to_double(w.substr(0, end)) * (unit == "in"   ? 2.54
+                                                              : unit == "mm" ? 0.1
+                                                              : unit == "pt" ? 0.0353
+                                                                             : 1);
         return std::clamp(static_cast<int>(std::lround(cm / 0.2)), 1, 200);
     }
 
@@ -304,7 +328,9 @@ class Styles {
         }
         if (const Node* p = st.child("style:text-properties")) {
             const auto weight = p->get("fo:font-weight");
-            s.bold = weight.empty() ? s.bold : weight == "bold" || weight == "600" || weight == "700" || weight == "800" || weight == "900";
+            s.bold = weight.empty() ? s.bold
+                                    : weight == "bold" || weight == "600" || weight == "700" ||
+                                          weight == "800" || weight == "900";
             s.italic = p->get("fo:font-style", s.italic ? "italic" : "") == "italic";
             s.underline = p->get("style:text-underline-style", s.underline ? "solid" : "none") != "none";
             if (const std::string* color = p->find("fo:color")) {
@@ -327,7 +353,10 @@ class Styles {
         }
         if (const Node* p = st.child("style:paragraph-properties")) {
             const std::string side = p->get("fo:text-align");
-            s.align = side == "center" ? "center" : side == "end" || side == "right" ? "right" : side == "start" || side == "left" ? "left" : s.align;
+            s.align = side == "center"                    ? "center"
+                      : side == "end" || side == "right"  ? "right"
+                      : side == "start" || side == "left" ? "left"
+                                                          : s.align;
         }
         return intern(s);
     }
@@ -382,16 +411,20 @@ std::string seen_format(const std::string& shown, const std::string& kind) {
     const bool decimal = places > 0 && places != 3 && str::is_digits(n.substr(point + 1));
     bool groups = false;
     for (size_t i = 1; i + 3 < n.size() + 0; ++i) {
-        groups = groups || ((n[i] == ' ' || n[i] == ',') && str::is_digits(n.substr(i - 1, 1)) && str::is_digits(n.substr(i + 1, 3)) && n.size() >= i + 4);
+        groups = groups || ((n[i] == ' ' || n[i] == ',') && str::is_digits(n.substr(i - 1, 1)) &&
+                            str::is_digits(n.substr(i + 1, 3)) && n.size() >= i + 4);
     }
-    const std::string code = std::string(groups ? "#,##0" : "0") + (decimal ? "." + std::string(places, '0') : "");
+    const std::string code =
+        std::string(groups ? "#,##0" : "0") + (decimal ? "." + std::string(places, '0') : "");
     if (kind == "percentage") {
         return code + "%";
     }
     if (kind == "currency") {
         std::string symbol;
         for (const char ch : s) {
-            symbol += std::string_view("-0123456789 .,").find(ch) == std::string_view::npos ? std::string(1, ch) : "";
+            symbol += std::string_view("-0123456789 .,").find(ch) == std::string_view::npos
+                          ? std::string(1, ch)
+                          : "";
         }
         return numfmt::currency_code(str::part(symbol, 0, 3), decimal ? static_cast<int>(places) : 0);
     }
@@ -410,7 +443,11 @@ std::optional<double> clock_in(const std::string& t) {  // PT10H30M00.5S
             number += ch;
         } else {
             const double n = str::to_double(number);
-            out += ch == 'D' ? n * 86400 : ch == 'H' ? n * 3600 : ch == 'M' && time ? n * 60 : ch == 'S' ? n : 0;
+            out += ch == 'D'           ? n * 86400
+                   : ch == 'H'         ? n * 3600
+                   : ch == 'M' && time ? n * 60
+                   : ch == 'S'         ? n
+                                       : 0;
             time = time || ch == 'T';
             number.clear();
         }
@@ -429,8 +466,11 @@ std::optional<Chart> chart_in(const Package& package, const std::string& folder)
     if (area == nullptr) {
         return std::nullopt;
     }
-    static const std::map<std::string, std::string> kKinds = {
-        {"chart:bar", "column"}, {"chart:line", "line"}, {"chart:area", "area"}, {"chart:circle", "pie"}, {"chart:ring", "pie"}};
+    static const std::map<std::string, std::string> kKinds = {{"chart:bar", "column"},
+                                                              {"chart:line", "line"},
+                                                              {"chart:area", "area"},
+                                                              {"chart:circle", "pie"},
+                                                              {"chart:ring", "pie"}};
     const auto kind = kKinds.find(chart->get("chart:class"));
     if (kind == kKinds.end()) {
         return std::nullopt;
@@ -449,7 +489,9 @@ std::optional<Chart> chart_in(const Package& package, const std::string& folder)
     if (const Node* title = chart->child("chart:title")) {
         out.title = paragraphs(*title);
     }
-    const auto reference = [](const std::string& address) { return address.empty() ? "" : "=" + reference_in(address); };
+    const auto reference = [](const std::string& address) {
+        return address.empty() ? "" : "=" + reference_in(address);
+    };
     std::string cats;
     if (const Node* c = area->first("chart:categories")) {
         cats = reference(c->get("table:cell-range-address"));
@@ -466,7 +508,8 @@ std::optional<Chart> chart_in(const Package& package, const std::string& folder)
 
 class SheetReader {
   public:
-    SheetReader(Styles& styles, Sheet& s, const Package& package) : styles_(styles), s_(s), package_(package) {}
+    SheetReader(Styles& styles, Sheet& s, const Package& package)
+        : styles_(styles), s_(s), package_(package) {}
     bool lost_charts = false;
 
     void shapes(const Node& el) {
@@ -488,7 +531,8 @@ class SheetReader {
         const int n = std::max(1, el.number("table:number-columns-repeated", 1));
         const auto width = styles_.width(el.get("table:style-name"));
         const StylePtr look = styles_.cell(el.get("table:default-cell-style-name"));
-        for (int c = columns_; c < columns_ + (n > 5000 ? std::max(0, std::min(n, 300 - columns_)) : n); ++c) {
+        for (int c = columns_; c < columns_ + (n > 5000 ? std::max(0, std::min(n, 300 - columns_)) : n);
+             ++c) {
             if (width && *width != kDefaultWidth) {
                 s_.widths[c] = *width;
             }
@@ -515,7 +559,8 @@ class SheetReader {
             const int times = std::clamp(x.number("table:number-columns-repeated", 1), 1, kMaxCols);
             Cell cell = this->cell(x, c);
             values = values || !cell.v.empty();
-            if (r_ < kMaxRows && (!cell.v.empty() || (cell.style != plain() && !x.get("table:style-name").empty() && times < 200))) {
+            if (r_ < kMaxRows && (!cell.v.empty() || (cell.style != plain() &&
+                                                      !x.get("table:style-name").empty() && times < 200))) {
                 for (int i = c; i < std::min(c + std::min(times, 300), kMaxCols); ++i) {
                     line.emplace_back(i, cell);
                 }
@@ -551,7 +596,8 @@ class SheetReader {
         }
         Value v;
         std::string format;
-        const std::string kind = x.get("office:value-type"), raw = x.get("office:value"), shown = paragraphs(x);
+        const std::string kind = x.get("office:value-type"), raw = x.get("office:value"),
+                          shown = paragraphs(x);
         if ((kind == "float" || kind == "percentage" || kind == "currency") && str::number(raw)) {
             v = *str::number(raw);
             format = kind == "float" ? "" : seen_format(shown, kind);
@@ -581,7 +627,8 @@ class SheetReader {
                 shapes(k);
             }
         }
-        const int cols = x.number("table:number-columns-spanned", 1), rows = x.number("table:number-rows-spanned", 1);
+        const int cols = x.number("table:number-columns-spanned", 1),
+                  rows = x.number("table:number-rows-spanned", 1);
         if ((cols > 1 || rows > 1) && cols > 0 && rows > 0) {
             s_.merges.push_back({r_, c, std::min(r_ + rows, kMaxRows) - 1, std::min(c + cols, kMaxCols) - 1});
         }
@@ -625,7 +672,10 @@ void filter_in(Workbook& book, const Node& range) {
             const std::string op = c.get("table:operator", "=");
             if (op == "=" || op == "!=" || op == "<" || op == ">" || op == "<=" || op == ">=") {
                 out.conditions.emplace_back(area->c1 + c.number("table:field-number"),
-                                            Value((op == "=" ? "" : op == "!=" ? "<>" : op) + c.get("table:value")));
+                                            Value((op == "="    ? ""
+                                                   : op == "!=" ? "<>"
+                                                                : op) +
+                                                  c.get("table:value")));
             }
         }
         return true;
@@ -657,7 +707,9 @@ void settings_in(Workbook& book, const Package& package) {
             v[i->get("config:name")] = str::trim(i->all_text());
         }
         const auto split = [&](const std::string& side) {
-            return v[side + "SplitMode"] == "2" ? static_cast<int>(std::clamp(str::to_int(v[side + "SplitPosition"]), 0LL, 1000LL)) : 0;
+            return v[side + "SplitMode"] == "2"
+                       ? static_cast<int>(std::clamp(str::to_int(v[side + "SplitPosition"]), 0LL, 1000LL))
+                       : 0;
         };
         s->freeze = {split("Vertical"), split("Horizontal")};
         return true;
@@ -667,24 +719,40 @@ void settings_in(Workbook& book, const Package& package) {
 // ---------------------------------------------------------------- writing
 std::string settings_out(const Workbook& book) {
     const auto item = [](const char* name, const char* kind, int v) {
-        return std::string("<config:config-item config:name=\"") + name + "\" config:type=\"" + kind + "\">" + std::to_string(v) + "</config:config-item>";
+        return std::string("<config:config-item config:name=\"") + name + "\" config:type=\"" + kind + "\">" +
+               std::to_string(v) + "</config:config-item>";
     };
     std::string tables;
     for (const SheetPtr& s : book.sheets) {
         if (const auto [r, c] = s->freeze; r > 0 || c > 0) {
-            tables += "<config:config-item-map-entry config:name=" + attr(s->name) + ">" + item("HorizontalSplitMode", "short", c > 0 ? 2 : 0) +
-                      item("VerticalSplitMode", "short", r > 0 ? 2 : 0) + item("HorizontalSplitPosition", "int", c) +
-                      item("VerticalSplitPosition", "int", r) + item("ActiveSplitRange", "short", r > 0 && c > 0 ? 3 : c > 0 ? 1 : 2) +
-                      item("PositionRight", "int", c) + item("PositionBottom", "int", r) + "</config:config-item-map-entry>";
+            tables += "<config:config-item-map-entry config:name=" + attr(s->name) + ">" +
+                      item("HorizontalSplitMode", "short", c > 0 ? 2 : 0) +
+                      item("VerticalSplitMode", "short", r > 0 ? 2 : 0) +
+                      item("HorizontalSplitPosition", "int", c) + item("VerticalSplitPosition", "int", r) +
+                      item("ActiveSplitRange", "short",
+                           r > 0 && c > 0 ? 3
+                           : c > 0        ? 1
+                                          : 2) +
+                      item("PositionRight", "int", c) + item("PositionBottom", "int", r) +
+                      "</config:config-item-map-entry>";
         }
     }
-    return "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<office:document-settings xmlns:office=\"urn:oasis:names:tc:opendocument:xmlns:office:1.0\" "
-        "xmlns:config=\"urn:oasis:names:tc:opendocument:xmlns:config:1.0\" xmlns:ooo=\"http://openoffice.org/2004/office\" office:version=\"1.2\">"
-        "<office:settings><config:config-item-set config:name=\"ooo:view-settings\"><config:config-item-map-indexed config:name=\"Views\">"
-        "<config:config-item-map-entry><config:config-item config:name=\"ViewId\" config:type=\"string\">view1</config:config-item>"
-        "<config:config-item config:name=\"ActiveTable\" config:type=\"string\">" + dom::x(book.sheet().name) + "</config:config-item>"
-        "<config:config-item-map-named config:name=\"Tables\">" + tables + "</config:config-item-map-named></config:config-item-map-entry>"
-        "</config:config-item-map-indexed></config:config-item-set></office:settings></office:document-settings>";
+    return "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<office:document-settings "
+           "xmlns:office=\"urn:oasis:names:tc:opendocument:xmlns:office:1.0\" "
+           "xmlns:config=\"urn:oasis:names:tc:opendocument:xmlns:config:1.0\" "
+           "xmlns:ooo=\"http://openoffice.org/2004/office\" office:version=\"1.2\">"
+           "<office:settings><config:config-item-set "
+           "config:name=\"ooo:view-settings\"><config:config-item-map-indexed config:name=\"Views\">"
+           "<config:config-item-map-entry><config:config-item config:name=\"ViewId\" "
+           "config:type=\"string\">view1</config:config-item>"
+           "<config:config-item config:name=\"ActiveTable\" config:type=\"string\">" +
+           dom::x(book.sheet().name) +
+           "</config:config-item>"
+           "<config:config-item-map-named config:name=\"Tables\">" +
+           tables +
+           "</config:config-item-map-named></config:config-item-map-entry>"
+           "</config:config-item-map-indexed></config:config-item-set></office:settings></"
+           "office:document-settings>";
 }
 
 class Writer {
@@ -706,8 +774,11 @@ class Writer {
             }
             if (ref.starts_with("[") && ref.find('[', 1) == ref.npos && ref.ends_with("]")) {
                 const auto label = book_.labels.find(key);
-                names += "<table:named-range table:name=" + attr(label == book_.labels.end() ? key : label->second) + " table:base-cell-address=" +
-                         attr("$" + quote_sheet(book_.sheets[0]->name) + ".$A$1") + " table:cell-range-address=" + attr(ref.substr(1, ref.size() - 2)) + "/>";
+                names +=
+                    "<table:named-range table:name=" +
+                    attr(label == book_.labels.end() ? key : label->second) +
+                    " table:base-cell-address=" + attr("$" + quote_sheet(book_.sheets[0]->name) + ".$A$1") +
+                    " table:cell-range-address=" + attr(ref.substr(1, ref.size() - 2)) + "/>";
             }
         }
         if (!names.empty()) {
@@ -715,12 +786,19 @@ class Writer {
         }
         body_ += filters();
         return "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<office:document-content "
-               "xmlns:office=\"urn:oasis:names:tc:opendocument:xmlns:office:1.0\" xmlns:table=\"urn:oasis:names:tc:opendocument:xmlns:table:1.0\" "
-               "xmlns:text=\"urn:oasis:names:tc:opendocument:xmlns:text:1.0\" xmlns:style=\"urn:oasis:names:tc:opendocument:xmlns:style:1.0\" "
-               "xmlns:fo=\"urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0\" xmlns:number=\"urn:oasis:names:tc:opendocument:xmlns:datastyle:1.0\" "
-               "xmlns:draw=\"urn:oasis:names:tc:opendocument:xmlns:drawing:1.0\" xmlns:svg=\"urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0\" "
-               "xmlns:xlink=\"http://www.w3.org/1999/xlink\" xmlns:of=\"urn:oasis:names:tc:opendocument:xmlns:of:1.2\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\" office:version=\"1.2\">"
-               "<office:automatic-styles>" + styles_xml_ + "</office:automatic-styles><office:body><office:spreadsheet>" + body_ +
+               "xmlns:office=\"urn:oasis:names:tc:opendocument:xmlns:office:1.0\" "
+               "xmlns:table=\"urn:oasis:names:tc:opendocument:xmlns:table:1.0\" "
+               "xmlns:text=\"urn:oasis:names:tc:opendocument:xmlns:text:1.0\" "
+               "xmlns:style=\"urn:oasis:names:tc:opendocument:xmlns:style:1.0\" "
+               "xmlns:fo=\"urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0\" "
+               "xmlns:number=\"urn:oasis:names:tc:opendocument:xmlns:datastyle:1.0\" "
+               "xmlns:draw=\"urn:oasis:names:tc:opendocument:xmlns:drawing:1.0\" "
+               "xmlns:svg=\"urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0\" "
+               "xmlns:xlink=\"http://www.w3.org/1999/xlink\" "
+               "xmlns:of=\"urn:oasis:names:tc:opendocument:xmlns:of:1.2\" "
+               "xmlns:dc=\"http://purl.org/dc/elements/1.1/\" office:version=\"1.2\">"
+               "<office:automatic-styles>" +
+               styles_xml_ + "</office:automatic-styles><office:body><office:spreadsheet>" + body_ +
                "</office:spreadsheet></office:body></office:document-content>";
     }
 
@@ -736,27 +814,44 @@ class Writer {
     }
 
     static Bytes chart(const Chart& c) {
-        const std::string kind = c.kind == "pie" ? "circle" : c.kind == "line" || c.kind == "area" ? c.kind : "bar";
+        const std::string kind = c.kind == "pie"                        ? "circle"
+                                 : c.kind == "line" || c.kind == "area" ? c.kind
+                                                                        : "bar";
         std::string series, cats;
         for (const Series& q : c.series) {
             if (!q.vals.starts_with("=")) {
                 continue;
             }
             cats = cats.empty() && q.cats.starts_with("=") ? address(q.cats) : cats;
-            series += "<chart:series chart:class=\"chart:" + kind + "\" chart:values-cell-range-address=" + attr(address(q.vals)) +
-                      (q.name.starts_with("=") ? " chart:label-cell-address=" + attr(address(q.name)) : "") + "/>";
+            series += "<chart:series chart:class=\"chart:" + kind +
+                      "\" chart:values-cell-range-address=" + attr(address(q.vals)) +
+                      (q.name.starts_with("=") ? " chart:label-cell-address=" + attr(address(q.name)) : "") +
+                      "/>";
         }
-        return "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<office:document-content xmlns:office=\"urn:oasis:names:tc:opendocument:xmlns:office:1.0\" "
-               "xmlns:table=\"urn:oasis:names:tc:opendocument:xmlns:table:1.0\" xmlns:text=\"urn:oasis:names:tc:opendocument:xmlns:text:1.0\" "
-               "xmlns:style=\"urn:oasis:names:tc:opendocument:xmlns:style:1.0\" xmlns:chart=\"urn:oasis:names:tc:opendocument:xmlns:chart:1.0\" "
-               "xmlns:svg=\"urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0\" office:version=\"1.2\"><office:automatic-styles>"
-               "<style:style style:name=\"ch1\" style:family=\"chart\"><style:chart-properties chart:vertical=\"" + std::string(c.kind == "bar" ? "true" : "false") +
-               "\"/></style:style></office:automatic-styles><office:body><office:chart><chart:chart svg:width=\"14cm\" svg:height=\"7.5cm\" chart:class=\"chart:" +
-               kind + "\">" + (c.title.empty() ? "" : "<chart:title><text:p>" + dom::x(c.title) + "</text:p></chart:title>") +
-               (c.series.size() > 1 || kind == "circle" ? "<chart:legend chart:legend-position=\"end\"/>" : "") +
-               "<chart:plot-area chart:style-name=\"ch1\"><chart:axis chart:dimension=\"x\" chart:name=\"primary-x\">" +
+        return "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<office:document-content "
+               "xmlns:office=\"urn:oasis:names:tc:opendocument:xmlns:office:1.0\" "
+               "xmlns:table=\"urn:oasis:names:tc:opendocument:xmlns:table:1.0\" "
+               "xmlns:text=\"urn:oasis:names:tc:opendocument:xmlns:text:1.0\" "
+               "xmlns:style=\"urn:oasis:names:tc:opendocument:xmlns:style:1.0\" "
+               "xmlns:chart=\"urn:oasis:names:tc:opendocument:xmlns:chart:1.0\" "
+               "xmlns:svg=\"urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0\" "
+               "office:version=\"1.2\"><office:automatic-styles>"
+               "<style:style style:name=\"ch1\" style:family=\"chart\"><style:chart-properties "
+               "chart:vertical=\"" +
+               std::string(c.kind == "bar" ? "true" : "false") +
+               "\"/></style:style></office:automatic-styles><office:body><office:chart><chart:chart "
+               "svg:width=\"14cm\" svg:height=\"7.5cm\" chart:class=\"chart:" +
+               kind + "\">" +
+               (c.title.empty() ? ""
+                                : "<chart:title><text:p>" + dom::x(c.title) + "</text:p></chart:title>") +
+               (c.series.size() > 1 || kind == "circle" ? "<chart:legend chart:legend-position=\"end\"/>"
+                                                        : "") +
+               "<chart:plot-area chart:style-name=\"ch1\"><chart:axis chart:dimension=\"x\" "
+               "chart:name=\"primary-x\">" +
                (cats.empty() ? "" : "<chart:categories table:cell-range-address=" + attr(cats) + "/>") +
-               "</chart:axis><chart:axis chart:dimension=\"y\" chart:name=\"primary-y\"><chart:grid chart:class=\"major\"/></chart:axis>" + series +
+               "</chart:axis><chart:axis chart:dimension=\"y\" chart:name=\"primary-y\"><chart:grid "
+               "chart:class=\"major\"/></chart:axis>" +
+               series +
                "</chart:plot-area></chart:chart></office:chart></office:body></office:document-content>";
     }
 
@@ -769,8 +864,10 @@ class Writer {
             }
             const Area2& a = s->filter->area;
             const std::string where = quote_sheet(s->name) + ".";
-            out += "<table:database-range table:name=\"__Anonymous_Sheet_DB__" + std::to_string(n++) + "\" table:target-range-address=" +
-                   attr(where + cell_name(a.r1, a.c1) + ":" + where + cell_name(a.r2, a.c2)) + " table:display-filter-buttons=\"true\">";
+            out += "<table:database-range table:name=\"__Anonymous_Sheet_DB__" + std::to_string(n++) +
+                   "\" table:target-range-address=" +
+                   attr(where + cell_name(a.r1, a.c1) + ":" + where + cell_name(a.r2, a.c2)) +
+                   " table:display-filter-buttons=\"true\">";
             std::string conditions;
             for (const auto& [c, v] : s->filter->conditions) {
                 std::string text = v.is_number() ? str::shortest(v.number()) : to_text(v), op = "=";
@@ -781,18 +878,23 @@ class Writer {
                         break;
                     }
                 }
-                conditions += "<table:filter-condition table:field-number=\"" + std::to_string(c - a.c1) + "\" table:value=" + attr(text) +
-                              " table:operator=" + attr(op) + (numfmt::parse_number(text) ? " table:data-type=\"number\"" : "") + "/>";
+                conditions += "<table:filter-condition table:field-number=\"" + std::to_string(c - a.c1) +
+                              "\" table:value=" + attr(text) + " table:operator=" + attr(op) +
+                              (numfmt::parse_number(text) ? " table:data-type=\"number\"" : "") + "/>";
             }
             const bool several = s->filter->conditions.size() > 1;
-            out += conditions.empty() ? "" : std::string("<table:filter>") + (several ? "<table:filter-and>" : "") + conditions + (several ? "</table:filter-and>" : "") + "</table:filter>";
+            out += conditions.empty()
+                       ? ""
+                       : std::string("<table:filter>") + (several ? "<table:filter-and>" : "") + conditions +
+                             (several ? "</table:filter-and>" : "") + "</table:filter>";
             out += "</table:database-range>";
         }
         return out.empty() ? "" : "<table:database-ranges>" + out + "</table:database-ranges>";
     }
 
     std::string style_of(StylePtr full) {
-        const StylePtr look = full->extra == nullptr ? full : restyled(full, [](CellStyle& s) { s.extra = nullptr; });
+        const StylePtr look =
+            full->extra == nullptr ? full : restyled(full, [](CellStyle& s) { s.extra = nullptr; });
         if (look == plain()) {
             return "";
         }
@@ -804,19 +906,31 @@ class Writer {
             if (format != formats_.end()) {
                 data = format->second;
             } else {
-                const std::string name = "N" + std::to_string(formats_.size() + 100), xml = numfmt::to_odf(s.fmt, name);
+                const std::string name = "N" + std::to_string(formats_.size() + 100),
+                                  xml = numfmt::to_odf(s.fmt, name);
                 data = xml.empty() ? "" : name;
                 styles_xml_ += xml;
                 formats_[s.fmt] = data;
             }
-            styles_xml_ += "<style:style style:name=\"" + found->second + "\" style:family=\"table-cell\" style:parent-style-name=\"Default\"" +
-                           (data.empty() ? "" : " style:data-style-name=\"" + data + "\"") + "><style:table-cell-properties" +
-                           (s.fill.empty() ? "" : " fo:background-color=\"#" + looks::fill_rgb(s.fill) + "\"") + (s.wrap ? " fo:wrap-option=\"wrap\"" : "") +
-                           (s.border ? " fo:border=\"0.5pt solid #a0a0a0\"" : "") + "/><style:paragraph-properties" +
-                           (s.align.empty() ? "" : std::string(" fo:text-align=\"") + (s.align == "left" ? "start" : s.align == "right" ? "end" : "center") + "\"") +
-                           "/><style:text-properties" + (s.bold ? " fo:font-weight=\"bold\"" : "") + (s.italic ? " fo:font-style=\"italic\"" : "") +
-                           (s.underline ? " style:text-underline-style=\"solid\"" : "") + (s.color.empty() ? "" : " fo:color=\"#" + looks::font_rgb(s.color) + "\"") +
-                           "/></style:style>";
+            styles_xml_ +=
+                "<style:style style:name=\"" + found->second +
+                "\" style:family=\"table-cell\" style:parent-style-name=\"Default\"" +
+                (data.empty() ? "" : " style:data-style-name=\"" + data + "\"") +
+                "><style:table-cell-properties" +
+                (s.fill.empty() ? "" : " fo:background-color=\"#" + looks::fill_rgb(s.fill) + "\"") +
+                (s.wrap ? " fo:wrap-option=\"wrap\"" : "") +
+                (s.border ? " fo:border=\"0.5pt solid #a0a0a0\"" : "") + "/><style:paragraph-properties" +
+                (s.align.empty() ? ""
+                                 : std::string(" fo:text-align=\"") +
+                                       (s.align == "left"    ? "start"
+                                        : s.align == "right" ? "end"
+                                                             : "center") +
+                                       "\"") +
+                "/><style:text-properties" + (s.bold ? " fo:font-weight=\"bold\"" : "") +
+                (s.italic ? " fo:font-style=\"italic\"" : "") +
+                (s.underline ? " style:text-underline-style=\"solid\"" : "") +
+                (s.color.empty() ? "" : " fo:color=\"#" + looks::font_rgb(s.color) + "\"") +
+                "/></style:style>";
         }
         return found->second;
     }
@@ -824,8 +938,10 @@ class Writer {
     std::string width_of(int w) {
         const std::string name = "co" + std::to_string(w);
         if (widths_.insert(w).second) {
-            styles_xml_ += "<style:style style:name=\"" + name + "\" style:family=\"table-column\"><style:table-column-properties style:column-width=\"" +
-                           str::format("%.2fcm", w * 0.2) + "\"/></style:style>";
+            styles_xml_ +=
+                "<style:style style:name=\"" + name +
+                "\" style:family=\"table-column\"><style:table-column-properties style:column-width=\"" +
+                str::format("%.2fcm", w * 0.2) + "\"/></style:style>";
         }
         return name;
     }
@@ -841,17 +957,21 @@ class Writer {
             w = std::max(w, p.c + 1);
         }
         h = s.hidden_rows.empty() ? h : std::max(h, *s.hidden_rows.rbegin() + 1);
-        const int columns = std::max({w, 1, s.widths.empty() ? 0 : s.widths.rbegin()->first + 1, s.hidden_cols.empty() ? 0 : *s.hidden_cols.rbegin() + 1,
+        const int columns = std::max({w, 1, s.widths.empty() ? 0 : s.widths.rbegin()->first + 1,
+                                      s.hidden_cols.empty() ? 0 : *s.hidden_cols.rbegin() + 1,
                                       s.col_styles.empty() ? 0 : s.col_styles.rbegin()->first + 1});
         body_ += "<table:table table:name=" + attr(s.name) + ">";
         if (!s.charts.empty()) {
             body_ += "<table:shapes>";
             for (size_t i = 0; i < s.charts.size(); ++i) {
                 charts.push_back(chart(s.charts[i]));
-                body_ += str::format("<draw:frame draw:z-index=\"%d\" svg:width=\"14cm\" svg:height=\"7.5cm\" svg:x=\"%.1fcm\" svg:y=\"%.1fcm\">",
-                                     static_cast<int>(i), (s.size().second + 1) * 2.0, static_cast<double>(i) * 8 + 0.2) +
-                         "<draw:object xlink:href=\"./Object " + std::to_string(charts.size()) +
-                         "\" xlink:type=\"simple\" xlink:show=\"embed\" xlink:actuate=\"onLoad\"/></draw:frame>";
+                body_ +=
+                    str::format(
+                        "<draw:frame draw:z-index=\"%d\" svg:width=\"14cm\" svg:height=\"7.5cm\" "
+                        "svg:x=\"%.1fcm\" svg:y=\"%.1fcm\">",
+                        static_cast<int>(i), (s.size().second + 1) * 2.0, static_cast<double>(i) * 8 + 0.2) +
+                    "<draw:object xlink:href=\"./Object " + std::to_string(charts.size()) +
+                    "\" xlink:type=\"simple\" xlink:show=\"embed\" xlink:actuate=\"onLoad\"/></draw:frame>";
             }
             body_ += "</table:shapes>";
         }
@@ -859,7 +979,8 @@ class Writer {
             const auto own = s.widths.find(c);
             const auto look = s.col_styles.find(c);
             const std::string style = look == s.col_styles.end() ? "" : style_of(look->second);
-            body_ += "<table:table-column table:style-name=\"" + width_of(own == s.widths.end() ? kDefaultWidth : own->second) + "\"" +
+            body_ += "<table:table-column table:style-name=\"" +
+                     width_of(own == s.widths.end() ? kDefaultWidth : own->second) + "\"" +
                      (s.hidden_cols.contains(c) ? " table:visibility=\"collapse\"" : "") +
                      (style.empty() ? "" : " table:default-cell-style-name=\"" + style + "\"") + "/>";
         }
@@ -927,7 +1048,8 @@ class Writer {
         }
         std::string text = book_.shown(s, p.r, p.c).text;
         if (v.is_bool()) {
-            about += std::string(" office:value-type=\"boolean\" office:boolean-value=\"") + (v.boolean() ? "true" : "false") + "\"";
+            about += std::string(" office:value-type=\"boolean\" office:boolean-value=\"") +
+                     (v.boolean() ? "true" : "false") + "\"";
         } else if (v.is_number()) {
             about += number(v.number(), cell.style->fmt);
         } else if (!v.empty()) {
@@ -937,14 +1059,17 @@ class Writer {
         const char* tag = "table:table-cell";
         if (const Area2* m = s.merged(p.r, p.c)) {
             if (m->r1 == p.r && m->c1 == p.c) {
-                about += " table:number-columns-spanned=\"" + std::to_string(m->width()) + "\" table:number-rows-spanned=\"" + std::to_string(m->height()) + "\"";
+                about += " table:number-columns-spanned=\"" + std::to_string(m->width()) +
+                         "\" table:number-rows-spanned=\"" + std::to_string(m->height()) + "\"";
             } else {
                 tag = "table:covered-table-cell";
             }
         }
         const auto note = s.notes.find(p);
-        const std::string inner = (note == s.notes.end() ? "" : "<office:annotation>" + lines(note->second) + "</office:annotation>") +
-                                  (v.empty() ? "" : lines(text));
+        const std::string inner =
+            (note == s.notes.end() ? ""
+                                   : "<office:annotation>" + lines(note->second) + "</office:annotation>") +
+            (v.empty() ? "" : lines(text));
         body_ += std::string("<") + tag + about + (inner.empty() ? "/>" : ">" + inner + "</" + tag + ">");
     }
 
@@ -958,14 +1083,17 @@ class Writer {
             if (day->second && v >= 1 && when) {
                 const auto& t = when->time;
                 return " office:value-type=\"date\" office:date-value=\"" + dates::iso(when->date) +
-                       (t.seconds() > 0 ? str::format("T%02d:%02d:%02d", t.hour, t.minute, t.second) : "") + "\"";
+                       (t.seconds() > 0 ? str::format("T%02d:%02d:%02d", t.hour, t.minute, t.second) : "") +
+                       "\"";
             }
             if (v >= 0 && v < 1e6) {
                 const auto t = std::llround(v * 86400);
-                return " office:value-type=\"time\" office:time-value=\"" + str::format("PT%02lldH%02lldM%02lldS", t / 3600, t / 60 % 60, t % 60) + "\"";
+                return " office:value-type=\"time\" office:time-value=\"" +
+                       str::format("PT%02lldH%02lldM%02lldS", t / 3600, t / 60 % 60, t % 60) + "\"";
             }
         }
-        return std::string(" office:value-type=\"") + (fmt.find('%') != fmt.npos ? "percentage" : "float") + "\" office:value=\"" + str::shortest(v) + "\"";
+        return std::string(" office:value-type=\"") + (fmt.find('%') != fmt.npos ? "percentage" : "float") +
+               "\" office:value=\"" + str::shortest(v) + "\"";
     }
 
     static std::string lines(const std::string& text) {
@@ -975,7 +1103,9 @@ class Writer {
             const std::string safe = dom::x(line);
             for (size_t i = 0; i < safe.size(); ++i) {
                 const bool edge = i == 0 || i + 1 == safe.size() || safe[i + 1] == ' ';
-                out += safe[i] == '\t' ? "<text:tab/>" : safe[i] == ' ' && edge ? "<text:s/>" : std::string(1, safe[i]);
+                out += safe[i] == '\t'          ? "<text:tab/>"
+                       : safe[i] == ' ' && edge ? "<text:s/>"
+                                                : std::string(1, safe[i]);
             }
             out += "</text:p>";
         }
@@ -1037,7 +1167,8 @@ LostSet load_ods(Workbook& book, const Package& p) {
         } else if (name == "table:database-range") {
             ranges.push_back(in.take());
         } else if (name == "table:tracked-changes" || name == "office:forms" || name == "table:dde-links" ||
-                   name == "table:calculation-settings" || name == "table:data-pilot-tables" || name == "office:master-styles") {
+                   name == "table:calculation-settings" || name == "table:data-pilot-tables" ||
+                   name == "office:master-styles") {
             in.skip();
         }
     }
@@ -1076,9 +1207,11 @@ LostSet load_ods(Workbook& book, const Package& p) {
 Bytes dump_ods(const Workbook& book) {
     const std::string kind = "application/vnd.oasis.opendocument.";
     std::vector<zip::File> files;
-    std::string manifest = "<manifest:file-entry manifest:full-path=\"/\" manifest:media-type=\"" + kind + "spreadsheet\"/>";
+    std::string manifest =
+        "<manifest:file-entry manifest:full-path=\"/\" manifest:media-type=\"" + kind + "spreadsheet\"/>";
     const auto add = [&](const std::string& name, Bytes body) {
-        manifest += "<manifest:file-entry manifest:full-path=\"" + name + "\" manifest:media-type=\"text/xml\"/>";
+        manifest +=
+            "<manifest:file-entry manifest:full-path=\"" + name + "\" manifest:media-type=\"text/xml\"/>";
         files.push_back({name, std::move(body)});
     };
     files.push_back({"mimetype", kind + "spreadsheet", true});  // first and not compressed
@@ -1087,12 +1220,15 @@ Bytes dump_ods(const Workbook& book) {
     add("settings.xml", settings_out(book));
     for (size_t i = 0; i < writer.charts.size(); ++i) {
         const std::string folder = "Object " + std::to_string(i + 1) + "/";
-        manifest += "<manifest:file-entry manifest:full-path=\"" + folder + "\" manifest:media-type=\"" + kind + "chart\"/>";
+        manifest += "<manifest:file-entry manifest:full-path=\"" + folder + "\" manifest:media-type=\"" +
+                    kind + "chart\"/>";
         add(folder + "content.xml", std::move(writer.charts[i]));
     }
     files.push_back({"META-INF/manifest.xml",
-                     "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<manifest:manifest xmlns:manifest=\"urn:oasis:names:tc:opendocument:xmlns:manifest:1.0\" "
-                     "manifest:version=\"1.2\">" + manifest + "</manifest:manifest>"});
+                     "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<manifest:manifest "
+                     "xmlns:manifest=\"urn:oasis:names:tc:opendocument:xmlns:manifest:1.0\" "
+                     "manifest:version=\"1.2\">" +
+                         manifest + "</manifest:manifest>"});
     return zip::pack(files);
 }
 

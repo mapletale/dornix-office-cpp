@@ -16,7 +16,7 @@
 namespace dornix {
 
 struct Person {
-    struct Contact {  // a phone or an address of mail
+    struct Contact {       // a phone or an address of mail
         std::string kind;  // cell, work, home, fax, pager, main or nothing
         std::string value;
         bool operator==(const Contact&) const = default;
@@ -77,7 +77,9 @@ class Book final : public FileDoc {
     void changed() override { sorted_.reset(); }
 
     int add(Person person);  // inside of an Edit
-    void set(int number, Person person) { put(people, number, std::make_shared<const Person>(std::move(person))); }
+    void set(int number, Person person) {
+        put(people, number, std::make_shared<const Person>(std::move(person)));
+    }
     void erase(int number) { put(people, number, std::nullopt); }
 
     struct Entry {

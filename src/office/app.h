@@ -54,11 +54,11 @@ class App : public Program {
     using Command = std::function<void()>;
 
     // ------------------------------------------------------------ to be told by every program
-    virtual std::string title() const = 0;                    // in the menu bar
-    virtual DocPtr make_doc() const { return nullptr; }       // null: the program has no files
-    virtual FileKinds kinds() const { return {}; }            // that can be written, the usual one first
+    virtual std::string title() const = 0;               // in the menu bar
+    virtual DocPtr make_doc() const { return nullptr; }  // null: the program has no files
+    virtual FileKinds kinds() const { return {}; }       // that can be written, the usual one first
     virtual std::vector<MenuRows> menus() const { return {}; }
-    virtual TextView menu_letters() const { return U" "; }    // English, the first is of the menu ≡
+    virtual TextView menu_letters() const { return U" "; }  // English, the first is of the menu ≡
     virtual std::vector<FunctionKey> function_keys() const { return {}; }
     virtual bool is_checked(const std::string& /*command*/) const { return false; }
     virtual bool is_available(const std::string& /*command*/) const { return true; }
@@ -69,7 +69,7 @@ class App : public Program {
         Role role;
     };
     virtual std::vector<Part> status_parts() const { return {}; }  // on the right
-    virtual Text status_left(int width) const;  // cut to the width
+    virtual Text status_left(int width) const;                     // cut to the width
 
     virtual bool on_key(const Event&) { return false; }  // the own keys; true if the key was used
     virtual void on_mouse(const Mouse&) {}               // inside the window of the program
@@ -78,7 +78,7 @@ class App : public Program {
     virtual void opened(FileDoc&) {}
     virtual void saved(FileDoc&) {}
     virtual void reloaded(FileDoc& /*old*/, FileDoc& /*fresh*/) {}
-    virtual void doc_changed() {}  // another document is shown
+    virtual void doc_changed() {}               // another document is shown
     virtual bool may_switch() { return true; }  // finish what is being typed before a click elsewhere
 
     // ------------------------------------------------------------ helpers
@@ -115,11 +115,12 @@ class App : public Program {
     // Ask for a file to write. The extension says which format; without one, the first.
     std::optional<path> ask_path(const std::string& title, const Text& name, const FileKinds& kinds,
                                  const path& own = {});
-    void export_as(const std::string& title, const FileKinds& kinds, const std::function<Bytes(const std::string&)>& make,
-                   const std::string& name = {});
+    void export_as(const std::string& title, const FileKinds& kinds,
+                   const std::function<Bytes(const std::string&)>& make, const std::string& name = {});
     void write_over(const path& file, ByteView data);
     bool may_leave(const std::string& title);  // the new file will not have a password
-    std::optional<int> ask_int(const std::string& title, const std::string& label, int value, int lowest, int highest);
+    std::optional<int> ask_int(const std::string& title, const std::string& label, int value, int lowest,
+                               int highest);
     void print_text(const std::string& text);
     void check_other_programs();
 

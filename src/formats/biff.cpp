@@ -44,20 +44,28 @@ std::string quoted(const std::string& s) {
 
 Err error(int number) {
     switch (number) {
-        case 0: return Err::null;
-        case 7: return Err::div0;
-        case 15: return Err::value;
-        case 23: return Err::ref;
-        case 29: return Err::name;
-        case 36: return Err::num;
-        default: return Err::na;
+        case 0:
+            return Err::null;
+        case 7:
+            return Err::div0;
+        case 15:
+            return Err::value;
+        case 23:
+            return Err::ref;
+        case 29:
+            return Err::name;
+        case 36:
+            return Err::num;
+        default:
+            return Err::na;
     }
 }
 
 std::string built_in_name(int number) {
-    static constexpr const char* kNames[] = {"Consolidate_Area", "Auto_Open", "Auto_Close", "Extract", "Database", "Criteria", "Print_Area",
-                                             "Print_Titles", "Recorder", "Data_Form", "Auto_Activate", "Auto_Deactivate", "Sheet_Title",
-                                             "_FilterDatabase"};
+    static constexpr const char* kNames[] = {
+        "Consolidate_Area", "Auto_Open",       "Auto_Close",   "Extract",        "Database",
+        "Criteria",         "Print_Area",      "Print_Titles", "Recorder",       "Data_Form",
+        "Auto_Activate",    "Auto_Deactivate", "Sheet_Title",  "_FilterDatabase"};
     return number >= 0 && number < 14 ? kNames[number] : "Name";
 }
 
@@ -76,7 +84,8 @@ Decoder::Corner Decoder::corner(ByteView d, size_t i) const {
         return {r & 0x3FFF, u8(d, i + 2), (r & 0x8000) != 0, (r & 0x4000) != 0};
     }
     const int c = u16(d, i + (kind_ == 8 ? 2 : 4));
-    return {kind_ == 8 ? u16(d, i) : static_cast<int>(u32(d, i) & 0xFFFFF), c & 0x3FFF, (c & 0x8000) != 0, (c & 0x4000) != 0};
+    return {kind_ == 8 ? u16(d, i) : static_cast<int>(u32(d, i) & 0xFFFFF), c & 0x3FFF, (c & 0x8000) != 0,
+            (c & 0x4000) != 0};
 }
 
 std::pair<Decoder::Corner, Decoder::Corner> Decoder::area(ByteView d, size_t i) const {
@@ -128,7 +137,9 @@ std::string Decoder::prefix(size_t place) const {
         throw Unreadable("sheet");
     }
     const Span& s = places[place];
-    return s.what == Span::gone ? "#REF!" : s.what == Span::other_file ? "[1]Sheet!" : prefix(s.first, s.last);
+    return s.what == Span::gone         ? "#REF!"
+           : s.what == Span::other_file ? "[1]Sheet!"
+                                        : prefix(s.first, s.last);
 }
 
 std::string Decoder::table(unsigned number, unsigned flags, int c1, int c2, Place home) const {
@@ -137,7 +148,8 @@ std::string Decoder::table(unsigned number, unsigned flags, int c1, int c2, Plac
         throw Unreadable("table");
     }
     const Table& t = found->second;
-    const unsigned kind = flags & 3, which = flags >> 2 & 0x1F;  // 1 all, 2 headers, 4 data, 8 totals, 16 this row
+    const unsigned kind = flags & 3,
+                   which = flags >> 2 & 0x1F;  // 1 all, 2 headers, 4 data, 8 totals, 16 this row
     Area2 a = t.area;
     if (kind != 0) {
         a.c2 = a.c1 + (kind == 2 ? c2 : c1);
@@ -216,7 +228,8 @@ std::string Decoder::array(ByteView d, size_t& i) const {
 
 // ---------------------------------------------------------------- tokens
 std::string Decoder::text(ByteView d, ByteView extra, Place home, bool near) const {
-    static constexpr const char* kBinary[] = {"+", "-", "*", "/", "^", "&", "<", "<=", "=", ">=", ">", "<>", " ", ",", ":"};
+    static constexpr const char* kBinary[] = {
+        "+", "-", "*", "/", "^", "&", "<", "<=", "=", ">=", ">", "<>", " ", ",", ":"};
     std::vector<std::string> out;
     const auto pop = [&] {
         if (out.empty()) {
@@ -312,7 +325,8 @@ std::string Decoder::text(ByteView d, ByteView extra, Place home, bool near) con
             if (static_cast<size_t>(count) > out.size()) {
                 throw Unreadable("arguments");
             }
-            std::vector<std::string> args(std::make_move_iterator(out.end() - count), std::make_move_iterator(out.end()));
+            std::vector<std::string> args(std::make_move_iterator(out.end() - count),
+                                          std::make_move_iterator(out.end()));
             out.resize(out.size() - static_cast<size_t>(count));
             std::string name;
             if (base == 0x22 && number == 255) {  // its name is the first argument
@@ -374,7 +388,9 @@ std::string Decoder::text(ByteView d, ByteView extra, Place home, bool near) con
             const auto got = externals.find({n, static_cast<int>(name)});
             if (got != externals.end()) {
                 out.push_back(got->second);
-            } else if (static_cast<size_t>(n) < places.size() && places[static_cast<size_t>(n)].what == Span::own && name >= 1 && name <= names.size()) {
+            } else if (static_cast<size_t>(n) < places.size() &&
+                       places[static_cast<size_t>(n)].what == Span::own && name >= 1 &&
+                       name <= names.size()) {
                 out.push_back(names[name - 1]);
             } else {
                 throw Unreadable("name of another file");
@@ -384,7 +400,10 @@ std::string Decoder::text(ByteView d, ByteView extra, Place home, bool near) con
             if (k == 5) {  // the sheet is written in the reference itself
                 const int first = s16(d, i + 10), last = s16(d, i + 12);
                 const auto known = [&](int n) { return n >= 0 && static_cast<size_t>(n) < sheets.size(); };
-                head = s16(d, i) >= 0 ? "[1]Sheet!" : known(first) && known(last) ? prefix(sheets[static_cast<size_t>(first)], sheets[static_cast<size_t>(last)]) : "#REF!";
+                head = s16(d, i) >= 0 ? "[1]Sheet!"
+                       : known(first) && known(last)
+                           ? prefix(sheets[static_cast<size_t>(first)], sheets[static_cast<size_t>(last)])
+                           : "#REF!";
                 i += 14;
             } else {
                 head = base < 0x3C ? prefix(u16(d, i)) : "#REF!";

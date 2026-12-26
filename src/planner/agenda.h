@@ -21,7 +21,7 @@ struct When {
     auto operator<=>(const When&) const = default;
 
     dates::DateTime at(const dates::Time& usual = {}) const { return {date, time.value_or(usual)}; }
-    std::string text() const;  // as iCalendar writes it: 20261225T120000
+    std::string text() const;                                 // as iCalendar writes it: 20261225T120000
     static std::optional<When> parse(std::string_view text);  // "…Z" becomes local time
 };
 When operator+(const When& start, long long seconds);
@@ -39,8 +39,8 @@ struct Item {  // an event or a task
     std::optional<When> start = {};  // of a task: when it is due
     std::optional<When> end = {};    // after the last day, or the time
     std::string place = {}, notes = {}, category = {};
-    std::string rule = {};         // RRULE
-    std::vector<When> skip = {};   // of the repeated ones
+    std::string rule = {};             // RRULE
+    std::vector<When> skip = {};       // of the repeated ones
     std::optional<When> instead = {};  // this record stands for that one of a series
     std::optional<int> alarm = {};     // minutes before the start
     bool done = false;

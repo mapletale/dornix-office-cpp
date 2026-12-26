@@ -72,11 +72,15 @@ TEST_CASE("a calendar is written and read") {
 TEST_CASE("time zones are taken from the file, and kept") {
     const Bytes data =
         "BEGIN:VCALENDAR\r\nBEGIN:VTIMEZONE\r\nTZID:Far\r\n"
-        "BEGIN:STANDARD\r\nDTSTART:19701025T030000\r\nTZOFFSETTO:+0100\r\nRRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU\r\nEND:STANDARD\r\n"
-        "BEGIN:DAYLIGHT\r\nDTSTART:19700329T020000\r\nTZOFFSETTO:+0200\r\nRRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU\r\nEND:DAYLIGHT\r\n"
+        "BEGIN:STANDARD\r\nDTSTART:19701025T030000\r\nTZOFFSETTO:+0100\r\nRRULE:FREQ=YEARLY;BYMONTH=10;BYDAY="
+        "-1SU\r\nEND:STANDARD\r\n"
+        "BEGIN:DAYLIGHT\r\nDTSTART:19700329T020000\r\nTZOFFSETTO:+0200\r\nRRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-"
+        "1SU\r\nEND:DAYLIGHT\r\n"
         "END:VTIMEZONE\r\n"
-        "BEGIN:VEVENT\r\nUID:w\r\nDTSTART;TZID=Far:20261225T120000\r\nX-ODD;A=\"b;c\":keep me\r\nEND:VEVENT\r\n"
-        "BEGIN:VEVENT\r\nUID:s\r\nDTSTART;TZID=Far:20260725T120000\r\nDURATION:PT1H30M\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+        "BEGIN:VEVENT\r\nUID:w\r\nDTSTART;TZID=Far:20261225T120000\r\nX-ODD;A=\"b;c\":keep "
+        "me\r\nEND:VEVENT\r\n"
+        "BEGIN:VEVENT\r\nUID:s\r\nDTSTART;TZID=Far:20260725T120000\r\nDURATION:PT1H30M\r\nEND:VEVENT\r\nEND:"
+        "VCALENDAR\r\n";
     Agenda a;
     a.load(data, ".ics");
     REQUIRE(a.items.size() == 2);
@@ -119,9 +123,11 @@ TEST_CASE("tasks: open ones first, the overdue before the rest") {
 
 TEST_CASE("an address book keeps what it does not know") {
     Book b;
-    b.load("BEGIN:VCARD\r\nVERSION:3.0\r\nN:Иванов;Иван;Петрович;;\r\nFN:Иван Иванов\r\nitem1.TEL;TYPE=CELL:+7 900 000-00-00\r\n"
-           "EMAIL:i@example.com\r\nBDAY:1990-05-06\r\nX-ODD:keep me\r\nEND:VCARD\r\n",
-           ".vcf");
+    b.load(
+        "BEGIN:VCARD\r\nVERSION:3.0\r\nN:Иванов;Иван;Петрович;;\r\nFN:Иван Иванов\r\nitem1.TEL;TYPE=CELL:+7 "
+        "900 000-00-00\r\n"
+        "EMAIL:i@example.com\r\nBDAY:1990-05-06\r\nX-ODD:keep me\r\nEND:VCARD\r\n",
+        ".vcf");
     Book n;
     n.load(b.dump(".vcf"), ".vcf");
     REQUIRE(n.people.size() == 1);
@@ -135,9 +141,11 @@ TEST_CASE("an address book keeps what it does not know") {
 
 TEST_CASE("old address books: quoted-printable, no year in the birthday") {
     Book b;
-    b.load("BEGIN:VCARD\nVERSION:2.1\nN;CHARSET=UTF-8;ENCODING=QUOTED-PRINTABLE:=D0=9B=D0=B8;=D0=90=\n=D0=BD=D0=BD=D0=B0;;;\nTEL;CELL;PREF:123\n"
-           "BDAY:--0229\nEND:VCARD\n",
-           ".vcf");
+    b.load(
+        "BEGIN:VCARD\nVERSION:2.1\nN;CHARSET=UTF-8;ENCODING=QUOTED-PRINTABLE:=D0=9B=D0=B8;=D0=90=\n=D0=BD=D0="
+        "BD=D0=B0;;;\nTEL;CELL;PREF:123\n"
+        "BDAY:--0229\nEND:VCARD\n",
+        ".vcf");
     const Person& p = *b.people.at(1);
     CHECK(p.last == "Ли");
     CHECK(p.first == "Анна");
@@ -147,7 +155,9 @@ TEST_CASE("old address books: quoted-printable, no year in the birthday") {
 }
 
 TEST_CASE("people from a table, one from two records, labels") {
-    const auto people = people_of_table({{"Name", "Phone", "Email", "Odd"}, {"Ann Lee", "123 ::: 45", "a@example.com", "x"}, {"", "", "", "y"}});
+    const auto people = people_of_table({{"Name", "Phone", "Email", "Odd"},
+                                         {"Ann Lee", "123 ::: 45", "a@example.com", "x"},
+                                         {"", "", "", "y"}});
     REQUIRE(people.size() == 1);
     CHECK(people[0].last == "Lee");
     CHECK(people[0].phones.size() == 2);
@@ -161,5 +171,6 @@ TEST_CASE("people from a table, one from two records, labels") {
     CHECK(both.address.lines() == std::vector<std::string>{"Main st. 5", "10 York"});
     const auto shared = std::make_shared<const Person>(both);
     CHECK(envelope_labels({shared, shared, shared}, 2, 14, 4) ==
-          "Ann Lee       Ann Lee\nMain st. 5    Main st. 5\n10 York       10 York\n\nAnn Lee\nMain st. 5\n10 York\n\n");
+          "Ann Lee       Ann Lee\nMain st. 5    Main st. 5\n10 York       10 York\n\nAnn Lee\nMain st. 5\n10 "
+          "York\n\n");
 }

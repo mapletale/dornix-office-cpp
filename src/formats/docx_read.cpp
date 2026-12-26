@@ -137,7 +137,8 @@ class Reader {
                 lost_.insert(_s("comments"));
             } else if (el.is("w:ins") || el.is("w:del")) {
                 lost_.insert(_s("marks of changes"));
-            } else if (el.is("w:rPr") && (el.child("w:color") != nullptr || el.child("w:sz") != nullptr || el.child("w:highlight") != nullptr)) {
+            } else if (el.is("w:rPr") && (el.child("w:color") != nullptr || el.child("w:sz") != nullptr ||
+                                          el.child("w:highlight") != nullptr)) {
                 lost_.insert(_s("fonts and colors"));
             }
             return true;
@@ -170,8 +171,13 @@ class Reader {
         for (int i = 0; i < kMostParents && styles_.contains(id); ++i) {
             const Style& s = styles_.at(id);
             out.name = out.name.empty() ? s.name : out.name;
-            const bool by_name = s.name.size() == 9 && s.name.starts_with("heading ") && s.name[8] > '0' && s.name[8] <= '9';
-            out.level = out.level > 0 ? out.level : s.level > 0 ? s.level : by_name ? s.name[8] - '0' : s.name == "title" ? 1 : 0;
+            const bool by_name =
+                s.name.size() == 9 && s.name.starts_with("heading ") && s.name[8] > '0' && s.name[8] <= '9';
+            out.level = out.level > 0       ? out.level
+                        : s.level > 0       ? s.level
+                        : by_name           ? s.name[8] - '0'
+                        : s.name == "title" ? 1
+                                            : 0;
             out.numbers = out.numbers == nullptr ? s.numbers : out.numbers;
             id = s.based;
         }
@@ -194,7 +200,9 @@ class Reader {
     Align side(const Node* look) const {
         const Node* jc = look_of(look, "w:jc");
         const std::string value = jc == nullptr ? "" : jc->get("w:val");
-        return value == "center" ? Align::center : value == "right" || value == "end" ? Align::right : Align::left;
+        return value == "center"                    ? Align::center
+               : value == "right" || value == "end" ? Align::right
+                                                    : Align::left;
     }
 
     // ---------------------------------------------------------------- letters
@@ -261,7 +269,8 @@ class Reader {
         marks.strike = is_on(look, "w:strike");
         marks.underline = is_on(look, "w:u") && link.empty();
         const Node* named = child_of(look, "w:rStyle");
-        if (const auto style = styles_.find(named == nullptr ? "" : named->get("w:val")); style != styles_.end()) {
+        if (const auto style = styles_.find(named == nullptr ? "" : named->get("w:val"));
+            style != styles_.end()) {
             marks.bold = marks.bold || is_on(style->second.letters, "w:b");
             marks.italic = marks.italic || is_on(style->second.letters, "w:i");
         }
@@ -277,8 +286,10 @@ class Reader {
                 read_run(k, link, in_heading, out);
             } else if (k.is("w:hyperlink")) {
                 const auto found = relations_.find(k.get("r:id"));
-                read_runs(k, found != relations_.end() && found->second.outside ? found->second.target : link, in_heading, out);
-            } else if (is_one_of(k, {"w:ins", "w:smartTag", "w:sdt", "w:sdtContent", "w:fldSimple", "w:customXml", "w:moveTo", "w:bdo", "w:dir"})) {
+                read_runs(k, found != relations_.end() && found->second.outside ? found->second.target : link,
+                          in_heading, out);
+            } else if (is_one_of(k, {"w:ins", "w:smartTag", "w:sdt", "w:sdtContent", "w:fldSimple",
+                                     "w:customXml", "w:moveTo", "w:bdo", "w:dir"})) {
                 read_runs(k, link, in_heading, out);
             } else if (k.is("m:oMath") || k.is("m:oMathPara")) {
                 k.visit([&](const Node& n) {
@@ -362,7 +373,8 @@ class Reader {
                 });
                 row.push_back(std::move(inside));
                 if (const Node* span = cell->at("w:tcPr/w:gridSpan")) {
-                    row.resize(row.size() + static_cast<size_t>(std::clamp(span->number("w:val", 1) - 1, 0, 50)));
+                    row.resize(row.size() +
+                               static_cast<size_t>(std::clamp(span->number("w:val", 1) - 1, 0, 50)));
                 }
             }
             if (!row.empty()) {
@@ -410,7 +422,8 @@ class Reader {
         const std::string text = markup::plain(spans);
         const size_t page = text.find('\f');
         const Node* new_page = look_of(look, "w:pageBreakBefore");
-        if (new_page != nullptr && new_page->flag("w:val", true) && !blocks.empty() && blocks.back().kind != Block::page && page == text.npos) {
+        if (new_page != nullptr && new_page->flag("w:val", true) && !blocks.empty() &&
+            blocks.back().kind != Block::page && page == text.npos) {
             add_page();
         }
         if (page != text.npos) {
@@ -451,8 +464,11 @@ class Reader {
         } else {
             const Align align = side(look);
             const Node* ind = child_of(look, "w:ind");
-            const int left = ind == nullptr ? 0 : ind->number(ind->find("w:left") != nullptr ? "w:left" : "w:start") / kLetter;
-            blocks.push_back(Block::of_text(spans, align, align == Align::left && left >= kFarRight ? std::min(left, kFarthest) : 0));
+            const int left =
+                ind == nullptr ? 0
+                               : ind->number(ind->find("w:left") != nullptr ? "w:left" : "w:start") / kLetter;
+            blocks.push_back(Block::of_text(
+                spans, align, align == Align::left && left >= kFarRight ? std::min(left, kFarthest) : 0));
         }
     }
 
@@ -495,7 +511,7 @@ class Reader {
     Node root_, styles_part_;
     std::map<std::string, Package::Relation> relations_;
     std::map<std::string, Style> styles_;
-    std::map<std::string, std::map<int, Level>> formats_;     // of lists, by their number
+    std::map<std::string, std::map<int, Level>> formats_;  // of lists, by their number
     std::map<std::string, std::map<int, int>> counters_;
     std::vector<const Node*> notes_, boxes_;  // in the order of the text
     std::set<std::string> lost_;

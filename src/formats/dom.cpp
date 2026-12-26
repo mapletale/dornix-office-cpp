@@ -43,17 +43,29 @@ const char* usual_prefix(std::string_view uri) {
     if (const auto found = kKnown.find(uri); found != kKnown.end()) {
         return found->second;
     }
-    static const std::map<std::string, const char*, std::less<>> kOdf = {
-        {"office", "office"}, {"text", "text"}, {"table", "table"}, {"style", "style"}, {"drawing", "draw"},
-        {"presentation", "presentation"}, {"datastyle", "number"}, {"xsl-fo-compatible", "fo"},
-        {"svg-compatible", "svg"}, {"manifest", "manifest"}, {"config", "config"}, {"meta", "meta"},
-        {"chart", "chart"}, {"form", "form"}, {"script", "script"}, {"dr3d", "dr3d"}, {"of", "of"}};
+    static const std::map<std::string, const char*, std::less<>> kOdf = {{"office", "office"},
+                                                                         {"text", "text"},
+                                                                         {"table", "table"},
+                                                                         {"style", "style"},
+                                                                         {"drawing", "draw"},
+                                                                         {"presentation", "presentation"},
+                                                                         {"datastyle", "number"},
+                                                                         {"xsl-fo-compatible", "fo"},
+                                                                         {"svg-compatible", "svg"},
+                                                                         {"manifest", "manifest"},
+                                                                         {"config", "config"},
+                                                                         {"meta", "meta"},
+                                                                         {"chart", "chart"},
+                                                                         {"form", "form"},
+                                                                         {"script", "script"},
+                                                                         {"dr3d", "dr3d"},
+                                                                         {"of", "of"}};
     const auto odf = [&](std::string_view rest) -> const char* {
         const auto found = kOdf.find(rest);
         return found == kOdf.end() ? nullptr : found->second;
     };
-    for (const std::string_view head : {"urn:oasis:names:tc:opendocument:xmlns:", "http://openoffice.org/2000/",
-                                        "http://openoffice.org/2001/"}) {
+    for (const std::string_view head : {"urn:oasis:names:tc:opendocument:xmlns:",
+                                        "http://openoffice.org/2000/", "http://openoffice.org/2001/"}) {
         if (uri.starts_with(head)) {
             const std::string_view rest = uri.substr(head.size());
             return odf(rest.substr(0, rest.find(':')));
@@ -64,8 +76,8 @@ const char* usual_prefix(std::string_view uri) {
         const std::string_view rest = uri.substr(kStrict.size());
         const size_t slash = rest.find('/');
         if (slash != rest.npos) {
-            return usual_prefix("http://schemas.openxmlformats.org/" + std::string(rest.substr(0, slash)) + "/2006" +
-                                std::string(rest.substr(slash)));
+            return usual_prefix("http://schemas.openxmlformats.org/" + std::string(rest.substr(0, slash)) +
+                                "/2006" + std::string(rest.substr(slash)));
         }
     }
     return nullptr;
@@ -85,7 +97,8 @@ void unescape(std::string_view s, std::string& out) {
             return;
         }
         const size_t end = s.find(';', at);
-        const std::string_view name = end == s.npos || end - at > 12 ? std::string_view() : s.substr(at + 1, end - at - 1);
+        const std::string_view name =
+            end == s.npos || end - at > 12 ? std::string_view() : s.substr(at + 1, end - at - 1);
         from = end + 1;
         if (name == "lt") {
             out += '<';
@@ -99,7 +112,8 @@ void unescape(std::string_view s, std::string& out) {
             out += '\'';
         } else if (name.size() > 1 && name[0] == '#') {
             const bool hex = name[1] == 'x' || name[1] == 'X';
-            const long code = std::strtol(std::string(name.substr(hex ? 2 : 1)).c_str(), nullptr, hex ? 16 : 10);
+            const long code =
+                std::strtol(std::string(name.substr(hex ? 2 : 1)).c_str(), nullptr, hex ? 16 : 10);
             const bool good = (code >= 32 && code < 0xD800) || code == 9 || code == 10 || code == 13 ||
                               (code > 0xDFFF && code < 0x110000);
             if (good) {
@@ -153,7 +167,8 @@ int Node::number(std::string_view attribute, int otherwise) const {
 
 bool Node::flag(std::string_view attribute, bool otherwise) const {
     const std::string* found = find(attribute);
-    return found == nullptr ? otherwise : !(*found == "0" || *found == "false" || *found == "off" || *found == "none");
+    return found == nullptr ? otherwise
+                            : !(*found == "0" || *found == "false" || *found == "off" || *found == "none");
 }
 
 void Node::set(const std::string& attribute, std::string value) {
@@ -257,7 +272,8 @@ std::string Scanner::canonical(std::string_view raw, bool attribute) const {
 void Scanner::read_tag() {
     const auto word = [&] {
         const size_t from = at_;
-        while (at_ < data_.size() && !is_space(data_[at_]) && data_[at_] != '=' && data_[at_] != '>' && data_[at_] != '/') {
+        while (at_ < data_.size() && !is_space(data_[at_]) && data_[at_] != '=' && data_[at_] != '>' &&
+               data_[at_] != '/') {
             ++at_;
         }
         return data_.substr(from, at_ - from);
@@ -373,7 +389,8 @@ Scanner::Event Scanner::next() {
                 raw.remove_suffix(1);
             }
             at_ = std::min(to + 1, data_.size());
-            const auto found = std::find_if(open_.rbegin(), open_.rend(), [&](const Open& o) { return o.raw == raw; });
+            const auto found =
+                std::find_if(open_.rbegin(), open_.rend(), [&](const Open& o) { return o.raw == raw; });
             if (found == open_.rend()) {
                 continue;  // there was no such start
             }
@@ -413,9 +430,14 @@ Node Scanner::take() {
                 path.back()->kids.push_back(std::move(node_));
                 path.push_back(&path.back()->kids.back());
                 break;
-            case end: path.pop_back(); break;
-            case text: path.back()->kids.push_back(Node{"", std::move(text_), {}, {}}); break;
-            case done: return root;
+            case end:
+                path.pop_back();
+                break;
+            case text:
+                path.back()->kids.push_back(Node{"", std::move(text_), {}, {}});
+                break;
+            case done:
+                return root;
         }
     }
     return root;
@@ -477,7 +499,8 @@ std::string x(std::string_view s) {
             out += "&gt;";
         } else if (c < 32 && c != '\t' && c != '\n' && c != '\r') {
             continue;
-        } else if (c == 0xEF && i + 2 < s.size() && s[i + 1] == '\xBF' && (s[i + 2] == '\xBE' || s[i + 2] == '\xBF')) {
+        } else if (c == 0xEF && i + 2 < s.size() && s[i + 1] == '\xBF' &&
+                   (s[i + 2] == '\xBE' || s[i + 2] == '\xBF')) {
             i += 2;  // U+FFFE and U+FFFF
         } else {
             out += static_cast<char>(c);
@@ -487,7 +510,8 @@ std::string x(std::string_view s) {
 }
 
 std::string attr(std::string_view s) {
-    return "\"" + str::replace(str::replace(str::replace(x(s), "\"", "&quot;"), "\n", "&#10;"), "\t", "&#9;") + "\"";
+    return "\"" +
+           str::replace(str::replace(str::replace(x(s), "\"", "&quot;"), "\n", "&#10;"), "\t", "&#9;") + "\"";
 }
 
 Bytes write(const Node& node) {

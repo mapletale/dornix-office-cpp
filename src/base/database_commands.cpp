@@ -14,7 +14,8 @@ std::vector<std::string> sorted_names(const auto& map) {
     for (const auto& [name, value] : map) {
         out.push_back(name);
     }
-    std::sort(out.begin(), out.end(), [](const std::string& a, const std::string& b) { return str::lower(a) < str::lower(b); });
+    std::sort(out.begin(), out.end(),
+              [](const std::string& a, const std::string& b) { return str::lower(a) < str::lower(b); });
     return out;
 }
 
@@ -81,7 +82,8 @@ void Database::add_commands() {
         }
     });
     command("find", [this] {
-        const auto typed = ui().prompt(say("Search"), say("&Find:"), wide(last_find_), office_.state.history("find"));
+        const auto typed =
+            ui().prompt(say("Search"), say("&Find:"), wide(last_find_), office_.state.history("find"));
         if (typed && !typed->empty()) {
             last_find_ = narrow(*typed);
             office_.state.add_history("find", *typed, doc().lock != nullptr);
@@ -201,7 +203,9 @@ void Database::paste(const std::string& pasted) {
 }
 
 void Database::tell_added(size_t count, int bad) {
-    message(str::say("Records added: %d", count) + (bad > 0 ? "  " + str::say("values that did not fit: %d", bad) : ""), bad > 0);
+    message(str::say("Records added: %d", count) +
+                (bad > 0 ? "  " + str::say("values that did not fit: %d", bad) : ""),
+            bad > 0);
 }
 
 void Database::find(bool next) {
@@ -240,7 +244,8 @@ void Database::set_query(const CardQuery& query) {
 void Database::ask_filter() {
     constexpr size_t kTests = 4;
     CardQuery query = cards().query;
-    std::vector<CardTest> tests = query.tests.empty() ? std::vector<CardTest>{{field().name, "has", ""}} : query.tests;
+    std::vector<CardTest> tests =
+        query.tests.empty() ? std::vector<CardTest>{{field().name, "has", ""}} : query.tests;
     tests.resize(kTests, {"", "has", ""});
     Form form(ui(), _s("Filter"), 64);
     for (size_t k = 0; k < kTests; ++k) {
@@ -249,7 +254,8 @@ void Database::ask_filter() {
             .choice("o" + n, _s("  condition:"), card_operations(), tests[k].operation)
             .edit("v" + n, _s("  value:"), tests[k].text);
     }
-    form.choice("any", _s("Records that fit:"), {{"", _s("all conditions")}, {"1", _s("at least one")}}, query.any ? "1" : "");
+    form.choice("any", _s("Records that fit:"), {{"", _s("all conditions")}, {"1", _s("at least one")}},
+                query.any ? "1" : "");
     if (!form.focus(2).run()) {
         return;
     }
@@ -258,7 +264,8 @@ void Database::ask_filter() {
     for (size_t k = 0; k < kTests; ++k) {
         const std::string n = std::to_string(k);
         const CardTest test{form["f" + n], form["o" + n], form.trimmed("v" + n)};
-        const bool needs_text = test.operation == "has" || test.operation.starts_with('<') || test.operation.starts_with('>');
+        const bool needs_text =
+            test.operation == "has" || test.operation.starts_with('<') || test.operation.starts_with('>');
         if (!test.field.empty() && (!test.text.empty() || !needs_text || test.operation == "<>")) {
             query.tests.push_back(test);
         }
@@ -302,7 +309,8 @@ void Database::ask_order() {
     Form form(ui(), _s("Sort"), 60);
     for (size_t k = 0; k < kLevels; ++k) {
         const std::string n = std::to_string(k);
-        form.choice("f" + n, k == 0 ? _s("Sort by:") : _s("then by:"), field_items(_s("(no)")), order[k].field)
+        form.choice("f" + n, k == 0 ? _s("Sort by:") : _s("then by:"), field_items(_s("(no)")),
+                    order[k].field)
             .check("d" + n, _s("from the largest to the smallest"), order[k].descending);
     }
     if (!form.run()) {
@@ -371,7 +379,8 @@ void Database::fill() {
     if (f.is_formula() || rows().empty()) {
         return;
     }
-    const auto typed = ui().prompt(say("Fill"), say("&New value:"), {}, {}, 60, say("Field \"%s\", records: %d", f.name, rows().size()));
+    const auto typed = ui().prompt(say("Fill"), say("&New value:"), {}, {}, 60,
+                                   say("Field \"%s\", records: %d", f.name, rows().size()));
     if (!typed) {
         return;
     }
@@ -388,10 +397,12 @@ void Database::fill() {
 }
 
 // ================================================================ fields
-std::optional<CardField> Database::field_form(const std::string& title, const CardField& f, std::optional<size_t> own) {
+std::optional<CardField> Database::field_form(const std::string& title, const CardField& f,
+                                              std::optional<size_t> own) {
     const Cards& d = cards();
     Form form(ui(), title, 68);
-    form.about(_s("The list is for the kind \"one of a list\"; a formula has names of fields in brackets: [Price]*[Count]. "
+    form.about(_s("The list is for the kind \"one of a list\"; a formula has names of fields in brackets: "
+                  "[Price]*[Count]. "
                   "The usual value is put into new records; = is today."))
         .edit("name", _s("&Name:"), f.name)
         .choice("type", _s("&Kind:"), field_types(), f.type)
@@ -418,7 +429,9 @@ std::optional<CardField> Database::field_form(const std::string& title, const Ca
             }
         }
         const std::string digits = typed.trimmed("digits");
-        return digits.empty() || (str::is_digits(digits) && str::to_int(digits, 99) <= 10) ? "" : _s("Not a suitable number");
+        return digits.empty() || (str::is_digits(digits) && str::to_int(digits, 99) <= 10)
+                   ? ""
+                   : _s("Not a suitable number");
     });
     if (!form.run()) {
         return std::nullopt;
@@ -429,7 +442,8 @@ std::optional<CardField> Database::field_form(const std::string& title, const Ca
     out.choices.clear();
     for (const std::string& part : str::split(form["choices"], ',')) {
         const std::string choice = str::trim(part);
-        if (!choice.empty() && std::find(out.choices.begin(), out.choices.end(), choice) == out.choices.end()) {
+        if (!choice.empty() &&
+            std::find(out.choices.begin(), out.choices.end(), choice) == out.choices.end()) {
             out.choices.push_back(choice);
         }
     }
@@ -446,7 +460,9 @@ void Database::edit_field() {
         return;
     }
     const int lost = f->type != field().type ? cards().misfits(c_, *f) : 0;
-    if (lost > 0 && !confirm(ui(), _s("Field"), str::say("%d value(s) do not fit the new kind and will be lost. Continue?", lost), 1)) {
+    if (lost > 0 &&
+        !confirm(ui(), _s("Field"),
+                 str::say("%d value(s) do not fit the new kind and will be lost. Continue?", lost), 1)) {
         return;
     }
     const Cards::Edit edit(cards());
@@ -466,7 +482,8 @@ void Database::delete_field() {
             users.push_back(f.name);
         }
     }
-    const auto full = std::count_if(d.records.begin(), d.records.end(), [&](const auto& r) { return !(*r.second)[c_].empty(); });
+    const auto full = std::count_if(d.records.begin(), d.records.end(),
+                                    [&](const auto& r) { return !(*r.second)[c_].empty(); });
     std::string text = str::say("Delete the field \"%s\" with %d value(s)?", name, full);
     if (!users.empty()) {
         text += "\n" + str::say("It is used by the formulas: %s", str::join(users, ", "));
@@ -506,9 +523,11 @@ void Database::list_fields() {
     }
     std::vector<std::vector<std::string>> items;
     for (const CardField& f : cards().fields) {
-        items.push_back({f.name, types[f.type], f.formula.empty() ? str::join(f.choices, ", ") : cards().show_formula(f)});
+        items.push_back({f.name, types[f.type],
+                         f.formula.empty() ? str::join(f.choices, ", ") : cards().show_formula(f)});
     }
-    if (const auto i = choose_row(ui(), _s("Fields"), items, {_s("Name"), _s("Kind"), _s("List or formula")}, c_)) {
+    if (const auto i =
+            choose_row(ui(), _s("Fields"), items, {_s("Name"), _s("Kind"), _s("List or formula")}, c_)) {
         c_ = *i;
         card_ = card_ || field().hidden;
     }
@@ -541,9 +560,12 @@ std::optional<CardReport> Database::report_form(const std::string& title, const 
         const bool is_in = std::find(about.fields.begin(), about.fields.end(), name) != about.fields.end();
         const auto total = about.totals.find(name);
         form.choice("t" + std::to_string(k), str::clip(name, 26) + ":", totals,
-                    !is_in ? "-" : total == about.totals.end() ? "" : total->second);
+                    !is_in                        ? "-"
+                    : total == about.totals.end() ? ""
+                                                  : total->second);
     }
-    form.verify([](const Form& f) { return f.trimmed("title").empty() ? _s("The report needs a name") : ""; });
+    form.verify(
+        [](const Form& f) { return f.trimmed("title").empty() ? _s("The report needs a name") : ""; });
     if (!form.run()) {
         return std::nullopt;
     }
@@ -587,8 +609,10 @@ void Database::choose_report() {
     }
     std::vector<Text> items = wide_all(names);
     items.push_back(say("New report..."));
-    const auto choice = ui().choose_or_delete(
-        {.title = say("Reports"), .items = items, .hint = say("Enter - show   Del - delete"), .can_delete = true});
+    const auto choice = ui().choose_or_delete({.title = say("Reports"),
+                                               .items = items,
+                                               .hint = say("Enter - show   Del - delete"),
+                                               .can_delete = true});
     if (!choice) {
         return;
     }
@@ -619,9 +643,11 @@ std::string Database::report_text(const std::string& name) const {
     }
     std::vector<int> widths(right.size());
     for (const Cards::Line& line : lines) {
-        if (line.kind == Cards::Line::head || line.kind == Cards::Line::row || line.kind == Cards::Line::total) {
+        if (line.kind == Cards::Line::head || line.kind == Cards::Line::row ||
+            line.kind == Cards::Line::total) {
             for (size_t i = 0; i < widths.size(); ++i) {
-                widths[i] = std::max(widths[i], std::min(40, str::width(str::replace(line.texts[i], "\n", " "))));
+                widths[i] =
+                    std::max(widths[i], std::min(40, str::width(str::replace(line.texts[i], "\n", " "))));
             }
         }
     }
@@ -656,8 +682,9 @@ void Database::show_report(const std::string& name) {
     const std::string text = report_text(name);
     ui().view_text(wide(name), wide(text));
     const std::string bare = str::replace(text, "## ", "");
-    const auto next = choose_one(ui(), name, {_s("Close"), _s("Into the text editor"), _s("Print..."), _s("To a file: HTML, CSV..."),
-                                              _s("Change the report...")});
+    const auto next = choose_one(ui(), name,
+                                 {_s("Close"), _s("Into the text editor"), _s("Print..."),
+                                  _s("To a file: HTML, CSV..."), _s("Change the report...")});
     if (next == 1) {
         office_.new_text(*this, wide(name), wide(bare));
     } else if (next == 2) {
@@ -669,8 +696,9 @@ void Database::show_report(const std::string& name) {
                 table.push_back(line.texts);
             }
         }
-        export_as(name, {{".html", "HTML"}, {".csv", "CSV"}},
-                  [&](const std::string& ext) { return ext == ".html" ? html_of(name, table) : csv_of(table); });
+        export_as(name, {{".html", "HTML"}, {".csv", "CSV"}}, [&](const std::string& ext) {
+            return ext == ".html" ? html_of(name, table) : csv_of(table);
+        });
     } else if (next == 4) {
         if (const auto about = report_form(name, cards().reports.at(name))) {
             {
@@ -705,11 +733,13 @@ void Database::import_table() {
             names.push_back(f.name);
         }
     }
-    const int answer = now.records.empty() || names.empty()
-                           ? 1
-                           : ui().ask({say("Import"),
-                                       say("Add the records to this database?\nFields with the same names: %s", str::join(names, ", ")),
-                                       {say("&Add here"), say("&New database")}});
+    const int answer =
+        now.records.empty() || names.empty()
+            ? 1
+            : ui().ask({say("Import"),
+                        say("Add the records to this database?\nFields with the same names: %s",
+                            str::join(names, ", ")),
+                        {say("&Add here"), say("&New database")}});
     if (answer < 0) {
         return;
     }

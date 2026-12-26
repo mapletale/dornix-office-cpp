@@ -12,7 +12,11 @@ using namespace dornix;
 namespace {
 
 std::string shown(const Value& v) {
-    return v.empty() ? "-" : v.is_text() ? v.text() : v.is_error() ? code(v.error()) : v.is_bool() ? (v.boolean() ? "TRUE" : "FALSE") : str::shortest(v.number());
+    return v.empty()      ? "-"
+           : v.is_text()  ? v.text()
+           : v.is_error() ? code(v.error())
+           : v.is_bool()  ? (v.boolean() ? "TRUE" : "FALSE")
+                          : str::shortest(v.number());
 }
 
 std::string values(const Workbook& book, size_t n = 0) {
@@ -116,17 +120,24 @@ TEST_CASE("CSV: separators, quotes, codes and numbers") {
 }
 
 TEST_CASE("SYLK and DIF") {
-    CHECK(values_of("ID;PWXL;N;E\r\nP;PGeneral\r\nP;P0.00\r\nC;Y1;X1;K\"Name;; first\"\r\nC;X2;K2\r\nF;P1;FF2G;X3\r\nC;K6;ERC[-1]*3\r\n"
+    CHECK(values_of("ID;PWXL;N;E\r\nP;PGeneral\r\nP;P0.00\r\nC;Y1;X1;K\"Name;; "
+                    "first\"\r\nC;X2;K2\r\nF;P1;FF2G;X3\r\nC;K6;ERC[-1]*3\r\n"
                     "C;Y2;X2;K5;ESUM(R1C2:R[-1]C[1])\r\nC;X3;KTRUE\r\nE\r\n",
                     ".slk") == "Name; first|2|6\n-|8|TRUE");
-    CHECK(values_of("TABLE\r\n0,1\r\n\"EXCEL\"\r\nVECTORS\r\n0,2\r\n\"\"\r\nTUPLES\r\n0,2\r\n\"\"\r\nDATA\r\n0,0\r\n\"\"\r\n-1,0\r\nBOT\r\n1,0\r\n"
-                    "\"a \"\"b\"\"\"\r\n0,1.5\r\nV\r\n-1,0\r\nBOT\r\n0,1\r\nTRUE\r\n0,0\r\nNA\r\n-1,0\r\nEOD\r\n",
-                    ".dif") == "a \"b\"|1.5\nTRUE|#N/A");
+    CHECK(values_of(
+              "TABLE\r\n0,1\r\n\"EXCEL\"\r\nVECTORS\r\n0,2\r\n\"\"\r\nTUPLES\r\n0,2\r\n\"\"\r\nDATA\r\n0,"
+              "0\r\n\"\"\r\n-1,0\r\nBOT\r\n1,0\r\n"
+              "\"a \"\"b\"\"\"\r\n0,1.5\r\nV\r\n-1,0\r\nBOT\r\n0,1\r\nTRUE\r\n0,0\r\nNA\r\n-1,0\r\nEOD\r\n",
+              ".dif") == "a \"b\"|1.5\nTRUE|#N/A");
 }
 
 TEST_CASE("formulas with places like R1C1") {
-    for (const auto& [r1c1, a1] : {std::pair("R[-1]C*2", "C4*2"), {"SUM(R1C1:R[2]C[-1])", "SUM($A$1:B7)"}, {"\"R1C1\"&RC1", "\"R1C1\"&$A5"},
-                                   {"'R1C1'!R1C1", "'R1C1'!$A$1"}, {"SUM(C)+SUM(R2)", "SUM(C:C)+SUM($2:$2)"}, {"ROUND(RC[1],0)", "ROUND(D5,0)"}}) {
+    for (const auto& [r1c1, a1] : {std::pair("R[-1]C*2", "C4*2"),
+                                   {"SUM(R1C1:R[2]C[-1])", "SUM($A$1:B7)"},
+                                   {"\"R1C1\"&RC1", "\"R1C1\"&$A5"},
+                                   {"'R1C1'!R1C1", "'R1C1'!$A$1"},
+                                   {"SUM(C)+SUM(R2)", "SUM(C:C)+SUM($2:$2)"},
+                                   {"ROUND(RC[1],0)", "ROUND(D5,0)"}}) {
         Workbook book;
         book.load(std::string("ID;P\nC;Y5;X3;K0;E") + r1c1 + "\nE\n", ".slk");
         CHECK(book.sheets[0]->cell(4, 2)->v == Value(std::string("=") + a1));
@@ -150,11 +161,20 @@ TEST_CASE("XML of Excel 2003") {
 }
 
 TEST_CASE("smart tables become places") {
-    const std::map<std::string, sheetio::Table> tables = {{"sales", {"One", {1, 0, 4, 2}, 1, 1, {"name", "price", "a [b]"}}}};
-    for (const auto& [f, want] : {std::pair("=SUM(Sales[Price])", "=SUM($B$3:$B$4)"), {"=Sales[[#This Row],[Price]]*2", "=$B4*2"}, {"=SUM(Sales)", "=SUM($A$3:$C$4)"},
-                                  {"=Sales[[#Totals],[Price]]", "=$B$5"}, {"=Sales[[#Headers],[Name]:[Price]]", "=$A$2:$B$2"}, {"=Sales[Nothing]", "=#REF!"},
-                                  {"=\"Sales[Price]\"", "=\"Sales[Price]\""}, {"=SUM(Sales[a '[b']])", "=SUM($C$3:$C$4)"}, {"=Sales!A1", "=Sales!A1"},
-                                  {"=[@Price]", "=[@Price]"}, {"=Sales[@Price]", "=$B4"}, {"=Sales[@[a '[b']]]", "=$C4"}}) {
+    const std::map<std::string, sheetio::Table> tables = {
+        {"sales", {"One", {1, 0, 4, 2}, 1, 1, {"name", "price", "a [b]"}}}};
+    for (const auto& [f, want] : {std::pair("=SUM(Sales[Price])", "=SUM($B$3:$B$4)"),
+                                  {"=Sales[[#This Row],[Price]]*2", "=$B4*2"},
+                                  {"=SUM(Sales)", "=SUM($A$3:$C$4)"},
+                                  {"=Sales[[#Totals],[Price]]", "=$B$5"},
+                                  {"=Sales[[#Headers],[Name]:[Price]]", "=$A$2:$B$2"},
+                                  {"=Sales[Nothing]", "=#REF!"},
+                                  {"=\"Sales[Price]\"", "=\"Sales[Price]\""},
+                                  {"=SUM(Sales[a '[b']])", "=SUM($C$3:$C$4)"},
+                                  {"=Sales!A1", "=Sales!A1"},
+                                  {"=[@Price]", "=[@Price]"},
+                                  {"=Sales[@Price]", "=$B4"},
+                                  {"=Sales[@[a '[b']]]", "=$C4"}}) {
         CHECK(sheetio::without_tables(f, tables, "One", 3) == want);
     }
     CHECK(sheetio::without_tables("=SUM(Sales[Price])", tables, "Two", 3) == "=SUM(One!$B$3:$B$4)");
@@ -172,10 +192,13 @@ xmlns:office="http://openoffice.org/2000/office" xmlns:text="http://openoffice.o
 }
 
 TEST_CASE("the answer of the file is shown where we cannot calculate") {
-    const Bytes data = zip::pack({{"xl/workbook.xml", R"(<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+    const Bytes data = zip::pack(
+        {{"xl/workbook.xml", R"(<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"
 xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="S" sheetId="1" r:id="rId1"/></sheets></workbook>)"},
-                                  {"xl/_rels/workbook.xml.rels", R"(<Relationships><Relationship Id="rId1" Type="x/worksheet" Target="s.xml"/></Relationships>)"},
-                                  {"xl/s.xml", R"(<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1">
+         {"xl/_rels/workbook.xml.rels",
+          R"(<Relationships><Relationship Id="rId1" Type="x/worksheet" Target="s.xml"/></Relationships>)"},
+         {"xl/s.xml",
+          R"(<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1">
 <c r="A1"><f>OTHERPROGRAM(1)</f><v>41</v></c></row><row r="2"><c r="A2"><f>A1+1</f><v>0</v></c></row></sheetData></worksheet>)"}});
     CHECK(values_of(data, ".xlsx") == "41\n42");
 }

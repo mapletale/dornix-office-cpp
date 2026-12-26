@@ -45,7 +45,7 @@ class SlideView {
     Style ink(uint32_t letters) const { return rgb_style(ui_.palette(), letters, theme_->background); }
 
     struct Stored {
-        size_t size = 0;                        // of the file
+        size_t size = 0;                       // of the file
         std::optional<pictures::Image> image;  // not bigger than the screen can show
         int width = 0, height = 0;             // of the real one
     };

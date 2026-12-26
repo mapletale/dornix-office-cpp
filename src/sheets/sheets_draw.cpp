@@ -11,7 +11,8 @@ namespace {
 constexpr int kGutter = 6;  // numbers of rows
 
 std::string one_line(std::string text) {
-    std::replace_if(text.begin(), text.end(), [](char ch) { return ch == '\n' || ch == '\t' || ch == '\r'; }, ' ');
+    std::replace_if(
+        text.begin(), text.end(), [](char ch) { return ch == '\n' || ch == '\t' || ch == '\r'; }, ' ');
     return text;
 }
 
@@ -98,7 +99,8 @@ void SheetsApp::scroll(int count, int width) {
         }
         for (; s.left < s.c; ++s.left) {
             const auto cols = columns(width);
-            const auto at = std::find_if(cols.begin(), cols.end(), [&](const Column& col) { return col.c == s.c; });
+            const auto at =
+                std::find_if(cols.begin(), cols.end(), [&](const Column& col) { return col.c == s.c; });
             if (at != cols.end() && at->x + at->width <= width) {
                 break;
             }
@@ -124,7 +126,8 @@ std::optional<Screen::Place> SheetsApp::draw_body(const Ui::Box& box) {
     screen.fill(heads, 0, width, style(Role::tabs));
     for (const Column& col : shown_cols_) {
         const bool chosen = col.c >= area.c1 && col.c <= area.c2;
-        put(ui(), heads, col.x, centered(col_name(col.c), col.width - 1), style(chosen ? Role::tab_active : Role::tabs));
+        put(ui(), heads, col.x, centered(col_name(col.c), col.width - 1),
+            style(chosen ? Role::tab_active : Role::tabs));
         if (grid_) {
             screen.put(heads, col.x + col.width - 1, U"│", style(Role::tabs));
         }
@@ -199,8 +202,10 @@ void SheetsApp::draw_row(int row, int r, const std::vector<Column>& cols, int wi
     screen.fill(row, kGutter, width - kGutter, style(base));
     const Style gray = mix(palette(), Hue::gray, Hue::none, base);
     const auto index_of = [&](int c) -> std::optional<size_t> {
-        const auto found = std::lower_bound(cols.begin(), cols.end(), c, [](const Column& col, int at) { return col.c < at; });
-        return found != cols.end() && found->c == c ? std::optional(static_cast<size_t>(found - cols.begin())) : std::nullopt;
+        const auto found = std::lower_bound(cols.begin(), cols.end(), c,
+                                            [](const Column& col, int at) { return col.c < at; });
+        return found != cols.end() && found->c == c ? std::optional(static_cast<size_t>(found - cols.begin()))
+                                                    : std::nullopt;
     };
     struct Box {
         int c, last, x, width;
@@ -242,12 +247,15 @@ void SheetsApp::draw_row(int row, int r, const std::vector<Column>& cols, int wi
             ground[static_cast<size_t>(x)] = look;
         }
     };
-    const auto is_edited = [&](const Place& at) { return edit_ && edit_->sheet.get() == &s && edit_->at == at; };
+    const auto is_edited = [&](const Place& at) {
+        return edit_ && edit_->sheet.get() == &s && edit_->at == at;
+    };
     const auto is_empty = [&](const Cell* cell) { return cell == nullptr || cell->v.empty(); };
     for (size_t i = 0; i < boxes.size(); ++i) {
         const Box& box = boxes[i];
         const bool selected = area.contains(r, box.c);
-        const bool at_cursor = r == s.r && (box.c == s.c || (box.merged != nullptr && s.merged(s.r, s.c) == box.merged));
+        const bool at_cursor =
+            r == s.r && (box.c == s.c || (box.merged != nullptr && s.merged(s.r, s.c) == box.merged));
         std::string text, color;
         Value value;
         const int room = box.width - 1;
@@ -293,10 +301,10 @@ void SheetsApp::draw_row(int row, int r, const std::vector<Column>& cols, int wi
             continue;
         }
         const bool number = value.is_number();
-        const std::string side = !box.style->align.empty()               ? box.style->align
-                                 : number                                ? "right"
+        const std::string side = !box.style->align.empty()             ? box.style->align
+                                 : number                              ? "right"
                                  : value.is_bool() || value.is_error() ? "center"
-                                                                         : "left";
+                                                                       : "left";
         const int size = str::width(text);
         if (size > room && number) {
             text = std::string(static_cast<size_t>(std::max(0, room)), '#');
@@ -321,7 +329,8 @@ void SheetsApp::draw_row(int row, int r, const std::vector<Column>& cols, int wi
         Text run;
         Style now = shown.style;
         const auto look_at = [&](int col) -> const Style& {
-            return col < width && ground[static_cast<size_t>(col)] ? *ground[static_cast<size_t>(col)] : shown.style;
+            return col < width && ground[static_cast<size_t>(col)] ? *ground[static_cast<size_t>(col)]
+                                                                   : shown.style;
         };
         const auto add = [&](char32_t ch, const Style& wanted) {
             if (wanted != now) {
@@ -364,7 +373,8 @@ void SheetsApp::draw_sheet_tabs(int row, int width) {
     }
     int x = 1;
     for (size_t i = start; i < labels.size() && x < width - 4; ++i) {
-        const int used = put(ui(), row, x, labels[i], style(i == active ? Role::tab_active : Role::tabs), width - 4 - x);
+        const int used =
+            put(ui(), row, x, labels[i], style(i == active ? Role::tab_active : Role::tabs), width - 4 - x);
         sheet_tabs_.push_back({x, x + used, static_cast<int>(i)});
         x += used;
         screen.put(row, x++, U"│", style(Role::tabs));
@@ -424,9 +434,12 @@ std::vector<App::Part> SheetsApp::status_parts() const {
         if (numbers > 0) {
             std::string format = s.style(area.r1, area.c1)->fmt;
             format = numfmt::is_date_code(format) ? "" : format;
-            const auto show = [&](double v) { return numfmt::show(str::to_double(str::format("%.15g", v)), format).text; };
+            const auto show = [&](double v) {
+                return numfmt::show(str::to_double(str::format("%.15g", v)), format).text;
+            };
             out.push_back({wide(" " + _s("Sum") + " " + show(sum) + " "), Role::status_hi});
-            out.push_back({wide(" " + _s("Avg") + " " + show(sum / static_cast<double>(numbers)) + " "), Role::status});
+            out.push_back(
+                {wide(" " + _s("Avg") + " " + show(sum / static_cast<double>(numbers)) + " "), Role::status});
         }
         out.push_back({wide(" " + _s("Count") + " " + std::to_string(filled) + " "), Role::status});
         out.push_back({wide(" " + range_name(area) + " "), Role::status_hi});

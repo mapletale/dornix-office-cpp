@@ -32,7 +32,6 @@ Text key_label(TextView key) {
                                     : Text(key));
 }
 
-
 void MenuBar::build(const std::vector<MenuRows>& menus, TextView letters,
                     const std::function<bool(const std::string&)>& is_available) {
     letters_ = letters;
@@ -65,8 +64,8 @@ int MenuBar::for_letter(char32_t letter) const {
 }
 
 int MenuBar::at(int col) const {
-    const auto it =
-        std::find_if(zones_.begin(), zones_.end(), [&](const Zone& z) { return z.begin <= col && col < z.end; });
+    const auto it = std::find_if(zones_.begin(), zones_.end(),
+                                 [&](const Zone& z) { return z.begin <= col && col < z.end; });
     return it == zones_.end() ? -1 : static_cast<int>(it->index);
 }
 
@@ -128,8 +127,8 @@ std::string MenuBar::run(Ui& ui, int which, const Look& look) {
         look.draw();
         const Style& plain = ui.style(Role::menu);
         const Style& chosen = ui.style(Role::menu_sel);
-        const auto zone = std::find_if(zones_.begin(), zones_.end(),
-                                       [&](const Zone& z) { return z.index == menu_index; });
+        const auto zone =
+            std::find_if(zones_.begin(), zones_.end(), [&](const Zone& z) { return z.index == menu_index; });
         const auto [begin, end] = zone != zones_.end()
                                       ? std::pair(zone->begin, zone->end)
                                       : std::pair(std::max(0, screen_cols - 12), screen_cols);
@@ -272,8 +271,8 @@ void KeyBar::draw(Ui& ui, int row, const std::vector<FunctionKey>& keys) {
 }
 
 const char* KeyBar::at(int col) const {
-    const auto it =
-        std::find_if(zones_.begin(), zones_.end(), [&](const Zone& z) { return z.begin <= col && col < z.end; });
+    const auto it = std::find_if(zones_.begin(), zones_.end(),
+                                 [&](const Zone& z) { return z.begin <= col && col < z.end; });
     return it == zones_.end() ? nullptr : it->command;
 }
 

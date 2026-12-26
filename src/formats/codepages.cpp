@@ -49,14 +49,42 @@ const std::map<std::string, Page>& pages() {
 std::string usual_name(const std::string& given) {
     std::string s = str::lower(given);
     std::erase_if(s, [](char c) { return c == '-' || c == '_' || c == ' '; });
-    static const std::map<std::string, std::string> kOther = {
-        {"shiftjis", "cp932"}, {"sjis", "cp932"}, {"windows31j", "cp932"}, {"xsjis", "cp932"}, {"gb2312", "gb18030"}, {"gbk", "gb18030"},
-        {"cp936", "gb18030"}, {"gb18030", "gb18030"}, {"euckr", "cp949"}, {"ksc56011987", "cp949"}, {"ksc5601", "cp949"}, {"big5", "cp950"},
-        {"big5hkscs", "cp950"}, {"macintosh", "mac_roman"}, {"mac", "mac_roman"}, {"macroman", "mac_roman"}, {"xmacroman", "mac_roman"},
-        {"maccyrillic", "mac_cyrillic"}, {"xmaccyrillic", "mac_cyrillic"}, {"xmacce", "mac_latin2"}, {"maclatin2", "mac_latin2"},
-        {"macgreek", "mac_greek"}, {"macturkish", "mac_turkish"}, {"koi8r", "koi8_r"}, {"koi8u", "koi8_u"}, {"iso88591", "cp1252"},
-        {"latin1", "cp1252"}, {"ansi", "cp1252"}, {"usascii", "utf-8"}, {"ascii", "utf-8"}, {"utf8", "utf-8"}, {"tis620", "cp874"},
-        {"utf16", "utf-16"}, {"utf16le", "utf-16"}, {"unicode", "utf-16"}, {"utf16be", "utf-16be"}};
+    static const std::map<std::string, std::string> kOther = {{"shiftjis", "cp932"},
+                                                              {"sjis", "cp932"},
+                                                              {"windows31j", "cp932"},
+                                                              {"xsjis", "cp932"},
+                                                              {"gb2312", "gb18030"},
+                                                              {"gbk", "gb18030"},
+                                                              {"cp936", "gb18030"},
+                                                              {"gb18030", "gb18030"},
+                                                              {"euckr", "cp949"},
+                                                              {"ksc56011987", "cp949"},
+                                                              {"ksc5601", "cp949"},
+                                                              {"big5", "cp950"},
+                                                              {"big5hkscs", "cp950"},
+                                                              {"macintosh", "mac_roman"},
+                                                              {"mac", "mac_roman"},
+                                                              {"macroman", "mac_roman"},
+                                                              {"xmacroman", "mac_roman"},
+                                                              {"maccyrillic", "mac_cyrillic"},
+                                                              {"xmaccyrillic", "mac_cyrillic"},
+                                                              {"xmacce", "mac_latin2"},
+                                                              {"maclatin2", "mac_latin2"},
+                                                              {"macgreek", "mac_greek"},
+                                                              {"macturkish", "mac_turkish"},
+                                                              {"koi8r", "koi8_r"},
+                                                              {"koi8u", "koi8_u"},
+                                                              {"iso88591", "cp1252"},
+                                                              {"latin1", "cp1252"},
+                                                              {"ansi", "cp1252"},
+                                                              {"usascii", "utf-8"},
+                                                              {"ascii", "utf-8"},
+                                                              {"utf8", "utf-8"},
+                                                              {"tis620", "cp874"},
+                                                              {"utf16", "utf-16"},
+                                                              {"utf16le", "utf-16"},
+                                                              {"unicode", "utf-16"},
+                                                              {"utf16be", "utf-16be"}};
     if (const auto found = kOther.find(s); found != kOther.end()) {
         return found->second;
     }
@@ -106,7 +134,8 @@ std::string decode(ByteView data, const std::string& given) {
         char32_t ch = page.letters[c - 128];
         if (page.bytes == 2 && c >= 0x81 && c <= 0xFE && i + 1 < data.size()) {
             const auto d = static_cast<unsigned char>(data[i + 1]);
-            const char32_t pair = d >= 0x40 && d < 0xFF ? page.letters[128 + (c - 0x81) * kTrails + (d - 0x40)] : U'\uFFFD';
+            const char32_t pair =
+                d >= 0x40 && d < 0xFF ? page.letters[128 + (c - 0x81) * kTrails + (d - 0x40)] : U'\uFFFD';
             if (pair != U'\uFFFD' || ch == U'\uFFFD') {
                 ch = pair;
                 i += d >= 0x40 ? 1 : 0;
@@ -165,18 +194,20 @@ std::string from_latin1(ByteView data) {
 
 std::string of_charset(int charset) {
     static const std::map<int, const char*> all = {
-        {77, "mac_roman"}, {128, "cp932"}, {129, "cp949"}, {134, "gb18030"}, {136, "cp950"}, {161, "cp1253"}, {162, "cp1254"},
-        {163, "cp1258"}, {177, "cp1255"}, {178, "cp1256"}, {186, "cp1257"}, {204, "cp1251"}, {222, "cp874"}, {238, "cp1250"}};
+        {77, "mac_roman"}, {128, "cp932"},  {129, "cp949"},  {134, "gb18030"}, {136, "cp950"},
+        {161, "cp1253"},   {162, "cp1254"}, {163, "cp1258"}, {177, "cp1255"},  {178, "cp1256"},
+        {186, "cp1257"},   {204, "cp1251"}, {222, "cp874"},  {238, "cp1250"}};
     const auto found = all.find(charset);
     return found == all.end() ? "" : found->second;
 }
 
 std::string of_language(int language) {
     static const std::map<int, const char*> all = {
-        {0x19, "cp1251"}, {0x22, "cp1251"}, {0x23, "cp1251"}, {0x02, "cp1251"}, {0x2F, "cp1251"}, {0x3F, "cp1251"}, {0x15, "cp1250"},
-        {0x05, "cp1250"}, {0x0E, "cp1250"}, {0x1B, "cp1250"}, {0x18, "cp1250"}, {0x24, "cp1250"}, {0x08, "cp1253"}, {0x1F, "cp1254"},
-        {0x0D, "cp1255"}, {0x01, "cp1256"}, {0x25, "cp1257"}, {0x26, "cp1257"}, {0x27, "cp1257"}, {0x11, "cp932"}, {0x12, "cp949"},
-        {0x04, "gb18030"}, {0x1E, "cp874"}};
+        {0x19, "cp1251"}, {0x22, "cp1251"},  {0x23, "cp1251"}, {0x02, "cp1251"}, {0x2F, "cp1251"},
+        {0x3F, "cp1251"}, {0x15, "cp1250"},  {0x05, "cp1250"}, {0x0E, "cp1250"}, {0x1B, "cp1250"},
+        {0x18, "cp1250"}, {0x24, "cp1250"},  {0x08, "cp1253"}, {0x1F, "cp1254"}, {0x0D, "cp1255"},
+        {0x01, "cp1256"}, {0x25, "cp1257"},  {0x26, "cp1257"}, {0x27, "cp1257"}, {0x11, "cp932"},
+        {0x12, "cp949"},  {0x04, "gb18030"}, {0x1E, "cp874"}};
     if (language == 0x404) {
         return "cp950";
     }
@@ -186,17 +217,29 @@ std::string of_language(int language) {
 
 std::string of_number(int page) {
     switch (page & 0xFFFF) {
-        case 65001: return "utf-8";
-        case 1200: return "utf-16";
-        case 1201: return "utf-16be";
-        case 936: return "gb18030";
-        case 10000: case 0x8000: return "mac_roman";
-        case 0x8001: return "cp1252";
-        case 10007: return "mac_cyrillic";
-        case 20866: return "koi8_r";
-        case 21866: return "koi8_u";
-        case 28591: return "cp1252";
-        default: break;
+        case 65001:
+            return "utf-8";
+        case 1200:
+            return "utf-16";
+        case 1201:
+            return "utf-16be";
+        case 936:
+            return "gb18030";
+        case 10000:
+        case 0x8000:
+            return "mac_roman";
+        case 0x8001:
+            return "cp1252";
+        case 10007:
+            return "mac_cyrillic";
+        case 20866:
+            return "koi8_r";
+        case 21866:
+            return "koi8_u";
+        case 28591:
+            return "cp1252";
+        default:
+            break;
     }
     const std::string name = "cp" + std::to_string(page & 0xFFFF);
     return known(name) ? name : "cp1252";

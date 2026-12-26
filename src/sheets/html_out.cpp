@@ -44,11 +44,12 @@ std::string cell(const Workbook& book, const Sheet& s, int r, int c, const Area2
 }  // namespace
 
 Bytes dump_html(const Workbook& book, const std::vector<SheetPtr>& sheets) {
-    std::string out = "<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\"><title>" + str::escape(book.name()) +
-                      "</title>\n<style>"
-                      "body{font-family:Calibri,Arial,sans-serif;margin:2em}table{border-collapse:collapse;margin:1em 0}"
-                      "td{border:1px solid #ccc;padding:2px 6px;white-space:pre-wrap}.n{text-align:right}"
-                      "@media print{body{margin:0}}</style></head><body>";
+    std::string out =
+        "<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\"><title>" + str::escape(book.name()) +
+        "</title>\n<style>"
+        "body{font-family:Calibri,Arial,sans-serif;margin:2em}table{border-collapse:collapse;margin:1em 0}"
+        "td{border:1px solid #ccc;padding:2px 6px;white-space:pre-wrap}.n{text-align:right}"
+        "@media print{body{margin:0}}</style></head><body>";
     for (const SheetPtr& s : sheets) {
         out += "<h2>" + str::escape(s->name) + "</h2><table>";
         const auto [height, width] = s->size();
@@ -59,7 +60,8 @@ Bytes dump_html(const Workbook& book, const std::vector<SheetPtr>& sheets) {
             out += "<tr>";
             for (int c = 0; c < width; ++c) {
                 const Area2* merged = s->merged(r, c);
-                if (s->hidden_cols.contains(c) || (merged != nullptr && (merged->r1 != r || merged->c1 != c))) {
+                if (s->hidden_cols.contains(c) ||
+                    (merged != nullptr && (merged->r1 != r || merged->c1 != c))) {
                     continue;
                 }
                 out += cell(book, *s, r, c, merged);

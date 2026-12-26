@@ -12,9 +12,15 @@ namespace {
 double apply_number(char op, double a, double b) {
     double v = 0;
     switch (op) {
-        case '+': v = a + b; break;
-        case '-': v = a - b; break;
-        case '*': v = a * b; break;
+        case '+':
+            v = a + b;
+            break;
+        case '-':
+            v = a - b;
+            break;
+        case '*':
+            v = a * b;
+            break;
         case '/':
             if (b == 0) {
                 fail(Err::div0);
@@ -46,7 +52,12 @@ Value apply(const std::string& op, const Value& a, const Value& b) {
         return x + to_text(b);
     }
     const int r = compare(a, b);
-    return op == "=" ? r == 0 : op == "<>" ? r != 0 : op == "<" ? r < 0 : op == ">" ? r > 0 : op == "<=" ? r <= 0 : r >= 0;
+    return op == "="    ? r == 0
+           : op == "<>" ? r != 0
+           : op == "<"  ? r < 0
+           : op == ">"  ? r > 0
+           : op == "<=" ? r <= 0
+                        : r >= 0;
 }
 
 Value good(const Value& v) {
@@ -97,7 +108,8 @@ void Range::each(const std::function<void(const Value&)>& visit) const {
         if (u.r2 < u.r1 || u.c2 < u.c1) {
             return;
         }
-        if (static_cast<double>(u.height()) * u.width() > 4.0 * static_cast<double>(sheet.cells.size()) + 64) {
+        if (static_cast<double>(u.height()) * u.width() >
+            4.0 * static_cast<double>(sheet.cells.size()) + 64) {
             std::vector<Place> there;  // it is mostly empty
             for (const auto& [p, cell] : sheet.cells) {
                 if (u.contains(p.r, p.c)) {
@@ -257,8 +269,9 @@ Value broadcast(const std::function<Value(const std::vector<Value>&)>& fn, const
                 if (y < rows[k]->size() && x < (*rows[k])[y].size()) {
                     one[k] = (*rows[k])[y][x];
                 } else {
-                    one[k] = y < static_cast<size_t>(a.height()) && x < static_cast<size_t>(a.width()) ? Value()
-                                                                                                       : Value(Err::na);
+                    one[k] = y < static_cast<size_t>(a.height()) && x < static_cast<size_t>(a.width())
+                                 ? Value()
+                                 : Value(Err::na);
                 }
             }
             try {
@@ -344,7 +357,8 @@ Value Engine::calculate(const Key& key) {
     };
     const auto known = [&](Err e) -> Value {  // what we cannot calculate has the answer of the file
         const auto kept = key.sheet->known.find({key.r, key.c});
-        return kept != key.sheet->known.end() && kept->second.first == formula ? kept->second.second : Value(e);
+        return kept != key.sheet->known.end() && kept->second.first == formula ? kept->second.second
+                                                                               : Value(e);
     };
     Value out;
     {
@@ -389,9 +403,12 @@ Value Engine::single(const Node& node, const Sheet& s, int r, int c, bool inside
             const Value a = single(*node.kids[0], s, r, c, true);
             return apply(node.text, a, single(*node.kids[1], s, r, c, true));
         }
-        case Node::neg: return -to_number(single(*node.kids[0], s, r, c, true));
-        case Node::pct: return to_number(single(*node.kids[0], s, r, c, true)) / 100;
-        default: break;
+        case Node::neg:
+            return -to_number(single(*node.kids[0], s, r, c, true));
+        case Node::pct:
+            return to_number(single(*node.kids[0], s, r, c, true)) / 100;
+        default:
+            break;
     }
     Value v;
     const auto is_wide = [](const NodePtr& k) {
@@ -414,8 +431,9 @@ Value Engine::single(const Node& node, const Sheet& s, int r, int c, bool inside
     }
     if (inside) {
         if (const Range* a = range_of(v)) {
-            const bool fits = (a->height() == 1 && (a->width() == 1 || (a->area.c1 <= c && c <= a->area.c2))) ||
-                              (a->width() == 1 && a->area.r1 <= r && r <= a->area.r2);
+            const bool fits =
+                (a->height() == 1 && (a->width() == 1 || (a->area.c1 <= c && c <= a->area.c2))) ||
+                (a->width() == 1 && a->area.r1 <= r && r <= a->area.r2);
             if (!fits) {
                 fail(Err::value);
             }
@@ -428,17 +446,21 @@ Value Engine::single(const Node& node, const Sheet& s, int r, int c, bool inside
 // ---------------------------------------------------------------- the tree
 Value Engine::ev(const Node& node, const Sheet& s) {
     switch (node.kind) {
-        case Node::val: return good(node.value);
-        case Node::cell: return good(value(sheet(node.sheet, s), node.area.r1, node.area.c1));
+        case Node::val:
+            return good(node.value);
+        case Node::cell:
+            return good(value(sheet(node.sheet, s), node.area.r1, node.area.c1));
         case Node::bin: {
             const Value a = ev(*node.kids[0], s);
             const Value b = ev(*node.kids[1], s);
             if (a.is_array() || b.is_array()) {
-                return broadcast([&](const std::vector<Value>& v) { return apply(node.text, v[0], v[1]); }, {a, b});
+                return broadcast([&](const std::vector<Value>& v) { return apply(node.text, v[0], v[1]); },
+                                 {a, b});
             }
             return apply(node.text, a, b);
         }
-        case Node::call: return call(node, s);
+        case Node::call:
+            return call(node, s);
         case Node::range:
             return ArrPtr(std::make_shared<Range>(*this, sheet(node.sheet, s), node.area));
         case Node::neg:
@@ -485,7 +507,8 @@ Value Engine::ev(const Node& node, const Sheet& s) {
             }
             return make_array({std::move(all)});
         }
-        case Node::link: fail(Err::ref);  // a cell of another file
+        case Node::link:
+            fail(Err::ref);  // a cell of another file
         case Node::areas: {
             std::vector<Value> all;
             for (const NodePtr& k : node.kids) {

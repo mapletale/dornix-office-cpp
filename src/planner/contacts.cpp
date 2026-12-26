@@ -35,7 +35,8 @@ std::optional<Birthday> parse_birthday(const std::string& typed) {
     if (mark == text.npos) {
         return std::nullopt;
     }
-    const auto d = dates::parse_date(str::trim_end(text, "./") + text[mark] + std::to_string(kLeapYear), true);
+    const auto d =
+        dates::parse_date(str::trim_end(text, "./") + text[mark] + std::to_string(kLeapYear), true);
     return d ? std::optional(Birthday{*d, true}) : std::nullopt;
 }
 
@@ -50,7 +51,8 @@ std::string age_text(const Person& p) {
         return "";
     }
     const Date now = dates::today();
-    const int age = now.year - p.birthday->year - (std::pair(now.month, now.day) < std::pair(p.birthday->month, p.birthday->day) ? 1 : 0);
+    const int age = now.year - p.birthday->year -
+                    (std::pair(now.month, now.day) < std::pair(p.birthday->month, p.birthday->day) ? 1 : 0);
     return age >= 0 && age < 130 ? " (" + str::say("age: %d", age) + ")" : "";
 }
 
@@ -104,9 +106,15 @@ const Agenda::Numbered& birthdays(Office& office) {
 }
 
 Contacts::Contacts(Office& office) : PersonalApp(office, kAbout) {
-    for (const auto& [key, name] : std::initializer_list<std::pair<const char*, const char*>>{
-             {"F4", "edit"}, {"F5", "groups"}, {"F6", "letter"}, {"F8", "delete"}, {"F9", "new"}, {"Ins", "new"},
-             {"Del", "delete"}, {"C-d", "duplicate"}}) {
+    for (const auto& [key, name] :
+         std::initializer_list<std::pair<const char*, const char*>>{{"F4", "edit"},
+                                                                    {"F5", "groups"},
+                                                                    {"F6", "letter"},
+                                                                    {"F8", "delete"},
+                                                                    {"F9", "new"},
+                                                                    {"Ins", "new"},
+                                                                    {"Del", "delete"},
+                                                                    {"C-d", "duplicate"}}) {
         bind(key, name);
     }
     add_commands();
@@ -173,7 +181,8 @@ std::vector<Book::Entry> Contacts::rows() const {
     for (const Book::Entry& entry : book().sorted()) {
         const std::vector<std::string> own = group_ ? entry.person->groups() : std::vector<std::string>();
         if ((!group_ || std::find(own.begin(), own.end(), *group_) != own.end()) &&
-            std::all_of(words.begin(), words.end(), [&](const std::string& word) { return str::contains(entry.search, word); })) {
+            std::all_of(words.begin(), words.end(),
+                        [&](const std::string& word) { return str::contains(entry.search, word); })) {
             out.push_back(entry);
         }
     }
@@ -182,7 +191,8 @@ std::vector<Book::Entry> Contacts::rows() const {
 
 std::optional<Book::Entry> Contacts::current() const {
     const std::vector<Book::Entry> all = rows();
-    const auto found = std::find_if(all.begin(), all.end(), [&](const Book::Entry& e) { return e.number == chosen_; });
+    const auto found =
+        std::find_if(all.begin(), all.end(), [&](const Book::Entry& e) { return e.number == chosen_; });
     return all.empty() ? std::nullopt : std::optional(found == all.end() ? all.front() : *found);
 }
 
@@ -247,7 +257,9 @@ std::optional<Screen::Place> Contacts::draw_body(const Ui::Box& box) {
 
     page_ = box.height - 1;
     const Index count = std::ssize(all);
-    const auto at = std::find_if(all.begin(), all.end(), [&](const Book::Entry& e) { return now && e.number == now->number; }) - all.begin();
+    const auto at = std::find_if(all.begin(), all.end(),
+                                 [&](const Book::Entry& e) { return now && e.number == now->number; }) -
+                    all.begin();
     top_ = std::max(at - page_ + 1, std::min(top_, at));
     top_ = std::max<Index>(0, std::min(top_, count - page_));
     for (int i = 0; i < page_; ++i) {
@@ -269,9 +281,11 @@ std::optional<Screen::Place> Contacts::draw_body(const Ui::Box& box) {
         draw_card(*now->person, {box.row + 2, width + 2, box.height - 2, box.width - width - 3});
         return cursor;
     }
-    const std::string text = !query_.empty() || group_ ? _s("Nothing found. Esc - all contacts")
-                                                       : _s("The address book is empty. F9 - a new contact, File - Import: vCard or CSV "
-                                                            "from the phone or mail.");
+    const std::string text =
+        !query_.empty() || group_
+            ? _s("Nothing found. Esc - all contacts")
+            : _s("The address book is empty. F9 - a new contact, File - Import: vCard or CSV "
+                 "from the phone or mail.");
     int row = box.row + 1;
     for (const std::string& line : str::wrap(text, width - 4)) {
         if (row < box.row + box.height) {
@@ -286,7 +300,8 @@ void Contacts::draw_card(const Person& person, const Ui::Box& box) {
         return;
     }
     const std::string name = person.full();
-    put(ui(), box.row, box.col, str::clip(name.empty() ? person.shown() : name, box.width), palette().syntax(Syntax::tag, false));
+    put(ui(), box.row, box.col, str::clip(name.empty() ? person.shown() : name, box.width),
+        palette().syntax(Syntax::tag, false));
     put(ui(), box.row + 1, box.col, str::repeat("─", box.width), style(Role::eof));
     const auto lines = card(person);
     int labels = 0;
@@ -314,7 +329,8 @@ void Contacts::draw_card(const Person& person, const Ui::Box& box) {
 
 Text Contacts::status_left(int width) const {
     const Text hint = U"   " + say("Type to search   Enter - edit   F9 - new");
-    return PersonalApp::status_left(std::max(10, width - static_cast<int>(textutil::display_width(hint)))) + hint;
+    return PersonalApp::status_left(std::max(10, width - static_cast<int>(textutil::display_width(hint)))) +
+           hint;
 }
 
 // ================================================================ keys
@@ -322,7 +338,9 @@ void Contacts::move(Index step) {
     const std::vector<Book::Entry> all = rows();
     const auto now = current();
     if (now) {
-        const auto at = std::find_if(all.begin(), all.end(), [&](const Book::Entry& e) { return e.number == now->number; }) - all.begin();
+        const auto at = std::find_if(all.begin(), all.end(),
+                                     [&](const Book::Entry& e) { return e.number == now->number; }) -
+                        all.begin();
         chosen_ = all[static_cast<size_t>(std::clamp<Index>(at + step, 0, std::ssize(all) - 1))].number;
     }
 }
@@ -453,7 +471,9 @@ std::vector<std::string> Contacts::groups() const {
         }
     }
     std::vector<std::string> out(found.begin(), found.end());
-    std::stable_sort(out.begin(), out.end(), [](const std::string& a, const std::string& b) { return str::lower(a) < str::lower(b); });
+    std::stable_sort(out.begin(), out.end(), [](const std::string& a, const std::string& b) {
+        return str::lower(a) < str::lower(b);
+    });
     return out;
 }
 
@@ -465,7 +485,8 @@ void Contacts::choose_group() {
     }
     items.insert(items.begin(), _s("All contacts"));
     const auto at = group_ ? std::find(items.begin() + 1, items.end(), *group_) : items.end();
-    if (const auto i = choose_one(ui(), _s("Group"), items, at == items.end() ? 0 : static_cast<size_t>(at - items.begin()))) {
+    if (const auto i = choose_one(ui(), _s("Group"), items,
+                                  at == items.end() ? 0 : static_cast<size_t>(at - items.begin()))) {
         group_ = *i > 0 ? std::optional(items[*i]) : std::nullopt;
     }
 }
@@ -493,7 +514,8 @@ std::optional<Person> Contacts::form(const std::string& title, const Person& p) 
         form.edit("tel" + std::to_string(i), _s("Phone") + " (" + kind + "):", phones[i].value);
     }
     for (size_t i = 0; i < emails.size(); ++i) {
-        form.edit("mail" + std::to_string(i), _s("Email") + (i > 0 ? " " + std::to_string(i + 1) : "") + ":", emails[i].value);
+        form.edit("mail" + std::to_string(i), _s("Email") + (i > 0 ? " " + std::to_string(i + 1) : "") + ":",
+                  emails[i].value);
     }
     form.edit("street", _s("&Street, house:"), street)
         .edit("city", _s("&City:"), p.address.city)
@@ -526,8 +548,8 @@ std::optional<Person> Contacts::form(const std::string& title, const Person& p) 
         out.phones = contacts(phones, "tel");
         out.emails = contacts(emails, "mail");
         const std::string new_street = typed.trimmed("street");
-        out.address = {new_street == street ? p.address.street : new_street, typed.trimmed("city"), typed.trimmed("region"),
-                       typed.trimmed("code"), typed.trimmed("country")};
+        out.address = {new_street == street ? p.address.street : new_street, typed.trimmed("city"),
+                       typed.trimmed("region"), typed.trimmed("code"), typed.trimmed("country")};
         out.url = typed.trimmed("url");
         const auto birthday = parse_birthday(typed["birthday"]);
         out.birthday = birthday ? std::optional(birthday->date) : std::nullopt;
@@ -541,7 +563,8 @@ std::optional<Person> Contacts::form(const std::string& title, const Person& p) 
         if (!now.birthday && !typed.trimmed("birthday").empty()) {
             return str::say("This is not a date: %s", typed["birthday"]);
         }
-        const bool is_empty = card(now).empty() && now.last.empty() && now.first.empty() && now.middle.empty() && now.org.empty();
+        const bool is_empty = card(now).empty() && now.last.empty() && now.first.empty() &&
+                              now.middle.empty() && now.org.empty();
         return is_empty ? _s("The card is empty") : "";
     });
     return form.run() ? std::optional(read(form)) : std::nullopt;
@@ -602,14 +625,16 @@ void Contacts::show_birthdays() {
     for (const auto& [number, p] : book().people) {
         if (p->birthday) {
             const Date d = next_birthday(*p->birthday, today);
-            found.push_back({d, p->full().empty() ? p->shown() : p->full(), p->no_year ? "" : str::say("turns %d", d.year - p->birthday->year), number});
+            found.push_back({d, p->full().empty() ? p->shown() : p->full(),
+                             p->no_year ? "" : str::say("turns %d", d.year - p->birthday->year), number});
         }
     }
     if (found.empty()) {
         message(_s("No birthdays are written down yet"));
         return;
     }
-    std::sort(found.begin(), found.end(), [](const Row& a, const Row& b) { return std::tie(a.date, a.name) < std::tie(b.date, b.name); });
+    std::sort(found.begin(), found.end(),
+              [](const Row& a, const Row& b) { return std::tie(a.date, a.name) < std::tie(b.date, b.name); });
     std::vector<std::string> items;
     for (const Row& row : found) {
         items.push_back(dates::show(row.date) + "  " + row.name + "  " + row.age);
@@ -640,15 +665,19 @@ void Contacts::import() {
     } else {
         try {
             const Bytes data = files::read(*file).data;
-            found = ext == ".csv" || ext == ".tsv" || ext == ".txt" ? people_of_table(sheetio::read_csv(data)) : read_people(data);
+            found = ext == ".csv" || ext == ".tsv" || ext == ".txt" ? people_of_table(sheetio::read_csv(data))
+                                                                    : read_people(data);
         } catch (const std::exception& error) {
-            ui().message(say("Error"), say("Cannot open file:\n%s\n%s", paths::to_text(*file), error_text(error)), true);
+            ui().message(say("Error"),
+                         say("Cannot open file:\n%s\n%s", paths::to_text(*file), error_text(error)), true);
             return;
         }
     }
     if (found.empty()) {
-        ui().message(say("Import"), say("No contacts were found in this file.\nThe first line of a table should have "
-                                        "headings: Name, Phone, Email..."), true);
+        ui().message(say("Import"),
+                     say("No contacts were found in this file.\nThe first line of a table should have "
+                         "headings: Name, Phone, Email..."),
+                     true);
         return;
     }
     begin();
@@ -713,7 +742,9 @@ void Contacts::join_doubles() {
             }
             text += entry.person->shown() + "  " + str::join(values, ", ") + "\n";
         }
-        const int answer = ui().ask({say("Join duplicates"), wide(text + _s("Is this one person?")), {say("&Yes"), say("&No"), say("&Stop")}});
+        const int answer = ui().ask({say("Join duplicates"),
+                                     wide(text + _s("Is this one person?")),
+                                     {say("&Yes"), say("&No"), say("&Stop")}});
         if (answer != 0 && answer != 1) {
             break;
         }
@@ -789,13 +820,17 @@ void Contacts::make_labels() {
     form.choice("columns", _s("&Labels in a row:"), {{"1", "1"}, {"2", "2"}, {"3", "3"}, {"4", "4"}}, "3")
         .edit("width", _s("&Width of a label, letters:"), "26")
         .edit("height", _s("&Height of a label, lines:"), "8");
-    const auto number = [](const Form& typed, const char* name) { return static_cast<int>(str::to_int(typed.trimmed(name))); };
+    const auto number = [](const Form& typed, const char* name) {
+        return static_cast<int>(str::to_int(typed.trimmed(name)));
+    };
     form.verify([&](const Form& typed) {
         const int width = number(typed, "width"), height = number(typed, "height");
         return width >= 5 && width <= 100 && height >= 3 && height <= 40 ? "" : _s("Not a suitable number");
     });
     if (form.run()) {
-        office_.new_text(*this, say("Labels"), wide(envelope_labels(people, number(form, "columns"), number(form, "width"), number(form, "height"))));
+        office_.new_text(*this, say("Labels"),
+                         wide(envelope_labels(people, number(form, "columns"), number(form, "width"),
+                                              number(form, "height"))));
     }
 }
 
@@ -817,7 +852,8 @@ void Contacts::write_letter() {
         text += margin + line + "\n";
     }
     const std::string first = str::trim(p.first + " " + p.middle);
-    text += "\n" + margin + dates::show(dates::today()) + "\n\n" + str::say("Dear %s,", first.empty() ? p.full() : first) + "\n\n";
+    text += "\n" + margin + dates::show(dates::today()) + "\n\n" +
+            str::say("Dear %s,", first.empty() ? p.full() : first) + "\n\n";
     office_.new_text(*this, wide(p.shown()), wide(text));
 }
 

@@ -18,9 +18,12 @@ struct Setting {
     std::variant<std::string Options::*, bool Options::*, int Options::*> member;
 };
 constexpr Setting kSettings[] = {
-    {U"currency", &Options::currency},           {U"decimal", &Options::decimal},
-    {U"local_functions", &Options::local_functions}, {U"first_weekday", &Options::first_weekday},
-    {U"reminders", &Options::reminders},         {U"calendar", &Options::calendar},
+    {U"currency", &Options::currency},
+    {U"decimal", &Options::decimal},
+    {U"local_functions", &Options::local_functions},
+    {U"first_weekday", &Options::first_weekday},
+    {U"reminders", &Options::reminders},
+    {U"calendar", &Options::calendar},
     {U"contacts", &Options::contacts},
 };
 
@@ -34,11 +37,14 @@ Options Options::load() {
         if (value == nullptr) {
             continue;
         }
-        if (const auto* text = std::get_if<std::string Options::*>(&setting.member); text && value->string()) {
+        if (const auto* text = std::get_if<std::string Options::*>(&setting.member);
+            text && value->string()) {
             out.*(*text) = narrow(*value->string());
-        } else if (const auto* flag = std::get_if<bool Options::*>(&setting.member); flag && value->boolean()) {
+        } else if (const auto* flag = std::get_if<bool Options::*>(&setting.member);
+                   flag && value->boolean()) {
             out.*(*flag) = *value->boolean();
-        } else if (const auto* number = std::get_if<int Options::*>(&setting.member); number && value->integer()) {
+        } else if (const auto* number = std::get_if<int Options::*>(&setting.member);
+                   number && value->integer()) {
             out.*(*number) = static_cast<int>(*value->integer() % 7);
         }
     }
@@ -70,7 +76,8 @@ std::filesystem::path Options::personal_file(const std::string& chosen, const ch
 #ifdef _WIN32
     return paths::variable("APPDATA").value_or(paths::home()) / "dornix-office" / name;
 #else
-    return paths::variable("XDG_DATA_HOME").value_or(paths::home() / ".local" / "share") / "dornix-office" / name;
+    return paths::variable("XDG_DATA_HOME").value_or(paths::home() / ".local" / "share") / "dornix-office" /
+           name;
 #endif
 }
 

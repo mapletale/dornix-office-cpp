@@ -19,20 +19,24 @@ namespace {
 using Exts = std::set<std::string>;
 
 // the second list of every program is opened with the help of LibreOffice
-const Exts kDocuments = {".docx", ".docm", ".dotx", ".dotm", ".doc", ".dot", ".rtf", ".odt", ".ott", ".fodt",
-                         ".sxw", ".stw", ".wri", ".mht", ".mhtml", ".pdf"};
-const Exts kOfficeDocuments = {".wps", ".wpd", ".wpt", ".hwp", ".pages", ".abw", ".zabw", ".lwp", ".cwk", ".sdw", ".602", ".mcw", ".uot"};
-const Exts kTables = {".xlsx", ".xlsm", ".xltx", ".xltm", ".xlsb", ".xls", ".xlt", ".xla", ".xlw", ".ods", ".ots", ".fods",
-                      ".sxc", ".stc", ".csv", ".tsv", ".tab", ".slk", ".dif"};
-const Exts kOfficeTables = {".wks", ".wk1", ".wk3", ".wk4", ".123", ".wb1", ".wb2", ".wb3", ".wq1", ".wq2", ".numbers",
-                            ".gnumeric", ".sdc", ".uos", ".et"};
-const Exts kSlides = {".pptx", ".pptm", ".ppsx", ".ppsm", ".potx", ".potm", ".ppt", ".pps", ".pot", ".odp", ".otp", ".fodp", ".sxi", ".sti"};
+const Exts kDocuments = {".docx", ".docm", ".dotx", ".dotm", ".doc", ".dot", ".rtf",   ".odt",
+                         ".ott",  ".fodt", ".sxw",  ".stw",  ".wri", ".mht", ".mhtml", ".pdf"};
+const Exts kOfficeDocuments = {".wps", ".wpd", ".wpt", ".hwp", ".pages", ".abw", ".zabw",
+                               ".lwp", ".cwk", ".sdw", ".602", ".mcw",   ".uot"};
+const Exts kTables = {".xlsx", ".xlsm", ".xltx", ".xltm", ".xlsb", ".xls", ".xlt", ".xla", ".xlw", ".ods",
+                      ".ots",  ".fods", ".sxc",  ".stc",  ".csv",  ".tsv", ".tab", ".slk", ".dif"};
+const Exts kOfficeTables = {".wks", ".wk1", ".wk3",     ".wk4",      ".123", ".wb1", ".wb2", ".wb3",
+                            ".wq1", ".wq2", ".numbers", ".gnumeric", ".sdc", ".uos", ".et"};
+const Exts kSlides = {".pptx", ".pptm", ".ppsx", ".ppsm", ".potx", ".potm", ".ppt",
+                      ".pps",  ".pot",  ".odp",  ".otp",  ".fodp", ".sxi",  ".sti"};
 const Exts kOfficeSlides = {".key", ".sdd", ".uop", ".dps"};
 // names under which other files are met too
-const Exts kUnsure = {".xml", ".doc", ".dot", ".xls", ".xlt", ".ppt", ".pps", ".pot", ".rtf", ".wri", ".slk", ".dif", ".mht", ".mhtml"};
+const Exts kUnsure = {".xml", ".doc", ".dot", ".xls", ".xlt", ".ppt", ".pps",
+                      ".pot", ".rtf", ".wri", ".slk", ".dif", ".mht", ".mhtml"};
 // a plain text under one of these names is a damaged file
-const Exts kZipped = {".docx", ".docm", ".dotx", ".dotm", ".odt", ".ott", ".sxw", ".xlsx", ".xlsm", ".xltx", ".xltm", ".xlsb", ".ods",
-                      ".ots", ".sxc", ".pptx", ".pptm", ".ppsx", ".ppsm", ".potx", ".potm", ".odp", ".otp", ".sxi"};
+const Exts kZipped = {".docx", ".docm", ".dotx", ".dotm", ".odt",  ".ott", ".sxw", ".xlsx",
+                      ".xlsm", ".xltx", ".xltm", ".xlsb", ".ods",  ".ots", ".sxc", ".pptx",
+                      ".pptm", ".ppsx", ".ppsm", ".potx", ".potm", ".odp", ".otp", ".sxi"};
 
 FormatError damaged() {
     return FormatError(_s("The file is damaged or is not a document"));
@@ -53,10 +57,16 @@ void turn_word2003(dom::Node& el, std::vector<std::string>& links) {
         }
         return;
     }
-    static const std::map<std::string, std::string, std::less<>> kNames = {
-        {"hlink", "hyperlink"}, {"listPr", "numPr"}, {"ilfo", "numId"}, {"nfc", "numFmt"}, {"listDef", "abstractNum"},
-        {"list", "num"}, {"ilst", "abstractNumId"}, {"subSection", "customXml"}, {"footnote", "footnoteReference"},
-        {"endnote", "endnoteReference"}};
+    static const std::map<std::string, std::string, std::less<>> kNames = {{"hlink", "hyperlink"},
+                                                                           {"listPr", "numPr"},
+                                                                           {"ilfo", "numId"},
+                                                                           {"nfc", "numFmt"},
+                                                                           {"listDef", "abstractNum"},
+                                                                           {"list", "num"},
+                                                                           {"ilst", "abstractNumId"},
+                                                                           {"subSection", "customXml"},
+                                                                           {"footnote", "footnoteReference"},
+                                                                           {"endnote", "endnoteReference"}};
     std::string tag = el.name.substr(4);
     if (const auto found = kNames.find(tag); found != kNames.end()) {
         tag = found->second;
@@ -76,15 +86,21 @@ void turn_word2003(dom::Node& el, std::vector<std::string>& links) {
         el.set("w:val", str::replace(el.get("w:val"), "_20_", " "));
     } else if (tag == "numFmt") {
         const std::string v = el.get("w:val");
-        el.set("w:val", v == "23" ? "bullet" : v == "255" ? "none" : v == "4" ? "lowerLetter" : v == "3" ? "upperLetter"
-                        : v == "2" ? "lowerRoman" : v == "1" ? "upperRoman" : "decimal");
+        el.set("w:val", v == "23"    ? "bullet"
+                        : v == "255" ? "none"
+                        : v == "4"   ? "lowerLetter"
+                        : v == "3"   ? "upperLetter"
+                        : v == "2"   ? "lowerRoman"
+                        : v == "1"   ? "upperRoman"
+                                     : "decimal");
     } else if (tag == "abstractNum") {
         el.set("w:abstractNumId", el.get("w:listDefId"));
     } else if (tag == "num") {
         el.set("w:numId", el.get("w:ilfo"));
     } else if (tag == "p") {
         if (dom::Node* pr = el.child("w:pPr")) {  // the style is the first in DOCX
-            std::stable_partition(pr->kids.begin(), pr->kids.end(), [](const dom::Node& n) { return n.is("w:pStyle"); });
+            std::stable_partition(pr->kids.begin(), pr->kids.end(),
+                                  [](const dom::Node& n) { return n.is("w:pStyle"); });
         }
     }
 }
@@ -112,8 +128,8 @@ std::shared_ptr<const Package> word2003(dom::Node root) {
     parts["word/document.xml"] = part("w:document", {body});
     Bytes rels = "<Relationships>";
     for (size_t i = 0; i < links.size(); ++i) {
-        rels += "<Relationship Id=\"rId" + std::to_string(i + 1) + "\" Type=\"hyperlink\" Target=" + dom::attr(links[i]) +
-                " TargetMode=\"External\"/>";
+        rels += "<Relationship Id=\"rId" + std::to_string(i + 1) +
+                "\" Type=\"hyperlink\" Target=" + dom::attr(links[i]) + " TargetMode=\"External\"/>";
     }
     parts["word/_rels/document.xml.rels"] = rels + "</Relationships>";
     if (const dom::Node* styles = root.child("w:styles")) {
@@ -126,7 +142,8 @@ std::shared_ptr<const Package> word2003(dom::Node root) {
         parts["word/numbering.xml"] = part("w:numbering", inside);
     }
     if (!title.empty()) {
-        parts["docProps/core.xml"] = "<cp:coreProperties><dc:title>" + dom::x(title) + "</dc:title></cp:coreProperties>";
+        parts["docProps/core.xml"] =
+            "<cp:coreProperties><dc:title>" + dom::x(title) + "</dc:title></cp:coreProperties>";
     }
     return std::make_shared<Package>(std::move(parts));
 }
@@ -155,8 +172,10 @@ std::optional<Kind> kind_of_odf(const dom::Node& root) {
     if (body == nullptr) {
         return std::nullopt;
     }
-    for (const auto& [tag, kind] : {std::pair("office:text", Kind::odt), {"office:spreadsheet", Kind::ods},
-                                    {"office:presentation", Kind::odp}, {"office:drawing", Kind::odp}}) {
+    for (const auto& [tag, kind] : {std::pair("office:text", Kind::odt),
+                                    {"office:spreadsheet", Kind::ods},
+                                    {"office:presentation", Kind::odp},
+                                    {"office:drawing", Kind::odp}}) {
         if (body->child(tag) != nullptr) {
             return kind;
         }
@@ -186,8 +205,9 @@ std::optional<Opened> open_xml(ByteView data) {
             return std::nullopt;
         }
         const Bytes all(data);
-        return of_package(*kind, std::make_shared<Package>(std::map<std::string, Bytes>{
-                                     {"content.xml", all}, {"styles.xml", all}, {"meta.xml", all}, {"settings.xml", all}}));
+        return of_package(
+            *kind, std::make_shared<Package>(std::map<std::string, Bytes>{
+                       {"content.xml", all}, {"styles.xml", all}, {"meta.xml", all}, {"settings.xml", all}}));
     }
     return std::nullopt;
 }
@@ -206,7 +226,10 @@ Kind kind_of_main(const Package& package, const std::string& main) {
         return Kind::other;
     }
     const std::string_view tag = scanner.element().local();
-    return tag == "document" ? Kind::docx : tag == "workbook" ? Kind::xlsx : tag == "presentation" ? Kind::pptx : Kind::other;
+    return tag == "document"       ? Kind::docx
+           : tag == "workbook"     ? Kind::xlsx
+           : tag == "presentation" ? Kind::pptx
+                                   : Kind::other;
 }
 
 Opened open_zip(ByteView data) {
@@ -220,11 +243,16 @@ Opened open_zip(ByteView data) {
         if (content.find("http://openoffice.org/2000/") != content.npos) {
             return of_package(kind_of_odf(odf_part(*package, "content.xml")).value_or(Kind::other), package);
         }
-        for (const auto& [tag, kind] : {std::pair("<office:text", Kind::odt), {"<office:spreadsheet", Kind::ods},
-                                        {"<office:presentation", Kind::odp}, {"<office:drawing", Kind::odp}}) {
+        for (const auto& [tag, kind] : {std::pair("<office:text", Kind::odt),
+                                        {"<office:spreadsheet", Kind::ods},
+                                        {"<office:presentation", Kind::odp},
+                                        {"<office:drawing", Kind::odp}}) {
             const size_t at = content.find(tag);
-            const char after = at == content.npos ? 'x' : content[std::min(at + std::string_view(tag).size(), content.size() - 1)];
-            if (after == '>' || after == '/' || after == ' ' || after == '\n' || after == '\r' || after == '\t') {
+            const char after = at == content.npos
+                                   ? 'x'
+                                   : content[std::min(at + std::string_view(tag).size(), content.size() - 1)];
+            if (after == '>' || after == '/' || after == ' ' || after == '\n' || after == '\r' ||
+                after == '\t') {
                 return of_package(kind, package);
             }
         }
@@ -235,9 +263,11 @@ Opened open_zip(ByteView data) {
 
 bool looks_like_html(ByteView head) {
     const std::string low = str::lower(codepages::from_latin1(head));
-    for (const char* tag : {"<!doctype html", "<html", "<head", "<body", "<table", "<meta", "<style", "<div", "<p"}) {
+    for (const char* tag :
+         {"<!doctype html", "<html", "<head", "<body", "<table", "<meta", "<style", "<div", "<p"}) {
         for (size_t at = low.find(tag); at != low.npos; at = low.find(tag, at + 1)) {
-            const char after = at + std::string_view(tag).size() < low.size() ? low[at + std::string_view(tag).size()] : ' ';
+            const char after =
+                at + std::string_view(tag).size() < low.size() ? low[at + std::string_view(tag).size()] : ' ';
             if (after == '>' || after == ' ' || after == '\n' || after == '\r' || after == '\t') {
                 return true;
             }
@@ -266,18 +296,18 @@ Opened open_up(ByteView data, const std::string& ext) {
             return open_up(opened(data), ext);
         }
         const bool slides = ole.contains("powerpoint document");
-        const Kind kind = slides && ext != ".doc" && ext != ".xls"              ? Kind::ppt
-                          : ole.contains("worddocument")                        ? Kind::doc
-                          : ole.contains("workbook") || ole.contains("book")    ? Kind::xls
-                          : slides                                              ? Kind::ppt
-                                                                                : Kind::other;
+        const Kind kind = slides && ext != ".doc" && ext != ".xls"           ? Kind::ppt
+                          : ole.contains("worddocument")                     ? Kind::doc
+                          : ole.contains("workbook") || ole.contains("book") ? Kind::xls
+                          : slides                                           ? Kind::ppt
+                                                                             : Kind::other;
         if (kind != Kind::other && protection::is_locked(data)) {
             return {kind, opened(data), nullptr, nullptr};
         }
         return plain(kind);
     }
-    if (data.starts_with("PK") ||
-        (data.substr(0, 512).find("PK\3\4") != data.npos && (ext == ".docx" || ext == ".xlsx" || ext == ".pptx"))) {
+    if (data.starts_with("PK") || (data.substr(0, 512).find("PK\3\4") != data.npos &&
+                                   (ext == ".docx" || ext == ".xlsx" || ext == ".pptx"))) {
         return open_zip(data);
     }
     const auto begin = data.substr(0, 2048).find_first_not_of(ByteView("\xEF\xBB\xBF \t\r\n\0", 8));
@@ -296,10 +326,12 @@ Opened open_up(ByteView data, const std::string& ext) {
         (second == 4 || second == 6 || second == 8 || second == 16)) {
         return plain(Kind::xls);
     }
-    if ((ext == ".slk" || ext == ".xls") && data.starts_with("ID") && data.size() > 2 && ByteView(";\r\n").find(data[2]) != data.npos) {
+    if ((ext == ".slk" || ext == ".xls") && data.starts_with("ID") && data.size() > 2 &&
+        ByteView(";\r\n").find(data[2]) != data.npos) {
         return plain(Kind::slk);
     }
-    if ((ext == ".dif" || ext == ".xls") && head.starts_with("TABLE") && str::contains(head.substr(0, 30), "0,1")) {
+    if ((ext == ".dif" || ext == ".xls") && head.starts_with("TABLE") &&
+        str::contains(head.substr(0, 30), "0,1")) {
         return plain(Kind::dif);
     }
     if (ext == ".csv" || ext == ".tsv" || ext == ".tab" || ext == ".txt") {
@@ -312,20 +344,23 @@ Opened open_up(ByteView data, const std::string& ext) {
         head = source.substr(0, 2048);
     }
     if (head.starts_with("<?xml") || head.starts_with("<w:wordDocument") || head.starts_with("<Workbook") ||
-        head.starts_with("<office:document") || head.starts_with("<pkg:package") || head.starts_with("<ss:Workbook")) {
+        head.starts_with("<office:document") || head.starts_with("<pkg:package") ||
+        head.starts_with("<ss:Workbook")) {
         if (auto got = open_xml(source)) {
             return std::move(*got);
         }
     }
     const std::string low = str::lower(codepages::from_latin1(head.substr(0, 200)));
-    if (low.starts_with("from ") || low.starts_with("mime-version:") || low.starts_with("content-type: multipart") ||
+    if (low.starts_with("from ") || low.starts_with("mime-version:") ||
+        low.starts_with("content-type: multipart") ||
         str::contains(data.substr(0, 2048), "\nMIME-Version:")) {
         return plain(Kind::html);
     }
     if (looks_like_html(head)) {
         return plain(Kind::html);
     }
-    if (kZipped.contains(ext) || (source.data() == data.data() && data.substr(0, 1024).find('\0') != data.npos)) {
+    if (kZipped.contains(ext) ||
+        (source.data() == data.data() && data.substr(0, 1024).find('\0') != data.npos)) {
         return plain(Kind::other);
     }
     return plain(Kind::text);
@@ -339,8 +374,12 @@ dom::Node odf_part(const Package& package, const std::string& name) {
     }
     if (dom::Node* inner = root.child("office:body"); inner != nullptr && name == "content.xml") {
         const std::string kind = root.get("office:class", "text");
-        dom::Node all{kind.starts_with("text") ? "office:text" : kind == "spreadsheet" ? "office:spreadsheet" : "office:presentation",
-                      "", {}, std::move(inner->kids)};
+        dom::Node all{kind.starts_with("text") ? "office:text"
+                      : kind == "spreadsheet"  ? "office:spreadsheet"
+                                               : "office:presentation",
+                      "",
+                      {},
+                      std::move(inner->kids)};
         inner->kids.clear();
         inner->kids.push_back(std::move(all));
     }
@@ -351,8 +390,8 @@ dom::Node odf_part(const Package& package, const std::string& name) {
                 if (!pr.is("style:properties")) {
                     continue;
                 }
-                for (const char* sort : {"style:paragraph-properties", "style:table-cell-properties", "style:table-column-properties",
-                                         "style:table-row-properties"}) {
+                for (const char* sort : {"style:paragraph-properties", "style:table-cell-properties",
+                                         "style:table-column-properties", "style:table-row-properties"}) {
                     more.push_back({sort, "", pr.attributes, {}});
                 }
                 if (pr.get("style:text-underline", "none") != "none") {
@@ -376,7 +415,8 @@ dom::Node odf_part(const Package& package, const std::string& name) {
         } else if (el.is("table:sub-table")) {
             el.name = "table:table";
         }
-        for (const char* key : {"value", "value-type", "date-value", "time-value", "string-value", "boolean-value", "currency"}) {
+        for (const char* key : {"value", "value-type", "date-value", "time-value", "string-value",
+                                "boolean-value", "currency"}) {
             if (const std::string* v = el.find(std::string("table:") + key)) {
                 const std::string copy = *v;
                 el.set(std::string("office:") + key, copy);
@@ -395,22 +435,38 @@ dom::Node odf_part(const Package& package, const std::string& name) {
 // ==================================================================== programs
 Program program_of(Kind kind) {
     switch (kind) {
-        case Kind::docx: case Kind::odt: case Kind::doc: case Kind::rtf: case Kind::pdf: case Kind::wri: return Program::writer;
-        case Kind::xlsx: case Kind::xlsb: case Kind::xls: case Kind::ods: case Kind::xml2003: case Kind::slk: case Kind::dif:
+        case Kind::docx:
+        case Kind::odt:
+        case Kind::doc:
+        case Kind::rtf:
+        case Kind::pdf:
+        case Kind::wri:
+            return Program::writer;
+        case Kind::xlsx:
+        case Kind::xlsb:
+        case Kind::xls:
+        case Kind::ods:
+        case Kind::xml2003:
+        case Kind::slk:
+        case Kind::dif:
             return Program::sheets;
-        case Kind::pptx: case Kind::ppt: case Kind::odp: return Program::slides;
-        default: return Program::none;
+        case Kind::pptx:
+        case Kind::ppt:
+        case Kind::odp:
+            return Program::slides;
+        default:
+            return Program::none;
     }
 }
 
 Program program_by_name(const std::string& ext) {
-    return ext == ".dxdb" || ext == ".dbf"                             ? Program::base
-           : ext == ".ics"                                             ? Program::calendar
-           : ext == ".vcf"                                             ? Program::contacts
-           : kTables.contains(ext) || kOfficeTables.contains(ext)      ? Program::sheets
-           : kSlides.contains(ext) || kOfficeSlides.contains(ext)      ? Program::slides
+    return ext == ".dxdb" || ext == ".dbf"                              ? Program::base
+           : ext == ".ics"                                              ? Program::calendar
+           : ext == ".vcf"                                              ? Program::contacts
+           : kTables.contains(ext) || kOfficeTables.contains(ext)       ? Program::sheets
+           : kSlides.contains(ext) || kOfficeSlides.contains(ext)       ? Program::slides
            : kDocuments.contains(ext) || kOfficeDocuments.contains(ext) ? Program::writer
-                                                                       : Program::none;
+                                                                        : Program::none;
 }
 
 bool only_for_office(const std::string& ext) {
@@ -426,7 +482,8 @@ Program program_of_file(const std::filesystem::path& file) {
     } catch (const std::system_error&) {
         return by_name;
     }
-    const bool is_known = Ole::is_ole(data) || data.starts_with("PK\3\4") || data.starts_with("{\\rtf") || data.starts_with("%PDF-");
+    const bool is_known = Ole::is_ole(data) || data.starts_with("PK\3\4") || data.starts_with("{\\rtf") ||
+                          data.starts_with("%PDF-");
     const bool unsure = kUnsure.contains(ext) || only_for_office(ext);
     if (data.empty() || !(unsure || (by_name == Program::none && is_known))) {
         return by_name;
@@ -437,7 +494,8 @@ Program program_of_file(const std::filesystem::path& file) {
     } catch (const FormatError&) {  // damaged or locked: the program will say so
         return by_name;
     }
-    if ((got.kind == Kind::text && ext != ".xls" && ext != ".xlt") ||       // .dot of Graphviz, .key of a certificate
+    if ((got.kind == Kind::text && ext != ".xls" &&
+         ext != ".xlt") ||  // .dot of Graphviz, .key of a certificate
         (got.kind == Kind::html && (ext == ".xml" || ext.empty()))) {
         return Program::none;
     }
@@ -448,7 +506,9 @@ Program program_of_file(const std::filesystem::path& file) {
 void check_program(Kind kind, Program wanted) {
     const Program program = program_of(kind);
     if (program != Program::none && program != wanted) {
-        const std::string name = program == Program::writer ? _s("Text") : program == Program::sheets ? _s("Sheets") : _s("Slides");
+        const std::string name = program == Program::writer   ? _s("Text")
+                                 : program == Program::sheets ? _s("Sheets")
+                                                              : _s("Slides");
         throw Final(str::say("This file belongs to another program of the office: %s", name));
     }
 }

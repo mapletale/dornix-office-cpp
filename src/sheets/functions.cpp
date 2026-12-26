@@ -172,7 +172,8 @@ std::vector<std::vector<double>> matrix(const Value& v) {
 
 std::vector<std::pair<double, double>> pairs(const Value& x, const Value& y) {
     const ArrPtr a = table(x), b = table(y);
-    need(static_cast<double>(a->height()) * a->width() == static_cast<double>(b->height()) * b->width(), Err::na);
+    need(static_cast<double>(a->height()) * a->width() == static_cast<double>(b->height()) * b->width(),
+         Err::na);
     std::vector<Value> p, q;
     if (static_cast<double>(a->height()) * a->width() < 100000) {
         p = every(a);
@@ -348,7 +349,8 @@ std::string roman(int n, int form) {
 }
 
 double random() {
-    static uint64_t state = static_cast<uint64_t>(std::chrono::steady_clock::now().time_since_epoch().count()) | 1;
+    static uint64_t state =
+        static_cast<uint64_t>(std::chrono::steady_clock::now().time_since_epoch().count()) | 1;
     state ^= state << 13;
     state ^= state >> 7;
     state ^= state << 17;
@@ -373,7 +375,8 @@ void add_math(Table& def) {
         size_t h = 0, w = 0;
         for (const Value& v : a) {
             all.push_back(table(v));
-            need(all.back()->height() == all[0]->height() && all.back()->width() == all[0]->width(), Err::value);
+            need(all.back()->height() == all[0]->height() && all.back()->width() == all[0]->width(),
+                 Err::value);
             const Rows& rows = all.back()->rows();
             h = all.size() == 1 ? rows.size() : std::min(h, rows.size());
             const size_t wide_ = rows.empty() ? 0 : rows[0].size();
@@ -518,7 +521,8 @@ void add_math(Table& def) {
         std::string s = str::upper(str::trim(to_text(a[0])));
         double n = 0;
         while (!s.empty()) {
-            const auto r = std::find_if(kRoman.begin(), kRoman.end(), [&](const auto& x) { return s.starts_with(x.second); });
+            const auto r = std::find_if(kRoman.begin(), kRoman.end(),
+                                        [&](const auto& x) { return s.starts_with(x.second); });
             need(r != kRoman.end(), Err::value);
             n += r->first;
             s.erase(0, r->second.size());
@@ -529,34 +533,35 @@ void add_math(Table& def) {
         [](const Args& a) -> Value { return in_base(int_of(a, 0), int_of(a, 1), int_of(a, 2, 0)); });
     def("DECIMAL", "text, radix", "math", values,
         [](const Args& a) -> Value { return from_base(to_text(a[0]), int_of(a, 1)); });
-    def.lazy("SUBTOTAL", "function, range, ...", "math", [](Engine& eng, const Sheet& s, const Nodes& n) -> Value {
-        // Hidden (filtered) rows and other subtotals do not count.
-        const int which = static_cast<int>(whole(to_number(arg(eng, s, n, 0))));
-        constexpr const char* kNames[] = {"AVERAGE", "COUNT", "COUNTA", "MAX", "MIN", "PRODUCT",
-                                          "STDEV",   "STDEVP", "SUM",   "VAR", "VARP"};
-        need(which % 100 >= 1 && which % 100 <= 11 && which / 100 <= 1 && which > 0, Err::value);
-        std::vector<Value> found;
-        for (size_t i = 1; i < n.size(); ++i) {
-            need(n[i] != nullptr, Err::value);
-            const Value v = eng.ref(*n[i], s);
-            const Range* area = range_of(v);
-            need(area != nullptr, Err::value);
-            const Area2 u = area->used();
-            for (int r = u.r1; r <= u.r2; ++r) {
-                if (area->sheet.hidden_rows.contains(r)) {
-                    continue;
-                }
-                for (int c = u.c1; c <= u.c2; ++c) {
-                    const Cell* cell = area->sheet.cell(r, c);
-                    if (cell != nullptr &&
-                        !(cell->v.is_text() && str::upper(cell->v.text().substr(0, 10)) == "=SUBTOTAL(")) {
-                        found.push_back(eng.value(area->sheet, r, c));
+    def.lazy(
+        "SUBTOTAL", "function, range, ...", "math", [](Engine& eng, const Sheet& s, const Nodes& n) -> Value {
+            // Hidden (filtered) rows and other subtotals do not count.
+            const int which = static_cast<int>(whole(to_number(arg(eng, s, n, 0))));
+            constexpr const char* kNames[] = {"AVERAGE", "COUNT",  "COUNTA", "MAX", "MIN", "PRODUCT",
+                                              "STDEV",   "STDEVP", "SUM",    "VAR", "VARP"};
+            need(which % 100 >= 1 && which % 100 <= 11 && which / 100 <= 1 && which > 0, Err::value);
+            std::vector<Value> found;
+            for (size_t i = 1; i < n.size(); ++i) {
+                need(n[i] != nullptr, Err::value);
+                const Value v = eng.ref(*n[i], s);
+                const Range* area = range_of(v);
+                need(area != nullptr, Err::value);
+                const Area2 u = area->used();
+                for (int r = u.r1; r <= u.r2; ++r) {
+                    if (area->sheet.hidden_rows.contains(r)) {
+                        continue;
+                    }
+                    for (int c = u.c1; c <= u.c2; ++c) {
+                        const Cell* cell = area->sheet.cell(r, c);
+                        if (cell != nullptr && !(cell->v.is_text() &&
+                                                 str::upper(cell->v.text().substr(0, 10)) == "=SUBTOTAL(")) {
+                            found.push_back(eng.value(area->sheet, r, c));
+                        }
                     }
                 }
             }
-        }
-        return function(kNames[which % 100 - 1])->fn({make_array({std::move(found)})});
-    });
+            return function(kNames[which % 100 - 1])->fn({make_array({std::move(found)})});
+        });
 }
 
 // ---------------------------------------------------------------- conditions
@@ -577,7 +582,8 @@ struct Wild {
     explicit Wild(const std::string& pattern) {
         const Text t = unicode::lower(wide(pattern));
         for (size_t i = 0; i < t.size(); ++i) {
-            if (t[i] == U'~' && i + 1 < t.size() && (t[i + 1] == U'*' || t[i + 1] == U'?' || t[i + 1] == U'~')) {
+            if (t[i] == U'~' && i + 1 < t.size() &&
+                (t[i + 1] == U'*' || t[i + 1] == U'?' || t[i + 1] == U'~')) {
                 steps.push_back({Step::letter, t[++i]});
             } else if (t[i] == U'*') {
                 steps.push_back({Step::any_many, 0});
@@ -615,7 +621,12 @@ struct Wild {
 };
 
 bool holds(const std::string& op, int r) {
-    return op == "=" ? r == 0 : op == "<>" ? r != 0 : op == "<" ? r < 0 : op == ">" ? r > 0 : op == "<=" ? r <= 0 : r >= 0;
+    return op == "="    ? r == 0
+           : op == "<>" ? r != 0
+           : op == "<"  ? r < 0
+           : op == ">"  ? r > 0
+           : op == "<=" ? r <= 0
+                        : r >= 0;
 }
 
 }  // namespace
@@ -648,7 +659,8 @@ void matching(const Args& a, size_t from, const Range* or_table, int* height, in
     for (size_t i = from; i < a.size(); i += 2) {
         areas.push_back(table(a[i]));
         tests.push_back(criterion(a[i + 1]));
-        need(areas.back()->height() == areas[0]->height() && areas.back()->width() == areas[0]->width(), Err::value);
+        need(areas.back()->height() == areas[0]->height() && areas.back()->width() == areas[0]->width(),
+             Err::value);
     }
     const int h = areas[0]->height(), w = areas[0]->width();
     // where the cells of the first range end, the others may go on
@@ -678,9 +690,9 @@ std::vector<double> picked(const Value& values, const Args& conditions, size_t f
     const ArrPtr first = table(conditions[from]);
     if (const auto* r = dynamic_cast<const Range*>(v.get());
         r != nullptr && (r->height() != first->height() || r->width() != first->width())) {
-        v = std::make_shared<Range>(r->engine, r->sheet,
-                                    Area2{r->area.r1, r->area.c1, r->area.r1 + first->height() - 1,
-                                          r->area.c1 + first->width() - 1});
+        v = std::make_shared<Range>(
+            r->engine, r->sheet,
+            Area2{r->area.r1, r->area.c1, r->area.r1 + first->height() - 1, r->area.c1 + first->width() - 1});
     }
     const Rows& rows = v->rows();
     int h = static_cast<int>(rows.size()), w = rows.empty() ? 0 : static_cast<int>(rows[0].size());
@@ -792,10 +804,13 @@ void add_statistics(Table& def) {
     stat("STDEVP STDEV.P", [](const auto& n) { return std::sqrt(variance(n, false)); }, 1);
     stat("VAR VAR.S", [](const auto& n) { return variance(n, true); }, 2);
     stat("VARP VAR.P", [](const auto& n) { return variance(n, false); }, 1);
-    stat("AVEDEV", [](const auto& n) {
-        const double m = mean(n);
-        return sum_of(n, [m](double x) { return std::fabs(x - m); }) / static_cast<double>(n.size());
-    }, 1);
+    stat(
+        "AVEDEV",
+        [](const auto& n) {
+            const double m = mean(n);
+            return sum_of(n, [m](double x) { return std::fabs(x - m); }) / static_cast<double>(n.size());
+        },
+        1);
     stat("DEVSQ", [](const auto& n) { return variance(n, false) * static_cast<double>(n.size()); }, 1);
     def("MEDIAN", "number, ...", "stat", refs, [](const Args& a) -> Value {
         auto n = numbers(a);
@@ -814,22 +829,32 @@ void add_statistics(Table& def) {
         need(best >= 2, Err::na);
         return *std::find_if(n.begin(), n.end(), [&](double x) { return count[x] == best; });
     });
-    stat("GEOMEAN", [](const auto& n) {
-        need(*std::min_element(n.begin(), n.end()) > 0);
-        return std::exp(sum_of(n, [](double x) { return std::log(x); }) / static_cast<double>(n.size()));
-    }, 0);
-    stat("HARMEAN", [](const auto& n) {
-        need(*std::min_element(n.begin(), n.end()) > 0);
-        return static_cast<double>(n.size()) / sum_of(n, [](double x) { return 1 / x; });
-    }, 0);
+    stat(
+        "GEOMEAN",
+        [](const auto& n) {
+            need(*std::min_element(n.begin(), n.end()) > 0);
+            return std::exp(sum_of(n, [](double x) { return std::log(x); }) / static_cast<double>(n.size()));
+        },
+        0);
+    stat(
+        "HARMEAN",
+        [](const auto& n) {
+            need(*std::min_element(n.begin(), n.end()) > 0);
+            return static_cast<double>(n.size()) / sum_of(n, [](double x) { return 1 / x; });
+        },
+        0);
     for (const char* name : {"GEOMEAN", "HARMEAN"}) {
         def.all()[name].fn = [fn = def.all()[name].fn](const Args& a) {
             need(!numbers(a).empty());
             return fn(a);
         };
     }
-    const auto largest = [](std::vector<double> n) { return n.empty() ? 0 : *std::max_element(n.begin(), n.end()); };
-    const auto smallest = [](std::vector<double> n) { return n.empty() ? 0 : *std::min_element(n.begin(), n.end()); };
+    const auto largest = [](std::vector<double> n) {
+        return n.empty() ? 0 : *std::max_element(n.begin(), n.end());
+    };
+    const auto smallest = [](std::vector<double> n) {
+        return n.empty() ? 0 : *std::min_element(n.begin(), n.end());
+    };
     def("MAX", "number, ...", "stat", refs, [=](const Args& a) -> Value { return largest(numbers(a)); });
     def("MIN", "number, ...", "stat", refs, [=](const Args& a) -> Value { return smallest(numbers(a)); });
     def("MAXA", "value, ...", "stat", refs, [=](const Args& a) -> Value { return largest(numbers_a(a)); });
@@ -868,7 +893,8 @@ void add_statistics(Table& def) {
         const auto n = numbers_of(a[1]);
         const bool up = one_num(a, 2) != 0;
         need(std::find(n.begin(), n.end(), x) != n.end(), Err::na);
-        return 1 + static_cast<long>(std::count_if(n.begin(), n.end(), [&](double v) { return up ? v < x : v > x; }));
+        return 1 + static_cast<long>(
+                       std::count_if(n.begin(), n.end(), [&](double v) { return up ? v < x : v > x; }));
     });
     def("PERCENTILE PERCENTILE.INC", "range, share", "stat", refs,
         [](const Args& a) -> Value { return percentile(a[0], one_num(a, 1)); });
@@ -877,7 +903,8 @@ void add_statistics(Table& def) {
     def("CORREL PEARSON", "range1, range2", "stat", refs,
         [](const Args& a) -> Value { return correlation(a[0], a[1]); });
     def("SLOPE", "known_y, known_x", "stat", refs, [](const Args& a) -> Value { return slope(a[0], a[1]); });
-    def("INTERCEPT", "known_y, known_x", "stat", refs, [](const Args& a) -> Value { return intercept(a[0], a[1]); });
+    def("INTERCEPT", "known_y, known_x", "stat", refs,
+        [](const Args& a) -> Value { return intercept(a[0], a[1]); });
     def("RSQ", "known_y, known_x", "stat", refs, [](const Args& a) -> Value {
         const double r = correlation(a[0], a[1]);
         return r * r;
@@ -891,7 +918,8 @@ void add_statistics(Table& def) {
     const auto normal = [](double x, double m, double dev, bool cumulative) {
         need(dev > 0);
         const double z = (x - m) / dev;
-        return cumulative ? (1 + std::erf(z / std::sqrt(2.0))) / 2 : std::exp(-z * z / 2) / dev / std::sqrt(2 * kPi);
+        return cumulative ? (1 + std::erf(z / std::sqrt(2.0))) / 2
+                          : std::exp(-z * z / 2) / dev / std::sqrt(2 * kPi);
     };
     def("NORMDIST NORM.DIST", "x, mean, deviation, cumulative", "stat", values,
         [=](const Args& a) -> Value { return normal(num(a, 0), num(a, 1), num(a, 2), to_bool(a[3])); });
@@ -900,7 +928,8 @@ void add_statistics(Table& def) {
         need(p > 0 && p < 1 && num(a, 2) > 0);
         return num(a, 1) + num(a, 2) * normal_inverse(p);
     });
-    def("NORMSDIST", "z", "stat", values, [=](const Args& a) -> Value { return normal(num(a, 0), 0, 1, true); });
+    def("NORMSDIST", "z", "stat", values,
+        [=](const Args& a) -> Value { return normal(num(a, 0), 0, 1, true); });
     def("NORMSINV NORM.S.INV", "probability", "stat", values, [](const Args& a) -> Value {
         need(num(a, 0) > 0 && num(a, 0) < 1);
         return normal_inverse(num(a, 0));
@@ -911,12 +940,12 @@ void add_statistics(Table& def) {
         return (x - m) / d;
     });
 
-    def("SUMIF", "range, condition, [sum_range]", "math", refs, [](const Args& a) -> Value {
-        return exact_sum(picked(given(a, 2) ? a[2] : a[0], {a[0], a[1]}, 0));
-    });
+    def("SUMIF", "range, condition, [sum_range]", "math", refs,
+        [](const Args& a) -> Value { return exact_sum(picked(given(a, 2) ? a[2] : a[0], {a[0], a[1]}, 0)); });
     def("SUMIFS", "sum_range, range, condition, ...", "math", refs,
         [](const Args& a) -> Value { return exact_sum(picked(a[0], a, 1)); });
-    def("COUNTIF", "range, condition", "stat", refs, [](const Args& a) -> Value { return countif(a[0], a[1]); });
+    def("COUNTIF", "range, condition", "stat", refs,
+        [](const Args& a) -> Value { return countif(a[0], a[1]); });
     def("COUNTIFS", "range, condition, ...", "stat", refs, [](const Args& a) -> Value {
         if (a.size() == 2) {
             return countif(a[0], a[1]);
@@ -926,9 +955,8 @@ void add_statistics(Table& def) {
         matching(a, 0, nullptr, &h, &w, [&](size_t, size_t) { ++n; });
         return n;
     });
-    def("AVERAGEIF", "range, condition, [average_range]", "stat", refs, [](const Args& a) -> Value {
-        return average(picked(given(a, 2) ? a[2] : a[0], {a[0], a[1]}, 0));
-    });
+    def("AVERAGEIF", "range, condition, [average_range]", "stat", refs,
+        [](const Args& a) -> Value { return average(picked(given(a, 2) ? a[2] : a[0], {a[0], a[1]}, 0)); });
     def("AVERAGEIFS", "average_range, range, condition, ...", "stat", refs,
         [](const Args& a) -> Value { return average(picked(a[0], a, 1)); });
     def("MAXIFS", "max_range, range, condition, ...", "stat", refs,
@@ -1008,8 +1036,14 @@ size_t start_of(const Args& a, size_t i) {
 
 // In Russian Excel a year is written as "ГГГГ" and a decimal point as a comma.
 std::string local_code(std::string code) {
-    for (const auto& [a, b] : std::vector<std::pair<const char*, const char*>>{
-             {"Д", "d"}, {"М", "m"}, {"Г", "y"}, {"ч", "h"}, {"с", "s"}, {"д", "d"}, {"м", "m"}, {"г", "y"}}) {
+    for (const auto& [a, b] : std::vector<std::pair<const char*, const char*>>{{"Д", "d"},
+                                                                               {"М", "m"},
+                                                                               {"Г", "y"},
+                                                                               {"ч", "h"},
+                                                                               {"с", "s"},
+                                                                               {"д", "d"},
+                                                                               {"м", "m"},
+                                                                               {"г", "y"}}) {
         code = str::replace(code, a, b);
     }
     if (numfmt::decimal_mark() == ',' && code.find('.') == code.npos) {
@@ -1060,18 +1094,19 @@ void add_logic_and_text(Table& def) {
         }
         fail(Err::na);
     });
-    def.lazy("SWITCH", "value, case, result, ...", "logic", [](Engine& eng, const Sheet& s, const Nodes& n) -> Value {
-        const Value v = one(arg(eng, s, n, 0));
-        for (size_t i = 1; i + 1 < n.size(); i += 2) {
-            if (compare(v, one(arg(eng, s, n, i))) == 0) {
-                return arg(eng, s, n, i + 1);
-            }
-        }
-        if (n.size() % 2 == 0) {
-            return arg(eng, s, n, n.size() - 1);
-        }
-        fail(Err::na);
-    });
+    def.lazy("SWITCH", "value, case, result, ...", "logic",
+             [](Engine& eng, const Sheet& s, const Nodes& n) -> Value {
+                 const Value v = one(arg(eng, s, n, 0));
+                 for (size_t i = 1; i + 1 < n.size(); i += 2) {
+                     if (compare(v, one(arg(eng, s, n, i))) == 0) {
+                         return arg(eng, s, n, i + 1);
+                     }
+                 }
+                 if (n.size() % 2 == 0) {
+                     return arg(eng, s, n, n.size() - 1);
+                 }
+                 fail(Err::na);
+             });
     def.lazy("IFERROR", "value, if_error", "logic",
              [](Engine& e, const Sheet& s, const Nodes& n) { return if_error(e, s, n, false); });
     def.lazy("IFNA", "value, if_na", "logic",
@@ -1092,7 +1127,8 @@ void add_logic_and_text(Table& def) {
     def("TRUE", "", "logic", values, [](const Args&) -> Value { return true; });
     def("FALSE", "", "logic", values, [](const Args&) -> Value { return false; });
 
-    def("LEN LENB", "text", "text", values, [](const Args& a) -> Value { return str::length(to_text(a[0])); });
+    def("LEN LENB", "text", "text", values,
+        [](const Args& a) -> Value { return str::length(to_text(a[0])); });
     def("LOWER", "text", "text", values, [](const Args& a) -> Value { return str::lower(to_text(a[0])); });
     def("UPPER", "text", "text", values, [](const Args& a) -> Value { return str::upper(to_text(a[0])); });
     def("TRIM", "text", "text", values, [](const Args& a) -> Value {
@@ -1109,7 +1145,8 @@ void add_logic_and_text(Table& def) {
         std::erase_if(s, [](char c) { return static_cast<unsigned char>(c) < 32; });
         return s;
     });
-    def("T", "value", "text", values, [](const Args& a) -> Value { return a[0].is_text() ? a[0] : Value(""); });
+    def("T", "value", "text", values,
+        [](const Args& a) -> Value { return a[0].is_text() ? a[0] : Value(""); });
     def("PROPER", "text", "text", values, [](const Args& a) -> Value {
         Text t = wide(to_text(a[0]));
         bool inside = false;
@@ -1206,7 +1243,8 @@ void add_logic_and_text(Table& def) {
     def("VALUE", "text", "text", values, [](const Args& a) -> Value { return num(a, 0); });
     def("NUMBERVALUE", "text, [decimal], [group]", "text", values, [](const Args& a) -> Value {
         std::string s = str::replace(to_text(a[0]), " ", "");
-        const std::string point = a.size() > 1 ? to_text(a[1]) : ".", group = a.size() > 2 ? to_text(a[2]) : ",";
+        const std::string point = a.size() > 1 ? to_text(a[1]) : ".",
+                          group = a.size() > 2 ? to_text(a[2]) : ",";
         s = str::replace(str::replace(s, group, ""), point, ".");
         const auto v = str::number(s);
         need(v.has_value(), Err::value);
@@ -1215,8 +1253,9 @@ void add_logic_and_text(Table& def) {
     def("FIXED", "number, [digits], [no_groups]", "text", values, [](const Args& a) -> Value {
         const int d = static_cast<int>(std::clamp(int_of(a, 1, 2), -300.0, 127.0));
         const bool simple = a.size() > 2 && to_bool(a[2]);
-        return numfmt::show(numfmt::round_to(num(a, 0), d),
-                            (simple ? "0" : "#,##0") + (d > 0 ? "." + std::string(static_cast<size_t>(d), '0') : ""))
+        return numfmt::show(
+                   numfmt::round_to(num(a, 0), d),
+                   (simple ? "0" : "#,##0") + (d > 0 ? "." + std::string(static_cast<size_t>(d), '0') : ""))
             .text;
     });
     def("DOLLAR USDOLLAR", "number, [digits]", "text", values, [](const Args& a) -> Value {
@@ -1233,7 +1272,8 @@ void add_logic_and_text(Table& def) {
         need(!t.empty(), Err::value);
         return static_cast<long>(t[0]);
     });
-    def("EXACT", "text1, text2", "text", values, [](const Args& a) -> Value { return to_text(a[0]) == to_text(a[1]); });
+    def("EXACT", "text1, text2", "text", values,
+        [](const Args& a) -> Value { return to_text(a[0]) == to_text(a[1]); });
     def("ASC", "text", "text", values, [](const Args& a) -> Value {
         return map_letters(to_text(a[0]), [](char32_t c) -> char32_t {
             return c >= 0xFF01 && c <= 0xFF5E ? c - 0xFEE0 : c == 0x3000 ? U' ' : c;

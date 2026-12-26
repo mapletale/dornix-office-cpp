@@ -197,7 +197,8 @@ bool Editor::is_available(const std::string& command) const {
 }
 
 void Editor::build_menus() {
-    menu_bar_.build(all_menus(), kLetters, [this](const std::string& command) { return is_available(command); });
+    menu_bar_.build(all_menus(), kLetters,
+                    [this](const std::string& command) { return is_available(command); });
 }
 
 std::optional<bool> Editor::is_checked(const std::string& command) {
@@ -234,10 +235,10 @@ std::optional<bool> Editor::is_checked(const std::string& command) {
 }
 
 void Editor::run_menu(int which) {
-    const std::string chosen = menu_bar_.run(
-        ui_, which, {bindings_, [this] { draw(); }, [this](const std::string& command) {
-                         return is_checked(command).value_or(false);
-                     }});
+    const std::string chosen =
+        menu_bar_.run(ui_, which,
+                      {bindings_, [this] { draw(); },
+                       [this](const std::string& command) { return is_checked(command).value_or(false); }});
     if (!chosen.empty()) {
         execute(chosen);
     }

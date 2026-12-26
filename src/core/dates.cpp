@@ -226,8 +226,8 @@ std::string show(const Date& d) {
     if (month_first()) {
         return str::format("%02d/%02d/%04d", d.month, d.day, d.year);
     }
-    return str::format(std::string_view(language()) == "fr" ? "%02d/%02d/%04d" : "%02d.%02d.%04d", d.day, d.month,
-                       d.year);
+    return str::format(std::string_view(language()) == "fr" ? "%02d/%02d/%04d" : "%02d.%02d.%04d", d.day,
+                       d.month, d.year);
 }
 
 std::string show(const Time& t) {
@@ -347,14 +347,29 @@ std::string format(const DateTime& t, std::string_view how) {
             continue;
         }
         switch (how[++i]) {
-            case 'Y': out += str::format("%04d", t.date.year); break;
-            case 'm': out += str::format("%02d", t.date.month); break;
-            case 'd': out += str::format("%02d", t.date.day); break;
-            case 'H': out += str::format("%02d", t.time.hour); break;
-            case 'M': out += str::format("%02d", t.time.minute); break;
-            case 'S': out += str::format("%02d", t.time.second); break;
-            case 'y': out += str::format("%02d", t.date.year % 100); break;
-            default: out += how[i];
+            case 'Y':
+                out += str::format("%04d", t.date.year);
+                break;
+            case 'm':
+                out += str::format("%02d", t.date.month);
+                break;
+            case 'd':
+                out += str::format("%02d", t.date.day);
+                break;
+            case 'H':
+                out += str::format("%02d", t.time.hour);
+                break;
+            case 'M':
+                out += str::format("%02d", t.time.minute);
+                break;
+            case 'S':
+                out += str::format("%02d", t.time.second);
+                break;
+            case 'y':
+                out += str::format("%02d", t.date.year % 100);
+                break;
+            default:
+                out += how[i];
         }
     }
     return out;

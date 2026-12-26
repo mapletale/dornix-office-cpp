@@ -100,25 +100,30 @@ class Png {
             in.go(in.at() + 4);
         }
         static const std::map<int, int> kChannels{{0, 1}, {2, 3}, {3, 1}, {4, 2}, {6, 4}};
-        if (!kChannels.contains(color_) || (depth_ != 1 && depth_ != 2 && depth_ != 4 && depth_ != 8 && depth_ != 16)) {
+        if (!kChannels.contains(color_) ||
+            (depth_ != 1 && depth_ != 2 && depth_ != 4 && depth_ != 8 && depth_ != 16)) {
             throw Damaged();
         }
         channels_ = kChannels.at(color_);
         image = blank(width_, height_);
-        const auto most = (line_size(width_) + 1) * static_cast<size_t>(height_) + static_cast<size_t>(height_) * 8 + 64;
+        const auto most =
+            (line_size(width_) + 1) * static_cast<size_t>(height_) + static_cast<size_t>(height_) * 8 + 64;
         raw_ = zip::inflate_some(ByteView(packed).substr(std::min<size_t>(2, packed.size())), most);
         read();
     }
     Image image;
 
   private:
-    size_t line_size(int width) const { return (static_cast<size_t>(width) * static_cast<size_t>(channels_ * depth_) + 7) / 8; }
+    size_t line_size(int width) const {
+        return (static_cast<size_t>(width) * static_cast<size_t>(channels_ * depth_) + 7) / 8;
+    }
 
     void read() {
         struct Pass {
             int x, y, step_x, step_y;
         };
-        static constexpr Pass kLaced[] = {{0, 0, 8, 8}, {4, 0, 8, 8}, {0, 4, 4, 8}, {2, 0, 4, 4}, {0, 2, 2, 4}, {1, 0, 2, 2}, {0, 1, 1, 2}};
+        static constexpr Pass kLaced[] = {{0, 0, 8, 8}, {4, 0, 8, 8}, {0, 4, 4, 8}, {2, 0, 4, 4},
+                                          {0, 2, 2, 4}, {1, 0, 2, 2}, {0, 1, 1, 2}};
         if (!laced_) {
             pass(0, 0, 1, 1);
             return;
@@ -141,7 +146,8 @@ class Png {
             }
             const int filter = raw_[at_++];
             for (size_t i = 0; i < size; ++i) {
-                const int left = i >= step ? line[i - step] : 0, up = before[i], corner = i >= step ? before[i - step] : 0;
+                const int left = i >= step ? line[i - step] : 0, up = before[i],
+                          corner = i >= step ? before[i - step] : 0;
                 int add = 0;
                 if (filter == 4) {
                     const int p = left + up - corner;
@@ -154,7 +160,8 @@ class Png {
             }
             at_ += size;
             for (int x = 0; x < width; ++x) {
-                image.dots[static_cast<size_t>(y) * static_cast<size_t>(width_) + static_cast<size_t>(x0 + x * step_x)] = dot(line, static_cast<size_t>(x));
+                image.dots[static_cast<size_t>(y) * static_cast<size_t>(width_) +
+                           static_cast<size_t>(x0 + x * step_x)] = dot(line, static_cast<size_t>(x));
             }
             before = line;
         }
@@ -163,8 +170,11 @@ class Png {
     Dot dot(const std::vector<uint8_t>& line, size_t x) const {
         const auto depth = static_cast<size_t>(depth_);
         const auto from_palette = [&](size_t v) {
-            const auto part = [&](size_t i) { return i < colors_.size() ? static_cast<uint8_t>(colors_[i]) : uint8_t{0}; };
-            return Dot{part(v * 3), part(v * 3 + 1), part(v * 3 + 2), v >= clear_.size() || static_cast<uint8_t>(clear_[v]) > 127};
+            const auto part = [&](size_t i) {
+                return i < colors_.size() ? static_cast<uint8_t>(colors_[i]) : uint8_t{0};
+            };
+            return Dot{part(v * 3), part(v * 3 + 1), part(v * 3 + 2),
+                       v >= clear_.size() || static_cast<uint8_t>(clear_[v]) > 127};
         };
         if (depth < 8) {
             const int most = (1 << depth_) - 1;
@@ -177,11 +187,16 @@ class Png {
         }
         const size_t k = depth / 8, i = x * static_cast<size_t>(channels_) * k;
         switch (color_) {
-            case 3: return from_palette(line[i]);
-            case 0: return {line[i], line[i], line[i], true};
-            case 4: return {line[i], line[i], line[i], line[i + k] > 127};
-            case 2: return {line[i], line[i + k], line[i + 2 * k], true};
-            default: return {line[i], line[i + k], line[i + 2 * k], line[i + 3 * k] > 127};
+            case 3:
+                return from_palette(line[i]);
+            case 0:
+                return {line[i], line[i], line[i], true};
+            case 4:
+                return {line[i], line[i], line[i], line[i + k] > 127};
+            case 2:
+                return {line[i], line[i + k], line[i + 2 * k], true};
+            default:
+                return {line[i], line[i + k], line[i + 2 * k], line[i + 3 * k] > 127};
         }
     }
 
@@ -219,7 +234,8 @@ Image read_gif(ByteView data) {
             throw Damaged();
         }
     }
-    const int left = in.little16(), top = in.little16(), w = in.little16(), h = in.little16(), look = in.byte();
+    const int left = in.little16(), top = in.little16(), w = in.little16(), h = in.little16(),
+              look = in.byte();
     if (w < 1 || h < 1) {
         throw Damaged();
     }
@@ -302,7 +318,8 @@ Image read_gif(ByteView data) {
     }
     std::vector<int> rows;
     if ((look & 0x40) != 0) {
-        for (const auto& [from, step] : {std::pair(0, 8), std::pair(4, 8), std::pair(2, 4), std::pair(1, 2)}) {
+        for (const auto& [from, step] :
+             {std::pair(0, 8), std::pair(4, 8), std::pair(2, 4), std::pair(1, 2)}) {
             for (int y = from; y < h; y += step) {
                 rows.push_back(y);
             }
@@ -310,11 +327,13 @@ Image read_gif(ByteView data) {
     }
     for (size_t i = 0; i < std::min(dots.size(), total); ++i) {
         const int row = static_cast<int>(i / static_cast<size_t>(w));
-        const int x = left + static_cast<int>(i % static_cast<size_t>(w)), y = top + (rows.empty() ? row : rows[static_cast<size_t>(row)]);
+        const int x = left + static_cast<int>(i % static_cast<size_t>(w)),
+                  y = top + (rows.empty() ? row : rows[static_cast<size_t>(row)]);
         const size_t color = static_cast<size_t>(dots[i]) * 3;
         if (x < width && y < height && dots[i] != clear && color + 2 < colors.size()) {
             out.dots[static_cast<size_t>(y) * static_cast<size_t>(width) + static_cast<size_t>(x)] = {
-                static_cast<uint8_t>(colors[color]), static_cast<uint8_t>(colors[color + 1]), static_cast<uint8_t>(colors[color + 2]), true};
+                static_cast<uint8_t>(colors[color]), static_cast<uint8_t>(colors[color + 1]),
+                static_cast<uint8_t>(colors[color + 2]), true};
         }
     }
     return out;
@@ -343,15 +362,16 @@ class Jpeg {
     };
     struct Part {  // one of the colors
         int id = 0, across = 1, down = 1, table = 0;
-        int width = 0, height = 0;    // in blocks, with whole units
+        int width = 0, height = 0;  // in blocks, with whole units
         int used_width = 0, used_height = 0;
         std::vector<int16_t> values;  // 64 for every block
         int dc = 0, ac = 0, last = 0;
         std::vector<uint8_t> dots;
     };
     static constexpr std::array<uint8_t, 64> kZigzag{
-        0,  1,  8,  16, 9,  2,  3,  10, 17, 24, 32, 25, 18, 11, 4,  5,  12, 19, 26, 33, 40, 48, 41, 34, 27, 20, 13, 6,  7,  14, 21, 28,
-        35, 42, 49, 56, 57, 50, 43, 36, 29, 22, 15, 23, 30, 37, 44, 51, 58, 59, 52, 45, 38, 31, 39, 46, 53, 60, 61, 54, 47, 55, 62, 63};
+        0,  1,  8,  16, 9,  2,  3,  10, 17, 24, 32, 25, 18, 11, 4,  5,  12, 19, 26, 33, 40, 48,
+        41, 34, 27, 20, 13, 6,  7,  14, 21, 28, 35, 42, 49, 56, 57, 50, 43, 36, 29, 22, 15, 23,
+        30, 37, 44, 51, 58, 59, 52, 45, 38, 31, 39, 46, 53, 60, 61, 54, 47, 55, 62, 63};
 
     void read() {
         while (!in_.is_end()) {
@@ -517,7 +537,8 @@ class Jpeg {
         std::vector<Part*> parts;
         for (int i = 0; i < count; ++i) {
             const int id = head.byte(), use = head.byte();
-            const auto part = std::find_if(parts_.begin(), parts_.end(), [&](const Part& p) { return p.id == id; });
+            const auto part =
+                std::find_if(parts_.begin(), parts_.end(), [&](const Part& p) { return p.id == id; });
             if (part == parts_.end()) {
                 throw Damaged();
             }
@@ -534,13 +555,15 @@ class Jpeg {
             from_ = high_ = low_ = 0;
             to_ = 63;
         }
-        if (parts.empty() || from_ > to_ || to_ > 63 || low_ > 13 || (progressive_ && from_ > 0 && parts.size() > 1)) {
+        if (parts.empty() || from_ > to_ || to_ > 63 || low_ > 13 ||
+            (progressive_ && from_ > 0 && parts.size() > 1)) {
             throw Damaged();
         }
         has_scan_ = true;
         reset();
         const bool alone = parts.size() == 1;
-        const int across = alone ? parts[0]->used_width : units_wide_, down = alone ? parts[0]->used_height : units_high_;
+        const int across = alone ? parts[0]->used_width : units_wide_,
+                  down = alone ? parts[0]->used_height : units_high_;
         int left = restart_;
         for (int y = 0; y < down; ++y) {
             for (int x = 0; x < across; ++x) {
@@ -553,7 +576,9 @@ class Jpeg {
                     for (int v = 0; v < (alone ? 1 : p->down); ++v) {
                         for (int h = 0; h < (alone ? 1 : p->across); ++h) {
                             const int bx = alone ? x : x * p->across + h, by = alone ? y : y * p->down + v;
-                            block(*p, &p->values[(static_cast<size_t>(by) * static_cast<size_t>(p->width) + static_cast<size_t>(bx)) * 64]);
+                            block(*p, &p->values[(static_cast<size_t>(by) * static_cast<size_t>(p->width) +
+                                                  static_cast<size_t>(bx)) *
+                                                 64]);
                         }
                     }
                 }
@@ -683,7 +708,9 @@ class Jpeg {
             for (size_t x = 0; x < 8; ++x) {
                 for (size_t u = 0; u < 8; ++u) {
                     const double scale = u == 0 ? std::sqrt(0.125) : 0.5;
-                    out[x][u] = static_cast<float>(scale * std::cos((2.0 * static_cast<double>(x) + 1) * static_cast<double>(u) * 3.14159265358979 / 16));
+                    out[x][u] =
+                        static_cast<float>(scale * std::cos((2.0 * static_cast<double>(x) + 1) *
+                                                            static_cast<double>(u) * 3.14159265358979 / 16));
                 }
             }
             return out;
@@ -699,7 +726,8 @@ class Jpeg {
         std::array<float, 64> half{};
         for (size_t n = 0; n < p.values.size() / 64; ++n) {
             const int16_t* v = &p.values[n * 64];
-            const size_t left = n % static_cast<size_t>(p.width) * 8, top = n / static_cast<size_t>(p.width) * 8;
+            const size_t left = n % static_cast<size_t>(p.width) * 8,
+                         top = n / static_cast<size_t>(p.width) * 8;
             for (size_t row = 0; row < 8; ++row) {
                 std::array<float, 8> line{};
                 bool any = false;
@@ -721,7 +749,8 @@ class Jpeg {
                     for (size_t u = 0; u < 8; ++u) {
                         sum += half[u * 8 + x] * wave[y][u];
                     }
-                    p.dots[(top + y) * width + left + x] = static_cast<uint8_t>(std::clamp(sum + 128.5F, 0.0F, 255.0F));
+                    p.dots[(top + y) * width + left + x] =
+                        static_cast<uint8_t>(std::clamp(sum + 128.5F, 0.0F, 255.0F));
                 }
             }
         }
@@ -733,13 +762,16 @@ class Jpeg {
             to_dots(p);
         }
         const auto value = [&](const Part& p, int x, int y) {
-            const auto col = static_cast<size_t>(x * p.across / across_), row = static_cast<size_t>(y * p.down / down_);
+            const auto col = static_cast<size_t>(x * p.across / across_),
+                       row = static_cast<size_t>(y * p.down / down_);
             return static_cast<int>(p.dots[row * static_cast<size_t>(p.width) * 8 + col]);
         };
-        const bool is_rgb = parts_.size() == 3 && (adobe_ == 0 || (adobe_ < 0 && parts_[0].id == 'R' && parts_[1].id == 'G'));
+        const bool is_rgb =
+            parts_.size() == 3 && (adobe_ == 0 || (adobe_ < 0 && parts_[0].id == 'R' && parts_[1].id == 'G'));
         for (int y = 0; y < height_; ++y) {
             for (int x = 0; x < width_; ++x) {
-                Dot& dot = image.dots[static_cast<size_t>(y) * static_cast<size_t>(width_) + static_cast<size_t>(x)];
+                Dot& dot =
+                    image.dots[static_cast<size_t>(y) * static_cast<size_t>(width_) + static_cast<size_t>(x)];
                 const int a = value(parts_[0], x, y);
                 if (parts_.size() == 1) {
                     dot = {to_byte(a), to_byte(a), to_byte(a), true};
@@ -755,7 +787,9 @@ class Jpeg {
                 }
                 if (parts_.size() == 4) {  // for printing; Photoshop writes the numbers upside down
                     const int black = value(parts_[3], x, y);
-                    const auto mix = [&](int ink) { return adobe_ >= 0 ? ink * black / 255 : (255 - ink) * (255 - black) / 255; };
+                    const auto mix = [&](int ink) {
+                        return adobe_ >= 0 ? ink * black / 255 : (255 - ink) * (255 - black) / 255;
+                    };
                     red = mix(red);
                     green = mix(green);
                     blue = mix(blue);
@@ -846,9 +880,11 @@ Image scaled(const Image& image, int width, int height) {
     out.dots.reserve(static_cast<size_t>(width) * static_cast<size_t>(height));
     const auto part = [](int i, int count, int size) { return static_cast<int>(int64_t{i} * size / count); };
     for (int y = 0; y < height; ++y) {
-        const int y1 = part(y, height, image.height), y2 = std::max(y1 + 1, part(y + 1, height, image.height));
+        const int y1 = part(y, height, image.height),
+                  y2 = std::max(y1 + 1, part(y + 1, height, image.height));
         for (int x = 0; x < width; ++x) {
-            const int x1 = part(x, width, image.width), x2 = std::max(x1 + 1, part(x + 1, width, image.width));
+            const int x1 = part(x, width, image.width),
+                      x2 = std::max(x1 + 1, part(x + 1, width, image.width));
             int64_t red = 0, green = 0, blue = 0, count = 0;
             for (int row = y1; row < y2; ++row) {
                 for (int col = x1; col < x2; ++col) {
@@ -862,7 +898,8 @@ Image scaled(const Image& image, int width, int height) {
             }
             const bool opaque = count * 2 > int64_t{x2 - x1} * (y2 - y1);
             count = std::max<int64_t>(count, 1);
-            out.dots.push_back({static_cast<uint8_t>(red / count), static_cast<uint8_t>(green / count), static_cast<uint8_t>(blue / count), opaque});
+            out.dots.push_back({static_cast<uint8_t>(red / count), static_cast<uint8_t>(green / count),
+                                static_cast<uint8_t>(blue / count), opaque});
         }
     }
     return out;

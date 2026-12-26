@@ -102,11 +102,11 @@ std::string title_text(markup::Spans spans);
 // The title of a slide where it is an ordinary text: one short line above all others. It is taken out.
 std::string title_from(std::vector<Placed>& found);
 struct Arrangement {
-    double width;               // of a slide
-    double near;                // things on one height
+    double width;  // of a slide
+    double near;   // things on one height
     bool cover = false;
-    bool two_columns = false;   // the layout says so
-    bool in_order = false;      // do not sort by height
+    bool two_columns = false;  // the layout says so
+    bool in_order = false;     // do not sort by height
 };
 std::string arrange(const std::vector<Placed>& found, const Arrangement& how);
 // Paragraphs written only with a font of programs are lines of code.

@@ -155,12 +155,13 @@ struct Sign {
     TextView text;
     Marks marks;
 };
-const Sign kSigns[] = {{U"***", {.bold = true, .code = false, .italic = true, .strike = false, .underline = false}},
-                       {U"**", {.bold = true, .code = false, .italic = false, .strike = false, .underline = false}},
-                       {U"__", {.bold = true, .code = false, .italic = false, .strike = false, .underline = false}},
-                       {U"~~", {.bold = false, .code = false, .italic = false, .strike = true, .underline = false}},
-                       {U"*", {.bold = false, .code = false, .italic = true, .strike = false, .underline = false}},
-                       {U"_", {.bold = false, .code = false, .italic = true, .strike = false, .underline = false}}};
+const Sign kSigns[] = {
+    {U"***", {.bold = true, .code = false, .italic = true, .strike = false, .underline = false}},
+    {U"**", {.bold = true, .code = false, .italic = false, .strike = false, .underline = false}},
+    {U"__", {.bold = true, .code = false, .italic = false, .strike = false, .underline = false}},
+    {U"~~", {.bold = false, .code = false, .italic = false, .strike = true, .underline = false}},
+    {U"*", {.bold = false, .code = false, .italic = true, .strike = false, .underline = false}},
+    {U"_", {.bold = false, .code = false, .italic = true, .strike = false, .underline = false}}};
 
 void inline_spans(TextView s, Marks marks, const std::string& link, Spans& out) {
     Text buffer;
@@ -173,10 +174,14 @@ void inline_spans(TextView s, Marks marks, const std::string& link, Spans& out) 
     const auto with_sign = [&](size_t i) -> size_t {  // where to go on, or 0
         for (const Sign& sign : kSigns) {
             const size_t inside = i + sign.text.size();
-            if (s.substr(i, sign.text.size()) != sign.text || (sign.marks.bold ? marks.bold : sign.marks.strike ? marks.strike : marks.italic)) {
+            if (s.substr(i, sign.text.size()) != sign.text || (sign.marks.bold     ? marks.bold
+                                                               : sign.marks.strike ? marks.strike
+                                                                                   : marks.italic)) {
                 continue;
             }
-            const bool in_word = i > 0 && (sign.text[0] == U'_' ? is_alnum(s[i - 1]) : sign.text == U"*" && unicode::is_digit(s[i - 1]));
+            const bool in_word =
+                i > 0 && (sign.text[0] == U'_' ? is_alnum(s[i - 1])
+                                               : sign.text == U"*" && unicode::is_digit(s[i - 1]));
             if ((inside < s.size() && is_space(s[inside])) || in_word) {
                 continue;
             }
@@ -230,9 +235,10 @@ void inline_spans(TextView s, Marks marks, const std::string& link, Spans& out) 
         if (ch == U'<') {
             const size_t end = s.find(U'>', i);
             const TextView inside = end == s.npos ? TextView() : s.substr(i + 1, end - i - 1);
-            const bool is_address = inside.starts_with(U"http:") || inside.starts_with(U"https:") || inside.starts_with(U"mailto:") ||
-                                    inside.starts_with(U"ftp:");
-            if (is_address && inside.find(U':') + 1 < inside.size() && std::none_of(inside.begin(), inside.end(), is_space)) {
+            const bool is_address = inside.starts_with(U"http:") || inside.starts_with(U"https:") ||
+                                    inside.starts_with(U"mailto:") || inside.starts_with(U"ftp:");
+            if (is_address && inside.find(U':') + 1 < inside.size() &&
+                std::none_of(inside.begin(), inside.end(), is_space)) {
                 flush();
                 const std::string address = narrow(inside);
                 out.push_back({address.starts_with("mailto:") ? address.substr(7) : address, marks, address});
@@ -245,7 +251,10 @@ void inline_spans(TextView s, Marks marks, const std::string& link, Spans& out) 
                 if (close != s.npos) {
                     flush();
                     Marks more = marks;
-                    (letter == U'u' ? more.underline : letter == U'b' ? more.bold : letter == U'i' ? more.italic : more.strike) = true;
+                    (letter == U'u'   ? more.underline
+                     : letter == U'b' ? more.bold
+                     : letter == U'i' ? more.italic
+                                      : more.strike) = true;
                     inline_spans(s.substr(i + 3, close - i - 3), more, link, out);
                     i = close + 4;
                     continue;
@@ -470,7 +479,8 @@ class Parser {
             return true;
         }
         // a line of "=" or "-" under a line of text
-        if (paragraph_.size() == 1 && into_ == nothing && (s[0] == U'=' || s[0] == U'-') && run_of(s, 0, s[0]) == s.size()) {
+        if (paragraph_.size() == 1 && into_ == nothing && (s[0] == U'=' || s[0] == U'-') &&
+            run_of(s, 0, s[0]) == s.size()) {
             out_.push_back(Block::of_heading(s[0] == U'=' ? 1 : 2, inline_of(strip(paragraph_[0]))));
             paragraph_.clear();
             ++at_;
@@ -488,7 +498,9 @@ class Parser {
         std::vector<Align> columns;
         if (rows.size() > 1 && is_ruler(rows[1])) {
             for (const Text& c : rows[1]) {
-                columns.push_back(!c.ends_with(U':') ? Align::left : c.starts_with(U':') ? Align::center : Align::right);
+                columns.push_back(!c.ends_with(U':')    ? Align::left
+                                  : c.starts_with(U':') ? Align::center
+                                                        : Align::right);
             }
             rows.erase(rows.begin() + 1);
         }
@@ -550,7 +562,7 @@ class Parser {
     std::vector<Text> lines_;
     size_t at_ = 0;
     Blocks out_;
-    std::vector<Text> paragraph_;                  // lines of what is being read
+    std::vector<Text> paragraph_;                       // lines of what is being read
     enum { nothing, list, quotation } into_ = nothing;  // what they continue
     std::optional<int> number_;
     std::vector<int> depths_;  // spaces before the points of the lists that go on
@@ -578,9 +590,10 @@ Text escape(TextView s, bool in_link) {
                    (ch == U'(' && i > 0 && s[i - 1] == U']')) {
             out += U'\\';
             out += ch;
-        } else if (ch == U'<' && (starts_same(s, i, U"<u>") || starts_same(s, i, U"<b>") || starts_same(s, i, U"<i>") ||
-                                  starts_same(s, i, U"<s>") || starts_same(s, i, U"<br") || starts_same(s, i, U"<http") ||
-                                  starts_same(s, i, U"<mailto:") || starts_same(s, i, U"<ftp:"))) {
+        } else if (ch == U'<' &&
+                   (starts_same(s, i, U"<u>") || starts_same(s, i, U"<b>") || starts_same(s, i, U"<i>") ||
+                    starts_same(s, i, U"<s>") || starts_same(s, i, U"<br") || starts_same(s, i, U"<http") ||
+                    starts_same(s, i, U"<mailto:") || starts_same(s, i, U"<ftp:"))) {
             out += U"\\<";
         } else {
             out += ch;
@@ -590,7 +603,8 @@ Text escape(TextView s, bool in_link) {
 }
 
 int width_of(const std::string& s) {
-    return str::width(str::replace(s, "\t", "")) + kTab * static_cast<int>(std::count(s.begin(), s.end(), '\t'));
+    return str::width(str::replace(s, "\t", "")) +
+           kTab * static_cast<int>(std::count(s.begin(), s.end(), '\t'));
 }
 
 std::string link_text(const std::string& link) {
@@ -612,7 +626,8 @@ std::string marked_text(const Spans& spans, bool tags) {
         const bool ticks = span.text.find('`') != span.text.npos;
         const std::string pad = ticks || (span.text.starts_with(" ") && span.text.ends_with(" ")) ? " " : "";
         const std::string fence = ticks ? "``" : "`";
-        const Text t = span.marks.code ? wide(fence + pad + span.text + pad + fence) : escape(wide(span.text), !span.link.empty());
+        const Text t = span.marks.code ? wide(fence + pad + span.text + pad + fence)
+                                       : escape(wide(span.text), !span.link.empty());
         std::string core = narrow(strip(t));
         size_t lead = 0;
         while (lead < t.size() && is_space(t[lead])) {
@@ -636,7 +651,8 @@ std::string marked_text(const Spans& spans, bool tags) {
                 const bool same = span.link == span.text || span.link == "mailto:" + span.text;
                 const bool has_scheme = span.link.starts_with("http:") || span.link.starts_with("https:") ||
                                         span.link.starts_with("mailto:") || span.link.starts_with("ftp:");
-                const bool simple = same && has_scheme && span.link.find_first_of("> \t\n") == span.link.npos && !m.any();
+                const bool simple =
+                    same && has_scheme && span.link.find_first_of("> \t\n") == span.link.npos && !m.any();
                 core = simple ? "<" + span.link + ">" : "[" + core + "](" + link_text(span.link) + ")";
             }
         }
@@ -648,7 +664,8 @@ std::string marked_text(const Spans& spans, bool tags) {
 std::string spans_text(const Spans& spans, bool cell = false) {
     const Spans all = join(spans);
     std::string out = marked_text(all, false);
-    const bool has_looks = std::any_of(all.begin(), all.end(), [](const Span& s) { return s.marks.any() || !s.link.empty(); });
+    const bool has_looks =
+        std::any_of(all.begin(), all.end(), [](const Span& s) { return s.marks.any() || !s.link.empty(); });
     if (has_looks && !look_same(parse_inline(out), all)) {
         out = marked_text(all, true);
     }
@@ -667,20 +684,24 @@ std::string safe_line(const std::string& line) {
     while (digits < s.size() && s[digits] >= U'0' && s[digits] <= U'9') {
         ++digits;
     }
-    const bool number = digits > 0 && digits < 5 && digits < s.size() && (s[digits] == U'.' || s[digits] == U')') && space_at(digits + 1);
+    const bool number = digits > 0 && digits < 5 && digits < s.size() &&
+                        (s[digits] == U'.' || s[digits] == U')') && space_at(digits + 1);
     const bool under = (s[0] == U'=' || s[0] == U'-') && strip(s).find_first_not_of(s[0]) == s.npos;
-    if ((signs > 0 && signs < 7 && space_at(signs)) || ((s[0] == U'-' || s[0] == U'+' || s[0] == U'•') && space_at(1)) || s[0] == U'>' ||
-        s[0] == U'|' || s.starts_with(U"->") || (is_rule(s) && s[0] != U'*') || under) {
+    if ((signs > 0 && signs < 7 && space_at(signs)) ||
+        ((s[0] == U'-' || s[0] == U'+' || s[0] == U'•') && space_at(1)) || s[0] == U'>' || s[0] == U'|' ||
+        s.starts_with(U"->") || (is_rule(s) && s[0] != U'*') || under) {
         return "\\" + line;
     }
     return number ? line.substr(0, digits) + "\\" + line.substr(digits) : line;
 }
 
 // Lines of one paragraph. An empty line would be its end.
-std::string safe_lines(const std::vector<std::string>& lines, const std::string& pad, bool first_is_safe = false) {
+std::string safe_lines(const std::vector<std::string>& lines, const std::string& pad,
+                       bool first_is_safe = false) {
     std::string out;
     for (size_t i = 0; i < lines.size(); ++i) {
-        out += first_is_safe && i == 0 ? lines[i] : (i > 0 && out.ends_with('\n') ? pad : "") + safe_line(lines[i]);
+        out += first_is_safe && i == 0 ? lines[i]
+                                       : (i > 0 && out.ends_with('\n') ? pad : "") + safe_line(lines[i]);
         if (i + 1 < lines.size()) {
             out += str::is_blank(lines[i]) || str::is_blank(lines[i + 1]) ? "<br>" : "  \n";
         }
@@ -723,7 +744,8 @@ void show_table(const Block& b, std::vector<std::string>& out) {
 }  // namespace
 
 Marks Marks::operator|(const Marks& other) const {
-    return {bold || other.bold, code || other.code, italic || other.italic, strike || other.strike, underline || other.underline};
+    return {bold || other.bold, code || other.code, italic || other.italic, strike || other.strike,
+            underline || other.underline};
 }
 
 Block Block::of_heading(int level, Spans spans) {
@@ -820,7 +842,8 @@ bool look_same(const Spans& a, const Spans& b) {
     };
     const auto x = letters(a), y = letters(b);
     return std::equal(x.begin(), x.end(), y.begin(), y.end(), [](const auto& p, const auto& q) {
-        return p.first == q.first && (is_space(p.first) || (p.second->marks == q.second->marks && p.second->link == q.second->link));
+        return p.first == q.first && (is_space(p.first) || (p.second->marks == q.second->marks &&
+                                                            p.second->link == q.second->link));
     });
 }
 
@@ -830,7 +853,8 @@ Spans join(const Spans& spans) {
         if (span.text.empty()) {
             continue;
         }
-        if (!out.empty() && out.back().link == span.link && !span.marks.code && !out.back().marks.code && str::is_blank(span.text)) {
+        if (!out.empty() && out.back().link == span.link && !span.marks.code && !out.back().marks.code &&
+            str::is_blank(span.text)) {
             span.marks = out.back().marks;  // a space takes the look of its neighbour
         }
         if (!out.empty() && out.back().marks == span.marks && out.back().link == span.link) {
@@ -847,9 +871,11 @@ std::string show(const Blocks& blocks) {
     const Block* before = nullptr;
     const Block* top = nullptr;  // the last item of the list on its highest level
     for (const Block& b : blocks) {
-        const bool other_list = b.kind == Block::item && b.level == 0 && top != nullptr && top->number.has_value() != b.number.has_value();
+        const bool other_list = b.kind == Block::item && b.level == 0 && top != nullptr &&
+                                top->number.has_value() != b.number.has_value();
         top = b.kind != Block::item ? nullptr : b.level == 0 ? &b : top;
-        const bool same_list = before != nullptr && before->kind == Block::item && b.kind == Block::item && !other_list;
+        const bool same_list =
+            before != nullptr && before->kind == Block::item && b.kind == Block::item && !other_list;
         const bool same_address = before != nullptr && before->indent > 0 && b.indent > 0;
         if (before != nullptr && !same_list && !same_address) {
             out.emplace_back();
@@ -872,27 +898,38 @@ std::string show(const Blocks& blocks) {
                 } else if (b.align == Align::right && t.ends_with("<-")) {
                     t.insert(t.size() - 2, "\\");
                 }
-                t = b.align == Align::center ? "-> " + t + " <-" : b.align == Align::right ? "-> " + t : str::repeat(" ", b.indent) + t;
+                t = b.align == Align::center  ? "-> " + t + " <-"
+                    : b.align == Align::right ? "-> " + t
+                                              : str::repeat(" ", b.indent) + t;
                 out.push_back(std::move(t));
                 break;
             }
             case Block::item: {
                 const std::string pad = str::repeat("   ", b.level);
                 const std::string mark = b.number ? std::to_string(*b.number) + ". " : "- ";
-                out.push_back(pad + mark + safe_lines(str::split(spans_text(b.spans), '\n'), pad + std::string(mark.size(), ' '), true));
+                out.push_back(pad + mark +
+                              safe_lines(str::split(spans_text(b.spans), '\n'),
+                                         pad + std::string(mark.size(), ' '), true));
                 break;
             }
             case Block::quote:
-                out.push_back("> " + str::replace(safe_lines(str::split(spans_text(b.spans), '\n'), "", true), "  \n", "  \n> "));
+                out.push_back("> " + str::replace(safe_lines(str::split(spans_text(b.spans), '\n'), "", true),
+                                                  "  \n", "  \n> "));
                 break;
             case Block::code:
                 out.emplace_back("```");
                 out.insert(out.end(), b.lines.begin(), b.lines.end());
                 out.emplace_back("```");
                 break;
-            case Block::rule: out.emplace_back("---"); break;
-            case Block::page: out.emplace_back(kPage); break;
-            case Block::table: show_table(b, out); break;
+            case Block::rule:
+                out.emplace_back("---");
+                break;
+            case Block::page:
+                out.emplace_back(kPage);
+                break;
+            case Block::table:
+                show_table(b, out);
+                break;
         }
     }
     return str::join(out, "\n");
@@ -912,7 +949,8 @@ void trim(Spans& spans) {
     while (!spans.empty() && str::is_blank(spans.back().text)) {
         spans.pop_back();
     }
-    while (!spans.empty() && spans.front().text.find_first_not_of(" \n") == std::string::npos && str::contains(spans.front().text, "\n")) {
+    while (!spans.empty() && spans.front().text.find_first_not_of(" \n") == std::string::npos &&
+           str::contains(spans.front().text, "\n")) {
         spans.erase(spans.begin());
     }
     if (!spans.empty()) {
@@ -982,7 +1020,9 @@ std::string to_html(const Blocks& blocks, const std::string& title) {
         }
     };
     const auto style = [](Align align) {
-        return align == Align::center ? " style=\"text-align:center\"" : align == Align::right ? " style=\"text-align:right\"" : "";
+        return align == Align::center  ? " style=\"text-align:center\""
+               : align == Align::right ? " style=\"text-align:right\""
+                                       : "";
     };
     for (const Block& b : blocks) {
         if (b.kind != Block::item) {
@@ -995,7 +1035,9 @@ std::string to_html(const Blocks& blocks, const std::string& title) {
                 break;
             }
             case Block::paragraph: {
-                const std::string how = b.indent > 0 ? " style=\"margin:0 0 0 " + std::to_string(b.indent) + "ch\"" : style(b.align);
+                const std::string how = b.indent > 0
+                                            ? " style=\"margin:0 0 0 " + std::to_string(b.indent) + "ch\""
+                                            : style(b.align);
                 out.push_back("<p" + how + ">" + spans_html(b.spans) + "</p>");
                 break;
             }
@@ -1010,7 +1052,10 @@ std::string to_html(const Blocks& blocks, const std::string& title) {
                     out.emplace_back("</li>");
                 }
                 while (open.size() < want) {
-                    out.push_back("<" + tag + (b.number.value_or(1) != 1 ? " start=\"" + std::to_string(*b.number) + "\"" : "") + ">");
+                    out.push_back(
+                        "<" + tag +
+                        (b.number.value_or(1) != 1 ? " start=\"" + std::to_string(*b.number) + "\"" : "") +
+                        ">");
                     open.push_back(tag);
                     numbers.resize(open.size());
                     numbers.back() = b.number.value_or(1) - 1;
@@ -1021,13 +1066,22 @@ std::string to_html(const Blocks& blocks, const std::string& title) {
                 const int next = ++numbers[want - 1];
                 const bool jumps = b.number.value_or(next) != next;
                 numbers[want - 1] = b.number.value_or(next);
-                out.push_back((jumps ? "<li value=\"" + std::to_string(*b.number) + "\">" : "<li>") + spans_html(b.spans));
+                out.push_back((jumps ? "<li value=\"" + std::to_string(*b.number) + "\">" : "<li>") +
+                              spans_html(b.spans));
                 break;
             }
-            case Block::quote: out.push_back("<blockquote>" + spans_html(b.spans) + "</blockquote>"); break;
-            case Block::code: out.push_back("<pre>" + str::escape(str::join(b.lines, "\n")) + "</pre>"); break;
-            case Block::rule: out.emplace_back("<hr>"); break;
-            case Block::page: out.emplace_back("<div class=\"page\"></div>"); break;
+            case Block::quote:
+                out.push_back("<blockquote>" + spans_html(b.spans) + "</blockquote>");
+                break;
+            case Block::code:
+                out.push_back("<pre>" + str::escape(str::join(b.lines, "\n")) + "</pre>");
+                break;
+            case Block::rule:
+                out.emplace_back("<hr>");
+                break;
+            case Block::page:
+                out.emplace_back("<div class=\"page\"></div>");
+                break;
             case Block::table: {
                 out.emplace_back("<table>");
                 std::string tag = "th";

@@ -41,7 +41,9 @@ class Reader {
     Presentation out;
 
   private:
-    static double odf(const Node& el, const char* attribute) { return documents::odf_length(el.get(attribute)); }
+    static double odf(const Node& el, const char* attribute) {
+        return documents::odf_length(el.get(attribute));
+    }
 
     void read_hidden() {
         text_.root().visit([&](const Node& el) {
@@ -73,7 +75,10 @@ class Reader {
                 for (const Node& frame : el.kids) {
                     if (const Node* box = frame.child("draw:text-box")) {
                         for (const Block& b : text_.blocks(*box)) {
-                            lines.push_back((b.kind == Block::item ? std::string(static_cast<size_t>(b.level) * 3, ' ') + "- " : "") + markup::plain(b.spans));
+                            lines.push_back((b.kind == Block::item
+                                                 ? std::string(static_cast<size_t>(b.level) * 3, ' ') + "- "
+                                                 : "") +
+                                            markup::plain(b.spans));
                         }
                     }
                 }
@@ -114,7 +119,9 @@ class Reader {
         } else if (el.child("draw:image") != nullptr) {
             for (const Node* image : el.all("draw:image")) {
                 std::string name = image->get("xlink:href");
-                name = name.starts_with("./") ? name.substr(2) : name.starts_with("#") ? name.substr(1) : name;
+                name = name.starts_with("./")  ? name.substr(2)
+                       : name.starts_with("#") ? name.substr(1)
+                                               : name;
                 auto data = package_.read(name);
                 if (!data || !pictures::size_of(*data)) {
                     continue;  // there may be another one, for those who cannot show the first

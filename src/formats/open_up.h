@@ -14,10 +14,25 @@
 namespace dornix::formats {
 
 enum class Kind {
-    docx, odt, doc, rtf, pdf, wri,           // texts
-    xlsx, xlsb, xls, ods, xml2003, slk, dif, // tables
-    pptx, ppt, odp,                          // slides
-    html, text, other
+    docx,
+    odt,
+    doc,
+    rtf,
+    pdf,
+    wri,  // texts
+    xlsx,
+    xlsb,
+    xls,
+    ods,
+    xml2003,
+    slk,
+    dif,  // tables
+    pptx,
+    ppt,
+    odp,  // slides
+    html,
+    text,
+    other
 };
 
 struct Opened {

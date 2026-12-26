@@ -67,7 +67,7 @@ std::optional<Passwords::NewPassword> Passwords::ask_new(const Text& text) {
         return differ ? say("The passwords are different") : password_note(typed[0].value);
     };
     return fill_in(form, fields) ? std::optional(NewPassword{fields[0].value, fields[1].value})
-                                          : std::nullopt;
+                                 : std::nullopt;
 }
 
 namespace {
@@ -143,7 +143,8 @@ void Passwords::tell(const Text& name, const crypt::Error& error) {
 
 void Passwords::tell_kept(const crypt::Lock* lock) {
     // After a cancelled or failed change: what state is the file in?
-    program_.message(say(lock == nullptr ? N_("The file is NOT encrypted") : N_("The old password stays")), true);
+    program_.message(say(lock == nullptr ? N_("The file is NOT encrypted") : N_("The old password stays")),
+                     true);
 }
 
 void Passwords::set(std::shared_ptr<crypt::Lock>& lock, const std::function<bool()>& save,
@@ -166,8 +167,8 @@ void Passwords::set(std::shared_ptr<crypt::Lock>& lock, const std::function<bool
             words = say("The passwords are different, type them again.") + U"\n" + about;
         } else if (typed->password.size() < 8 &&
                    program_.office().ui.ask({say("Short password"),
-                            say("A password this short can be guessed quickly."),
-                            {say("&Use it anyway"), say("&Type another")}}) != 0) {
+                                             say("A password this short can be guessed quickly."),
+                                             {say("&Use it anyway"), say("&Type another")}}) != 0) {
             words = say("Nothing has changed yet. Type a longer password.") + U"\n" + about;
         } else {
             break;
@@ -196,9 +197,9 @@ void Passwords::set(std::shared_ptr<crypt::Lock>& lock, const std::function<bool
 void Passwords::remove(std::shared_ptr<crypt::Lock>& lock, const std::function<bool()>& save) {
     const std::shared_ptr<crypt::Lock> old = lock;
     if (program_.office().ui.ask({say("Remove the password"),
-                 say("The file will be saved as text that anyone can read. Continue?"),
-                 {},
-                 1}) != 0) {
+                                  say("The file will be saved as text that anyone can read. Continue?"),
+                                  {},
+                                  1}) != 0) {
         tell_kept(old.get());
         return;
     }
@@ -237,18 +238,19 @@ void Passwords::drop_old_copies(const path& file, bool changed) {
         return;
     }
     if (program_.office().ui.ask({say("Old copies"),
-                 say("These copies do not need the new password:\n%s\nDelete them?", names),
-                 {}}) != 0) {
-        program_.message(say(changed ? N_("Opens with the old password: %s") : N_("NOT encrypted: old copy %s"),
-                    paths::base_name(old[0])),
-                true);
+                                  say("These copies do not need the new password:\n%s\nDelete them?", names),
+                                  {}}) != 0) {
+        program_.message(
+            say(changed ? N_("Opens with the old password: %s") : N_("NOT encrypted: old copy %s"),
+                paths::base_name(old[0])),
+            true);
         return;
     }
     for (const path& name : old) {
         std::error_code error;
         if (!std::filesystem::remove(name, error) && error) {
-            program_.office().ui.message(say("Error"), paths::to_text(name) + U"\n" + unicode::from_utf8(error.message()),
-                        true);
+            program_.office().ui.message(
+                say("Error"), paths::to_text(name) + U"\n" + unicode::from_utf8(error.message()), true);
         }
     }
 }

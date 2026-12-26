@@ -211,7 +211,8 @@ TextPtr Editor::open_document(const TextPtr& text, const OpenHow& how) {
                 return nullptr;
             }
         } catch (const std::system_error& error) {
-            ui_.message(say("Error"), say("Cannot open file:\n%s\n%s", paths::to_text(file), error_text(error)), true);
+            ui_.message(say("Error"),
+                        say("Cannot open file:\n%s\n%s", paths::to_text(file), error_text(error)), true);
             return nullptr;
         }
         message(say("Opened: %s. S-F4 - headings, lists, tables", text->name()));
@@ -334,7 +335,8 @@ bool Editor::save_text(const TextPtr& text, const path& to, bool unprotect) {
     const bool writable = WordDocument::can_write(ext);
     if (!writable && (formats::program_by_name(ext) == formats::Program::writer ||
                       (buffer.converter && target == buffer.path))) {
-        ui_.message(say("Save"), say("Files of this type can only be opened, not saved.\nChoose another name."));
+        ui_.message(say("Save"),
+                    say("Files of this type can only be opened, not saved.\nChoose another name."));
         return save_as(text);
     }
     const auto is_sure = [&](const Text& title, const Text& question) {
@@ -359,7 +361,8 @@ bool Editor::save_text(const TextPtr& text, const path& to, bool unprotect) {
                                                           text->name(), short_name(buffer.disk_encoding)))) {
             return not_saved(*text);
         }
-        if (const auto* document = word(buffer); document != nullptr && !document->lost.empty() && !document->agreed) {
+        if (const auto* document = word(buffer);
+            document != nullptr && !document->lost.empty() && !document->agreed) {
             if (!is_sure(say("Save"), say("\"%s\" has parts that Dornix Office does not know:\n%s\n"
                                           "They will be lost. Save anyway?",
                                           text->name(), str::join(document->lost, ", ")))) {

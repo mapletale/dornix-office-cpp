@@ -27,13 +27,20 @@ using Clock = std::chrono::steady_clock;
 
 const char* name_of(formats::Program program) {
     switch (program) {
-        case formats::Program::writer: return "writer";
-        case formats::Program::sheets: return "sheets";
-        case formats::Program::base: return "base";
-        case formats::Program::slides: return "slides";
-        case formats::Program::calendar: return "calendar";
-        case formats::Program::contacts: return "contacts";
-        case formats::Program::none: break;
+        case formats::Program::writer:
+            return "writer";
+        case formats::Program::sheets:
+            return "sheets";
+        case formats::Program::base:
+            return "base";
+        case formats::Program::slides:
+            return "slides";
+        case formats::Program::calendar:
+            return "calendar";
+        case formats::Program::contacts:
+            return "contacts";
+        case formats::Program::none:
+            break;
     }
     return "";
 }
@@ -70,7 +77,8 @@ int run_office(const OfficeArguments& arguments) {
         } catch (const std::exception& error) {
             office.on_stop();
             const auto* system = dynamic_cast<const std::system_error*>(&error);
-            words = std::string("dornix: ") + (system != nullptr ? system->code().message() : error.what()) + "\n";
+            words = std::string("dornix: ") + (system != nullptr ? system->code().message() : error.what()) +
+                    "\n";
             status = 1;
         }
         office.finish();
@@ -145,10 +153,13 @@ void Office::on_stop() {
     }
     Text words;
     if (kept.count > 0) {
-        words += say("Dornix Office has stopped. Unsaved documents are kept, start it again to restore them.") + U"\n";
+        words +=
+            say("Dornix Office has stopped. Unsaved documents are kept, start it again to restore them.") +
+            U"\n";
     }
     if (!kept.elsewhere.empty()) {
-        words += say("Dornix Office has stopped. Unsaved documents were written to:%s", kept.elsewhere) + U"\n";
+        words +=
+            say("Dornix Office has stopped. Unsaved documents were written to:%s", kept.elsewhere) + U"\n";
     }
     if (!kept.lost.empty()) {
         words += say("Dornix Office could not write what was not saved anywhere: %s", kept.lost) + U"\n";
@@ -307,14 +318,16 @@ void Office::open_arguments() {
     Program* last = nullptr;
     for (path file : arguments.files) {
         const Text text = paths::to_text(file);
-        if (const auto number = text.starts_with(U'+') ? line_number(TextView(text).substr(1)) : std::nullopt) {
+        if (const auto number =
+                text.starts_with(U'+') ? line_number(TextView(text).substr(1)) : std::nullopt) {
             line = number;
             continue;
         }
         if (!paths::find(file) && text.find(U':') != Text::npos) {
             const size_t colon = text.rfind(U':');
             const path base = paths::from_text(TextView(text).substr(0, colon));
-            if (const auto number = line_number(TextView(text).substr(colon + 1)); number && paths::find(base)) {
+            if (const auto number = line_number(TextView(text).substr(colon + 1));
+                number && paths::find(base)) {
                 file = base;
                 line = number;
             }
@@ -336,7 +349,8 @@ void Office::open_arguments() {
     }
     for (const char* name : {"config.json", "keys.json", "office.json"}) {
         if (config::problem(name)) {
-            (next_ != nullptr ? next_ : home_.get())->message(say("There is a mistake in %s, it is not used", name), true);
+            (next_ != nullptr ? next_ : home_.get())
+                ->message(say("There is a mistake in %s, it is not used", name), true);
         }
     }
     recover();
@@ -359,8 +373,11 @@ void Office::recover() {
                      : i == 6 ? U"\n..."
                               : U"";
         }
-        const int answer = ui.ask({say("Recovery"), say("Unsaved documents were found:%s\nRestore them?", names),
-                                   {say("&Yes"), say("&No, delete"), say("&Later")}, 0, true});
+        const int answer = ui.ask({say("Recovery"),
+                                   say("Unsaved documents were found:%s\nRestore them?", names),
+                                   {say("&Yes"), say("&No, delete"), say("&Later")},
+                                   0,
+                                   true});
         if (answer < 0 || answer == 2) {
             asker.message(say("Kept, you will be asked again next time"));
         } else {
@@ -479,8 +496,8 @@ std::optional<Text> Office::calculate(Program& asker, const Text& expression) {
         }
         return result ? std::optional(result->answer) : std::nullopt;
     }
-    const auto typed = ui.prompt(say("Calculator"), say("&Expression (+ - * / ^ %, sqrt, sin, pi...):"), expression,
-                                 state.history("calc"));
+    const auto typed = ui.prompt(say("Calculator"), say("&Expression (+ - * / ^ %, sqrt, sin, pi...):"),
+                                 expression, state.history("calc"));
     if (!typed || typed->empty()) {
         return std::nullopt;
     }

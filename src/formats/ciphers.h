@@ -37,6 +37,7 @@ Bytes blowfish_cfb_decrypt(ByteView key, ByteView iv, ByteView data);
 
 Bytes pbkdf2_sha1(ByteView password, ByteView salt, int rounds, size_t size);
 // Memory in KiB; an empty answer if the parameters are impossible
-Bytes argon2id(ByteView password, ByteView salt, uint32_t passes, uint32_t memory, uint32_t lanes, size_t size);
+Bytes argon2id(ByteView password, ByteView salt, uint32_t passes, uint32_t memory, uint32_t lanes,
+               size_t size);
 
 }  // namespace dornix::ciphers

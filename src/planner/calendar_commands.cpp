@@ -19,7 +19,7 @@ constexpr int kNoAlarm = -1000000;
 constexpr int kAlarms[] = {0, 5, 10, 15, 30, 60, 120, 1440, 2880, 10080};
 
 std::string alarm_name(int minutes) {
-    return minutes == 0           ? _s("at the time of the event")
+    return minutes == 0          ? _s("at the time of the event")
            : minutes % 1440 == 0 ? str::say("days before: %d", minutes / 1440)
            : minutes % 60 == 0   ? str::say("hours before: %d", minutes / 60)
                                  : str::say("minutes before: %d", minutes);
@@ -31,7 +31,8 @@ void alarm_field(Form& form, const std::optional<int>& now) {
         items.emplace_back(std::to_string(minutes), alarm_name(minutes));
     }
     const std::string value = std::to_string(now.value_or(kNoAlarm));
-    if (now && std::none_of(items.begin(), items.end(), [&](const auto& item) { return item.first == value; })) {
+    if (now &&
+        std::none_of(items.begin(), items.end(), [&](const auto& item) { return item.first == value; })) {
         items.emplace_back(value, alarm_name(*now));
     }
     form.choice("alarm", _s("Re&mind:"), std::move(items), value);
@@ -45,20 +46,27 @@ std::optional<int> alarm_of(const Form& form) {
 std::string without(const std::string& rule, std::initializer_list<const char*> keys) {
     std::vector<std::string> parts = str::split(rule, ';');
     std::erase_if(parts, [&](const std::string& part) {
-        return std::any_of(keys.begin(), keys.end(), [&](const char* key) { return str::upper(part).starts_with(std::string(key) + "="); });
+        return std::any_of(keys.begin(), keys.end(), [&](const char* key) {
+            return str::upper(part).starts_with(std::string(key) + "=");
+        });
     });
     return str::join(parts, ";");
 }
 
 std::shared_ptr<const Agenda> own_agenda(Office& office) {
-    return std::dynamic_pointer_cast<const Agenda>(peek(office, "calendar", Calendar::kAbout, [] { return std::make_shared<Agenda>(); }));
+    return std::dynamic_pointer_cast<const Agenda>(
+        peek(office, "calendar", Calendar::kAbout, [] { return std::make_shared<Agenda>(); }));
 }
 
 }  // namespace
 
 void Calendar::add_commands() {
-    for (const auto& [name, view] : std::initializer_list<std::pair<const char*, View>>{
-             {"month", View::month}, {"week", View::week}, {"day", View::day}, {"list", View::list}, {"tasks", View::tasks}}) {
+    for (const auto& [name, view] :
+         std::initializer_list<std::pair<const char*, View>>{{"month", View::month},
+                                                             {"week", View::week},
+                                                             {"day", View::day},
+                                                             {"list", View::list},
+                                                             {"tasks", View::tasks}}) {
         command(name, [this, view = view] { set_view(view); });
     }
     command("today", [this] {
@@ -85,7 +93,8 @@ void Calendar::add_commands() {
             const Item& item = *now->item;
             std::vector<std::string> lines{item.title, item.place, item.notes};
             if (now->start) {
-                const std::string time = now->start->time && !item.task ? dates::show(*now->start->time) + " " : "";
+                const std::string time =
+                    now->start->time && !item.task ? dates::show(*now->start->time) + " " : "";
                 lines[0] = dates::show(now->start->date) + " " + time + item.title;
             }
             std::erase(lines, "");
@@ -98,8 +107,9 @@ void Calendar::add_commands() {
     });
     command("import", [this] { import(); });
     command("export", [this] {
-        export_as(_s("Export"), {{".csv", "CSV"}, {".html", "HTML"}},
-                  [&](const std::string& ext) { return ext == ".csv" ? csv_of(table()) : html_of(_s("Calendar"), table()); });
+        export_as(_s("Export"), {{".csv", "CSV"}, {".html", "HTML"}}, [&](const std::string& ext) {
+            return ext == ".csv" ? csv_of(table()) : html_of(_s("Calendar"), table());
+        });
     });
 }
 
@@ -136,7 +146,8 @@ std::optional<Item> Calendar::event_form(const std::string& title, const Item& i
     Form form(ui(), title, 70);
     form.edit("title", _s("&What:"), item.title)
         .date("day", _s("&Date:"), first, true)
-        .edit("begins", _s("&Begins at (empty - all day):"), item.all_day() ? "" : dates::show(*item.start->time))
+        .edit("begins", _s("&Begins at (empty - all day):"),
+              item.all_day() ? "" : dates::show(*item.start->time))
         .edit("ends", _s("&Ends at:"), item.all_day() || !item.end ? "" : dates::show(*item.end->time))
         .date("last", _s("&Last day:"), last != first ? std::optional(last) : std::nullopt)
         .choice("rule", _s("&Repeat:"), std::move(rules), rule)
@@ -154,7 +165,9 @@ std::optional<Item> Calendar::event_form(const std::string& title, const Item& i
                 return str::say("This is not a time: %s", typed[name]);
             }
         }
-        return typed.day("last") && *typed.day("last") < *typed.day("day") ? _s("The last day is before the first one") : "";
+        return typed.day("last") && *typed.day("last") < *typed.day("day")
+                   ? _s("The last day is before the first one")
+                   : "";
     });
     if (!form.run()) {
         return std::nullopt;
@@ -194,12 +207,15 @@ std::optional<Item> Calendar::task_form(const std::string& title, const Item& it
     form.edit("title", _s("&What:"), item.title)
         .date("day", _s("&Date:"), item.start ? std::optional(item.start->date) : std::nullopt)
         .choice("priority", _s("&Importance:"), {{"0", _s("usual")}, {"1", _s("high")}, {"9", _s("low")}},
-                item.priority > 0 && item.priority < 5 ? "1" : item.priority > 5 ? "9" : "0");
+                item.priority > 0 && item.priority < 5 ? "1"
+                : item.priority > 5                    ? "9"
+                                                       : "0");
     alarm_field(form, item.alarm);
     form.edit("category", _s("&Category:"), item.category, categories())
         .check("done", _s("D&one"), item.done)
         .text("notes", _s("&Notes:"), item.notes, 4);
-    form.verify([](const Form& typed) { return typed.trimmed("title").empty() ? _s("What is it about?") : ""; });
+    form.verify(
+        [](const Form& typed) { return typed.trimmed("title").empty() ? _s("What is it about?") : ""; });
     if (!form.run()) {
         return std::nullopt;
     }
@@ -246,8 +262,10 @@ Calendar::Which Calendar::ask_which(const std::string& title, const Item& item) 
     if (item.rule.empty()) {
         return Which::all;
     }
-    const int answer = ui().ask({wide(title), say("\"%s\" is repeated. Which ones?", item.title),
-                                 {say("&Only this one"), say("This and &later"), say("&All"), say("&Cancel")}});
+    const int answer =
+        ui().ask({wide(title),
+                  say("\"%s\" is repeated. Which ones?", item.title),
+                  {say("&Only this one"), say("This and &later"), say("&All"), say("&Cancel")}});
     return answer == 0 ? Which::one : answer == 1 ? Which::next : answer == 2 ? Which::all : Which::none;
 }
 
@@ -463,11 +481,13 @@ void Calendar::find() {
         return;
     }
     const auto day = [](const ItemPtr& item) { return item->start ? item->start->date : Date{9999, 12, 31}; };
-    std::stable_sort(found.begin(), found.end(), [&](const auto& a, const auto& b) { return day(a.second) > day(b.second); });
+    std::stable_sort(found.begin(), found.end(),
+                     [&](const auto& a, const auto& b) { return day(a.second) > day(b.second); });
     std::vector<std::string> items;
     for (const auto& [number, item] : found) {
         const std::string place = item->place.empty() ? "" : " (" + item->place + ")";
-        items.push_back(str::pad(item->start ? dates::show(item->start->date) : "", 10) + "  " + item->title + place);
+        items.push_back(str::pad(item->start ? dates::show(item->start->date) : "", 10) + "  " + item->title +
+                        place);
     }
     const auto i = choose_one(ui(), _s("Search"), items);
     if (!i) {
@@ -507,11 +527,13 @@ void Calendar::import() {
             }
         }
     }
-    message(added > 0 ? str::say("Added to the calendar: %d", added) : _s("Everything from this file is in the calendar already"));
+    message(added > 0 ? str::say("Added to the calendar: %d", added)
+                      : _s("Everything from this file is in the calendar already"));
 }
 
 std::vector<std::vector<std::string>> Calendar::table() const {
-    std::vector<std::vector<std::string>> out{{_s("Date"), _s("Time"), _s("What"), _s("Place"), _s("Category"), _s("Notes")}};
+    std::vector<std::vector<std::string>> out{
+        {_s("Date"), _s("Time"), _s("What"), _s("Place"), _s("Category"), _s("Notes")}};
     const auto put = [&](const std::string& day, const std::string& time, const Item& item) {
         out.push_back({day, time, item.title, item.place, item.category, item.notes});
     };
@@ -537,7 +559,8 @@ std::vector<std::vector<std::string>> Calendar::table() const {
             std::string time;
             if (e.start.time && !e.item->task) {
                 const long long length = e.item->length();
-                time = dates::show(*e.start.time) + (length > 0 ? "–" + dates::show(*(e.start + length).time) : "");
+                time = dates::show(*e.start.time) +
+                       (length > 0 ? "–" + dates::show(*(e.start + length).time) : "");
             }
             put(dates::show(day), time, *e.item);
         }
@@ -564,14 +587,17 @@ std::vector<TodayLine> today_lines(Office& office) {
     const auto own = own_agenda(office);
     const Agenda none;
     std::vector<TodayLine> out;
-    for (const auto& [day, entries] : (own ? *own : none).between(now.date, now.date + 1, birthdays(office))) {
+    for (const auto& [day, entries] :
+         (own ? *own : none).between(now.date, now.date + 1, birthdays(office))) {
         for (const Agenda::Entry& e : entries) {
             const Item& item = *e.item;
             const bool timed = e.start.time.has_value();
             const bool is_past = timed && dates::add_seconds(e.start.at(), item.length()) < now;
             const std::string time = timed && e.start.date == day ? dates::show(*e.start.time) + "  " : "";
             out.push_back({time + item.title + (item.place.empty() ? "" : " (" + item.place + ")"),
-                           item.birthday ? Hue::magenta : is_past ? Hue::gray : Hue::none});
+                           item.birthday ? Hue::magenta
+                           : is_past     ? Hue::gray
+                                         : Hue::none});
         }
     }
     for (const auto& [number, item] : own ? own->tasks() : Agenda::Numbered()) {
@@ -618,7 +644,8 @@ std::vector<Reminder> due_reminders(Office& office) {
         const DateTime at = start.at(kMorning);
         const DateTime from = dates::add_seconds(at, -*item->alarm * 60LL);
         if (from <= now && now < std::max(dates::add_seconds(from, kLate), at)) {
-            std::string text = item->title + "\n" + dates::show(at.date) + (start.time ? " " + dates::show(at.time) : "");
+            std::string text =
+                item->title + "\n" + dates::show(at.date) + (start.time ? " " + dates::show(at.time) : "");
             text += item->place.empty() ? "" : "\n" + item->place;
             out.push_back({item->uid + " " + start.text(), text});
         }

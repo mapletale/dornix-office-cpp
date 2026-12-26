@@ -89,8 +89,9 @@ std::optional<Source> contacts(Office& office, bool by_group) {
             known.insert(its.begin(), its.end());
         }
         std::vector<std::string> groups(known.begin(), known.end());
-        std::stable_sort(groups.begin(), groups.end(),
-                         [](const std::string& a, const std::string& b) { return str::lower(a) < str::lower(b); });
+        std::stable_sort(groups.begin(), groups.end(), [](const std::string& a, const std::string& b) {
+            return str::lower(a) < str::lower(b);
+        });
         if (groups.empty()) {
             throw FormatError(_s("There are no groups in the address book."));
         }
@@ -134,7 +135,8 @@ Source table(const std::filesystem::path& file, const FileDoc::Unlock& unlock) {
         }
     }
     std::erase_if(rows, [](const std::vector<std::string>& row) {
-        return std::all_of(row.begin(), row.end(), [](const std::string& text) { return str::trim(text).empty(); });
+        return std::all_of(row.begin(), row.end(),
+                           [](const std::string& text) { return str::trim(text).empty(); });
     });
     std::vector<std::string> heads;
     for (size_t r = 0; r < rows.size(); ++r) {

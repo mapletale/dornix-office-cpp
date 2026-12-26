@@ -23,7 +23,8 @@ size_t second_column(std::string_view line) {
 }  // namespace
 
 std::string office_help(const std::string& program, int width) {
-    const auto own = std::find_if(std::begin(kPrograms), std::end(kPrograms), [&](const auto& p) { return p.first == program; });
+    const auto own = std::find_if(std::begin(kPrograms), std::end(kPrograms),
+                                  [&](const auto& p) { return p.first == program; });
     std::string text = own == std::end(kPrograms) ? "" : std::string(own->second.now());
     text += program == "writer" ? "\n" + std::string(help_text(language())) : std::string(kCommon.now());
     std::vector<std::string> out;

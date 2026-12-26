@@ -50,10 +50,10 @@ std::string join(const std::vector<std::string>& parts, std::string_view between
 std::string replace(std::string_view s, std::string_view what, std::string_view with);
 std::string repeat(std::string_view s, long times);
 std::string zfill(std::string s, size_t width);
-bool is_digits(std::string_view s);  // ASCII, at least one
-size_t length(std::string_view s);   // characters
+bool is_digits(std::string_view s);                                                   // ASCII, at least one
+size_t length(std::string_view s);                                                    // characters
 std::string part(std::string_view s, size_t from, size_t count = std::string::npos);  // characters
-int width(std::string_view s);  // columns of the screen
+int width(std::string_view s);                                                        // columns of the screen
 // Exactly this wide: cut with "…" or filled with spaces.
 std::string pad(std::string_view s, int columns, bool right = false);
 std::string clip(std::string_view s, int columns);

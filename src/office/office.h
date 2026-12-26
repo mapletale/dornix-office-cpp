@@ -48,7 +48,7 @@ class Office final : Ui::Owner {
 
     void run();  // throws Stopped
     void finish();
-    void on_stop() override;                               // keep everything that is not saved
+    void on_stop() override;                                       // keep everything that is not saved
     const std::string& last_words() const { return last_words_; }  // what to say after the end
 
     // ------------------------------------------------------------ programs
@@ -58,12 +58,12 @@ class Office final : Ui::Owner {
     Program& home() { return *home_; }
     Program& current() { return *current_; }
     bool is_current(const Program& program) const { return current_ == &program; }
-    void show(Program* program) { next_ = program; }  // when the current one stops
+    void show(Program* program) { next_ = program; }      // when the current one stops
     void start(const std::string& name, Program& asker);  // a new one gets an empty document
     void switch_from(Program& asker);  // the next open program; after the last one the home screen
     // Open a file in the program for it. Returns that program, or null if nothing was opened.
     Program* open(const std::filesystem::path& file, Program& asker);
-    void read_book(const std::filesystem::path& file);  // in the reading mode
+    void read_book(const std::filesystem::path& file);                   // in the reading mode
     void new_text(Program& asker, const Text& title, const Text& text);  // made by another program
     void ask_exit(Program& asker);
 

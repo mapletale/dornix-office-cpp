@@ -11,10 +11,12 @@ namespace {
 using Clock = std::chrono::steady_clock;
 
 const char* keys_of_show() {
-    return N_("Right, Space, PgDn, click   next\nLeft, Backspace, PgUp       previous\n"
-              "Home, End                   first, last\nnumber and Enter            go to the slide\n"
-              "S or Tab                    notes for the speaker\nT                           clock and time of the show\n"
-              "B                           black screen\nEsc                         end");
+    return N_(
+        "Right, Space, PgDn, click   next\nLeft, Backspace, PgUp       previous\n"
+        "Home, End                   first, last\nnumber and Enter            go to the slide\n"
+        "S or Tab                    notes for the speaker\nT                           clock and time of "
+        "the show\n"
+        "B                           black screen\nEsc                         end");
 }
 
 // The letters of commands also in the Russian layout
@@ -61,18 +63,24 @@ void SlidesApp::show_from(size_t first) {
         const DeckTheme& theme = deck_theme(d.theme);
         std::string info = number.empty() ? "" : number + " ";
         if (with_clock) {
-            const auto seconds = std::chrono::duration_cast<std::chrono::seconds>(Clock::now() - start).count();
-            info += narrow(paths::format_time(paths::local_time(std::time(nullptr)), "%H:%M")) +
-                    str::format("  %d:%02d  ", static_cast<int>(seconds / 60), static_cast<int>(seconds % 60));
+            const auto seconds =
+                std::chrono::duration_cast<std::chrono::seconds>(Clock::now() - start).count();
+            info +=
+                narrow(paths::format_time(paths::local_time(std::time(nullptr)), "%H:%M")) +
+                str::format("  %d:%02d  ", static_cast<int>(seconds / 60), static_cast<int>(seconds % 60));
         }
         info += (left > 0 ? "▼ " : "") + std::to_string(pos + 1) + "/" + std::to_string(order.size()) + " ";
-        const int info_width = str::width(info), done = cols * static_cast<int>(pos + 1) / static_cast<int>(order.size());
+        const int info_width = str::width(info),
+                  done = cols * static_cast<int>(pos + 1) / static_cast<int>(order.size());
         screen.fill(bar, 0, cols, rgb_style(palette(), theme.text, theme.background));
-        put(ui(), bar, 0, str::repeat("▂", std::clamp(cols - info_width - 1, 0, done)), rgb_style(palette(), theme.accent, theme.background));
-        put(ui(), bar, std::max(0, cols - info_width), info, rgb_style(palette(), blend(theme.text, theme.background, 60), theme.background));
+        put(ui(), bar, 0, str::repeat("▂", std::clamp(cols - info_width - 1, 0, done)),
+            rgb_style(palette(), theme.accent, theme.background));
+        put(ui(), bar, std::max(0, cols - info_width), info,
+            rgb_style(palette(), blend(theme.text, theme.background, 60), theme.background));
         if (with_notes) {
             std::vector<std::string> lines;
-            for (const std::string& line : str::split(s.notes.empty() ? _s("No notes for this slide") : s.notes, '\n')) {
+            for (const std::string& line :
+                 str::split(s.notes.empty() ? _s("No notes for this slide") : s.notes, '\n')) {
                 const auto parts = str::wrap(line, std::max(1, cols - 2));
                 lines.insert(lines.end(), parts.begin(), parts.end());
             }
@@ -119,7 +127,8 @@ void SlidesApp::show_from(size_t first) {
         if (event->kind == Event::Kind::mouse) {
             using Action = Mouse::Action;
             const Mouse& mouse = event->mouse;
-            const bool back = mouse.action == Action::wheel_up || (mouse.action == Action::press && mouse.button == 3);
+            const bool back =
+                mouse.action == Action::wheel_up || (mouse.action == Action::press && mouse.button == 3);
             if (back || mouse.action == Action::wheel_down || mouse.action == Action::press) {
                 on = turn(back ? -1 : 1);
             }
@@ -139,7 +148,9 @@ void SlidesApp::show_from(size_t first) {
         if (key == "Enter" && !number.empty()) {  // the nearest one, hidden slides are not shown
             const auto wanted = str::to_int(number) - 1;
             const auto far = [&](size_t i) { return std::abs(static_cast<long long>(i) - wanted); };
-            pos = static_cast<size_t>(std::min_element(order.begin(), order.end(), [&](size_t a, size_t b) { return far(a) < far(b); }) - order.begin());
+            pos = static_cast<size_t>(std::min_element(order.begin(), order.end(),
+                                                       [&](size_t a, size_t b) { return far(a) < far(b); }) -
+                                      order.begin());
             top = 0;
             blank = Blank::no;
         } else if (is_one_of(key, {"Right", " ", "PgDn", "Down", "Enter", "n", "N", "т", "Т"})) {

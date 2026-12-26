@@ -57,12 +57,14 @@ std::vector<Date> by_weekday(const std::vector<Date>& days, const std::string& b
             continue;
         }
         std::vector<Date> found;
-        std::copy_if(days.begin(), days.end(), std::back_inserter(found), [&](const Date& d) { return dates::weekday(d) == weekday; });
+        std::copy_if(days.begin(), days.end(), std::back_inserter(found),
+                     [&](const Date& d) { return dates::weekday(d) == weekday; });
         if (part.size() == 2) {
             out.insert(found.begin(), found.end());
             continue;
         }
-        const std::string place = part.substr(part.starts_with('+') ? 1 : 0, part.size() - 2 - (part.starts_with('+') ? 1 : 0));
+        const std::string place =
+            part.substr(part.starts_with('+') ? 1 : 0, part.size() - 2 - (part.starts_with('+') ? 1 : 0));
         const long long n = str::integer(place).value_or(0);
         const long long count = std::ssize(found);
         if (n != 0 && std::llabs(n) <= count) {
@@ -102,7 +104,11 @@ std::vector<Date> month_days(int year, int month, const Rule& rule, const Date& 
 class Periods {
   public:
     Periods(const Date& start, const Rule& rule)
-        : start_(start), rule_(rule), frequency_(part_of(rule, "FREQ")), months_(numbers(rule, "BYMONTH")), by_(part_of(rule, "BYDAY")) {
+        : start_(start),
+          rule_(rule),
+          frequency_(part_of(rule, "FREQ")),
+          months_(numbers(rule, "BYMONTH")),
+          by_(part_of(rule, "BYDAY")) {
         const std::vector<int> interval = numbers(rule, "INTERVAL");
         step_ = interval.empty() ? 1 : std::max(1, interval[0]);
         if (frequency_ == "WEEKLY") {
@@ -126,7 +132,8 @@ class Periods {
     }
 
     bool is_known() const {
-        return frequency_ == "DAILY" || frequency_ == "WEEKLY" || frequency_ == "MONTHLY" || frequency_ == "YEARLY";
+        return frequency_ == "DAILY" || frequency_ == "WEEKLY" || frequency_ == "MONTHLY" ||
+               frequency_ == "YEARLY";
     }
     const Date& at() const { return at_; }
 
@@ -135,7 +142,8 @@ class Periods {
         std::vector<Date> out;
         if (frequency_ == "DAILY") {
             const std::vector<int> wanted = numbers(rule_, "BYMONTHDAY");
-            if (in_month(at_) && (wanted.empty() || has(wanted, at_.day)) && (by_.empty() || !by_weekday({at_}, by_).empty())) {
+            if (in_month(at_) && (wanted.empty() || has(wanted, at_.day)) &&
+                (by_.empty() || !by_weekday({at_}, by_).empty())) {
                 out.push_back(at_);
             }
         } else if (frequency_ == "WEEKLY") {
@@ -157,7 +165,8 @@ class Periods {
             }
             out = by_weekday(year, by_);
         } else {
-            const std::set<int> wanted = months_.empty() ? std::set<int>{start_.month} : std::set<int>(months_.begin(), months_.end());
+            const std::set<int> wanted =
+                months_.empty() ? std::set<int>{start_.month} : std::set<int>(months_.begin(), months_.end());
             for (const int month : wanted) {
                 if (month >= 1 && month <= 12) {
                     const std::vector<Date> found = month_days(at_.year, month, rule_, start_);
@@ -187,7 +196,7 @@ class Periods {
 };
 
 Date last_day(const When& start, long long length, bool all_day) {
-    return all_day ? start.date + static_cast<long>(std::max(1LL, length / kDaySeconds) - 1)
+    return all_day      ? start.date + static_cast<long>(std::max(1LL, length / kDaySeconds) - 1)
            : length > 0 ? dates::add_seconds(start.at(), length - 1).date
                         : start.date;
 }
@@ -247,8 +256,13 @@ std::optional<long long> parse_length(std::string_view typed) {
             in_time = true;
             continue;
         }
-        const long long unit = in_time ? (c == 'H' ? 3600 : c == 'M' ? 60 : c == 'S' ? 1 : 0)
-                                       : (c == 'W' ? 7 * kDaySeconds : c == 'D' ? kDaySeconds : 0);
+        const long long unit = in_time ? (c == 'H'   ? 3600
+                                          : c == 'M' ? 60
+                                          : c == 'S' ? 1
+                                                     : 0)
+                                       : (c == 'W'   ? 7 * kDaySeconds
+                                          : c == 'D' ? kDaySeconds
+                                                     : 0);
         if (unit == 0 || number < 0) {
             return std::nullopt;
         }
@@ -340,7 +354,8 @@ class Zones {
         if (changes.empty()) {
             for (const Part& part : parts) {
                 changes[part.begins.start->at()] = part.offset;
-                for (const When& when : occurrences(part.begins, part.begins.start->date, {t.date.year + 1, 1, 2})) {
+                for (const When& when :
+                     occurrences(part.begins, part.begins.start->date, {t.date.year + 1, 1, 2})) {
                     changes[when.at()] = part.offset;
                 }
             }
@@ -365,7 +380,8 @@ std::optional<int> read_alarm(const Component& alarm) {
         const std::string action = str::upper(line->value);
         if (line->name == "TRIGGER") {
             trigger = line;
-        } else if (line->name == "ACTION" ? action != "DISPLAY" && action != "AUDIO" : line->name != "DESCRIPTION") {
+        } else if (line->name == "ACTION" ? action != "DISPLAY" && action != "AUDIO"
+                                          : line->name != "DESCRIPTION") {
             return std::nullopt;
         }
     }
@@ -399,7 +415,9 @@ std::optional<Item> read_item(const Component& component, const Zones& zones) {
         const auto* zone = line->param("TZID");
         const auto when = [&](std::string_view text) -> std::optional<When> {
             const auto moment = parse_moment(text);
-            return moment ? std::optional(zones.local(*moment, zone != nullptr && !zone->empty() ? zone->front() : "")) : std::nullopt;
+            return moment ? std::optional(
+                                zones.local(*moment, zone != nullptr && !zone->empty() ? zone->front() : ""))
+                          : std::nullopt;
         };
         if (name == "UID") {
             out.uid = value;
@@ -482,15 +500,20 @@ Line date_line(const std::string& name, const When& when) {
 
 Component write_item(const Item& item) {
     using vobject::escape;
-    Component out{item.task ? "VTODO" : "VEVENT", {Line{"UID", item.uid}, Line{"DTSTAMP", stamp(dates::now())},
-                                                    Line{"SUMMARY", escape(item.title)}}};
-    const auto put = [&](const std::string& name, const std::string& value) { out.content.emplace_back(Line{name, value}); };
+    Component out{
+        item.task ? "VTODO" : "VEVENT",
+        {Line{"UID", item.uid}, Line{"DTSTAMP", stamp(dates::now())}, Line{"SUMMARY", escape(item.title)}}};
+    const auto put = [&](const std::string& name, const std::string& value) {
+        out.content.emplace_back(Line{name, value});
+    };
     const auto put_date = [&](const std::string& name, const std::optional<When>& when) {
         if (!when) {
             return;
         }
-        const auto same = std::find_if(item.dates.rbegin(), item.dates.rend(), [&](const Item::Dated& d) { return d.name == name; });
-        out.content.emplace_back(same != item.dates.rend() && same->when == *when ? same->line : date_line(name, *when));
+        const auto same = std::find_if(item.dates.rbegin(), item.dates.rend(),
+                                       [&](const Item::Dated& d) { return d.name == name; });
+        out.content.emplace_back(same != item.dates.rend() && same->when == *when ? same->line
+                                                                                  : date_line(name, *when));
     };
     if (item.task) {
         put_date("DUE", item.start);
@@ -527,15 +550,18 @@ Component write_item(const Item& item) {
     }
     out.content.insert(out.content.end(), item.extra.begin(), item.extra.end());
     if (item.alarm) {
-        out.content.emplace_back(Component{"VALARM", {Line{"ACTION", "DISPLAY"}, Line{"DESCRIPTION", escape(item.title)},
-                                                      Line{"TRIGGER", str::format("%sPT%dM", *item.alarm >= 0 ? "-" : "", std::abs(*item.alarm))}}});
+        out.content.emplace_back(Component{
+            "VALARM",
+            {Line{"ACTION", "DISPLAY"}, Line{"DESCRIPTION", escape(item.title)},
+             Line{"TRIGGER", str::format("%sPT%dM", *item.alarm >= 0 ? "-" : "", std::abs(*item.alarm))}}});
     }
     return out;
 }
 
 using Replaced = std::map<std::string, std::set<When>>;
 
-void collect(Agenda::Days& out, const Date& lo, const Date& hi, int number, const ItemPtr& item, const Replaced& replaced) {
+void collect(Agenda::Days& out, const Date& lo, const Date& hi, int number, const ItemPtr& item,
+             const Replaced& replaced) {
     if (item->task || !item->start) {
         return;
     }
@@ -637,13 +663,15 @@ std::vector<When> occurrences(const Item& item, const Date& lo, const Date& hi) 
     const std::vector<int> places = numbers(rule, "BYSETPOS");
     std::vector<When> out;
     int n = 0;
-    for (int i = 0; i <= kMostPeriods && periods.at() < hi && periods.at().year <= 9999; ++i, periods.next()) {
+    for (int i = 0; i <= kMostPeriods && periods.at() < hi && periods.at().year <= 9999;
+         ++i, periods.next()) {
         std::vector<Date> found = periods.days();
         if (!places.empty()) {
             std::set<Date> chosen;
             for (const int place : places) {
                 if (place != 0 && std::abs(place) <= std::ssize(found)) {
-                    chosen.insert(found[static_cast<size_t>(place > 0 ? place - 1 : std::ssize(found) + place)]);
+                    chosen.insert(
+                        found[static_cast<size_t>(place > 0 ? place - 1 : std::ssize(found) + place)]);
                 }
             }
             found.assign(chosen.begin(), chosen.end());
@@ -685,7 +713,8 @@ void Agenda::load(ByteView data, const std::string& /*ext*/) {
             const Component* component = inner.component();
             if (component != nullptr && (component->name == "VEVENT" || component->name == "VTODO")) {
                 if (auto item = read_item(*component, zones)) {
-                    found.emplace_hint(found.end(), static_cast<int>(found.size()) + 1, std::make_shared<const Item>(std::move(*item)));
+                    found.emplace_hint(found.end(), static_cast<int>(found.size()) + 1,
+                                       std::make_shared<const Item>(std::move(*item)));
                     continue;
                 }
             }
@@ -723,11 +752,12 @@ int Agenda::add(Item item) {
 
 Agenda::Numbered Agenda::tasks() const {
     Numbered out;
-    std::copy_if(items.begin(), items.end(), std::back_inserter(out), [](const auto& entry) { return entry.second->task; });
+    std::copy_if(items.begin(), items.end(), std::back_inserter(out),
+                 [](const auto& entry) { return entry.second->task; });
     const auto key = [](const std::pair<int, ItemPtr>& entry) {
         const Item& item = *entry.second;
-        return std::tuple(item.done, item.start ? item.start->date : Date{9999, 12, 31}, item.priority > 0 ? item.priority : 5,
-                          str::lower(item.title));
+        return std::tuple(item.done, item.start ? item.start->date : Date{9999, 12, 31},
+                          item.priority > 0 ? item.priority : 5, str::lower(item.title));
     };
     std::stable_sort(out.begin(), out.end(), [&](const auto& a, const auto& b) { return key(a) < key(b); });
     return out;

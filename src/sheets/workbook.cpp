@@ -15,7 +15,8 @@
 
 namespace dornix {
 
-const std::vector<std::string> kColors = {"red", "green", "blue", "yellow", "cyan", "magenta", "gray", "white"};
+const std::vector<std::string> kColors = {"red",  "green",   "blue", "yellow",
+                                          "cyan", "magenta", "gray", "white"};
 const std::vector<std::string> kChartKinds = {"column", "bar", "line", "area", "pie"};
 
 namespace {
@@ -60,7 +61,8 @@ bool begins_formula(const Value& v) {
 std::vector<std::vector<std::string>> name_lists() {
     return {str::words(_s("Monday Tuesday Wednesday Thursday Friday Saturday Sunday")),
             str::words(_s("Mo Tu We Th Fr Sa Su")),
-            str::words(_s("January February March April May June July August September October November December"))};
+            str::words(
+                _s("January February March April May June July August September October November December"))};
 }
 
 struct Numbered {  // "Item 07 b"
@@ -107,7 +109,8 @@ Next names_after(const std::vector<std::string>& v) {
     for (const auto& names : name_lists()) {
         std::vector<int> at;
         for (const std::string& s : v) {
-            const auto found = std::find_if(names.begin(), names.end(), [&](const auto& x) { return str::same(x, s); });
+            const auto found =
+                std::find_if(names.begin(), names.end(), [&](const auto& x) { return str::same(x, s); });
             if (found == names.end()) {
                 break;
             }
@@ -155,7 +158,7 @@ Next series_after(const std::vector<Cell>& seed) {
             texts.push_back(c.v.text());
         }
     }
-    return seed.empty() ? nullptr
+    return seed.empty()                    ? nullptr
            : numbers.size() == seed.size() ? numbers_after(seed, numbers)
            : texts.size() == seed.size()   ? names_after(texts)
                                            : nullptr;
@@ -285,14 +288,15 @@ std::string Workbook::losses(const std::string& ext) const {
         }
         const bool rich = std::any_of(s.cells.begin(), s.cells.end(), [](const auto& item) {
             const CellStyle& look = *item.second.style;
-            return item.second.is_formula() || look.bold || look.italic || look.underline || !look.color.empty() ||
-                   !look.fill.empty();
+            return item.second.is_formula() || look.bold || look.italic || look.underline ||
+                   !look.color.empty() || !look.fill.empty();
         });
         if (rich || !s.charts.empty()) {
             return _s("This format keeps only values, without formulas, colors and charts.");
         }
     }
-    if (ext == ".ods" && std::any_of(sheets.begin(), sheets.end(), [](const auto& s) { return !s->charts.empty(); })) {
+    if (ext == ".ods" &&
+        std::any_of(sheets.begin(), sheets.end(), [](const auto& s) { return !s->charts.empty(); })) {
         return _s("Charts are not written to ODS.");
     }
     return "";
@@ -346,7 +350,8 @@ std::string Workbook::source(const Sheet& s, int r, int c) const {
     }
     if (v.is_text()) {  // what would be read as something else gets an apostrophe, as in Excel
         const std::string& t = v.text();
-        const bool other = cell->text || t.starts_with('=') || t.starts_with('\'') || !(numfmt::parse_input(t).value == v);
+        const bool other =
+            cell->text || t.starts_with('=') || t.starts_with('\'') || !(numfmt::parse_input(t).value == v);
         return other ? "'" + t : t;
     }
     const std::string& fmt = cell->style->fmt;
@@ -405,7 +410,9 @@ std::string Workbook::likely_format(const Node& node, const Sheet& s) const {
             if (one_of({"+", "-"})) {
                 return a.empty() ? b : a;
             }
-            const auto money = [](const std::string& f) { return str::contains(f, "\"") && !numfmt::is_date_code(f); };
+            const auto money = [](const std::string& f) {
+                return str::contains(f, "\"") && !numfmt::is_date_code(f);
+            };
             return money(a) == money(b) ? "" : money(a) ? a : b;
         }
         case Node::neg:
@@ -450,7 +457,8 @@ Cell Workbook::typed(const std::string& text, StylePtr style, const Sheet& s) co
     }
     auto [v, fmt] = numfmt::parse_input(text);
     const std::string& old = style->fmt;
-    if (!fmt.empty() && (old.empty() || old == "General" || numfmt::is_date_code(fmt) != numfmt::is_date_code(old))) {
+    if (!fmt.empty() &&
+        (old.empty() || old == "General" || numfmt::is_date_code(fmt) != numfmt::is_date_code(old))) {
         style = restyled(style, [&](CellStyle& x) { x.fmt = fmt; });
     } else if (v.is_number() && fmt.empty() && old.ends_with('%') && !str::contains(text, "%")) {
         v = str::to_double(str::format("%.15g", v.number() / 100));  // 15 typed into a percent cell is 15%
@@ -662,7 +670,8 @@ void Workbook::insert(Sheet& s, bool rows, int at, int n) {
             std::string heights;
             for (const std::string& item : str::words(kept->second)) {
                 const int r = now(static_cast<int>(str::to_int(item.substr(0, item.find(':')))));
-                heights += r < 0 ? "" : std::to_string(r) + item.substr(std::min(item.find(':'), item.size())) + " ";
+                heights +=
+                    r < 0 ? "" : std::to_string(r) + item.substr(std::min(item.find(':'), item.size())) + " ";
             }
             put(s.keep, std::string("heights"), heights);
         }
@@ -714,7 +723,8 @@ Block Workbook::copy_block(const SheetPtr& s, const Area2& a) const {
     return out;
 }
 
-Area2 Workbook::paste_block(Sheet& s, int r, int c, const Block& block, const std::optional<Area2>& area, Paste what) {
+Area2 Workbook::paste_block(Sheet& s, int r, int c, const Block& block, const std::optional<Area2>& area,
+                            Paste what) {
     if (block.cells.empty()) {
         return {r, c, r, c};
     }
@@ -785,7 +795,8 @@ Area2 Workbook::move(const SheetPtr& s, const Area2& area, const SheetPtr& targe
     for (int i = a.r1; i <= a.r2; ++i) {
         for (int j = a.c1; j <= a.c2; ++j) {
             const auto found = block.find({i, j});
-            put(target->cells, {i + dr, j + dc}, found == block.end() ? std::nullopt : std::optional(found->second));
+            put(target->cells, {i + dr, j + dc},
+                found == block.end() ? std::nullopt : std::optional(found->second));
         }
     }
     for (const auto& [p, text] : notes) {
@@ -960,7 +971,8 @@ void Workbook::sort(Sheet& s, const Area2& a, const std::vector<std::pair<int, b
         for (int c = a.c1; c <= a.c2; ++c) {
             const Place from{rows[i], c};
             const auto found = old.find(from);
-            set(s, r, c, found == old.end() ? std::nullopt : std::optional(moved(found->second, r - from.r, 0)));
+            set(s, r, c,
+                found == old.end() ? std::nullopt : std::optional(moved(found->second, r - from.r, 0)));
             if (const auto note = notes.find(from); note != notes.end()) {
                 put(s.notes, {r, c}, note->second);
             }
@@ -1042,7 +1054,8 @@ void Workbook::set_filter(Sheet& s, const std::optional<AutoFilter>& filter) {
 // ==================================================================== sheets and names
 std::string Workbook::free_name(const std::string& base) const {
     for (int n = base.empty() ? static_cast<int>(sheets.size()) + 1 : 2;; ++n) {
-        std::string name = base.empty() ? str::say("Sheet%d", n) : str::part(base, 0, 26) + " (" + std::to_string(n) + ")";
+        std::string name =
+            base.empty() ? str::say("Sheet%d", n) : str::part(base, 0, 26) + " (" + std::to_string(n) + ")";
         if (!find(name)) {
             return name;
         }
@@ -1100,7 +1113,8 @@ void Workbook::delete_sheet(const SheetPtr& s) {
     std::erase(all, s);
     assign(sheets, std::move(all));
     active = std::min(active, static_cast<int>(sheets.size()) - 1);
-    rewrite_all([&](const std::string& f, const std::string&) { return rename_sheet(f, s->name, std::nullopt); });
+    rewrite_all(
+        [&](const std::string& f, const std::string&) { return rename_sheet(f, s->name, std::nullopt); });
 }
 
 void Workbook::rename(const SheetPtr& s, const std::string& name) {
@@ -1112,7 +1126,8 @@ void Workbook::rename(const SheetPtr& s, const std::string& name) {
 void Workbook::move_sheet(const SheetPtr& s, int step) {
     auto all = sheets;
     const auto found = std::find(all.begin(), all.end(), s);
-    const int to = std::clamp(static_cast<int>(found - all.begin()) + step, 0, static_cast<int>(all.size()) - 1);
+    const int to =
+        std::clamp(static_cast<int>(found - all.begin()) + step, 0, static_cast<int>(all.size()) - 1);
     all.erase(found);
     all.insert(all.begin() + to, s);
     assign(sheets, std::move(all));
@@ -1131,8 +1146,8 @@ std::string Workbook::bad_label(const std::string& label) {
         good = good && (unicode::is_word(ch) || ch == '.');
     }
     const std::string big = str::upper(label);
-    if (!good || str::is_digits(label.substr(0, 1)) || label[0] == '.' || label[0] == '_' || parse_cell(label) ||
-        big == "TRUE" || big == "FALSE" || big == "R" || big == "C") {
+    if (!good || str::is_digits(label.substr(0, 1)) || label[0] == '.' || label[0] == '_' ||
+        parse_cell(label) || big == "TRUE" || big == "FALSE" || big == "R" || big == "C") {
         return _s("A name starts with a letter, has no spaces and does not look like a cell");
     }
     return "";
@@ -1140,8 +1155,8 @@ std::string Workbook::bad_label(const std::string& label) {
 
 // ==================================================================== charts and texts
 // Names in the first row and column are found by themselves.
-Chart Workbook::make_chart(const Sheet& s, const Area2& area, const std::string& kind, const std::string& title,
-                           std::optional<bool> by_rows) const {
+Chart Workbook::make_chart(const Sheet& s, const Area2& area, const std::string& kind,
+                           const std::string& title, std::optional<bool> by_rows) const {
     const Area2 a = used(s, area);
     const auto word = [&](int r, int c) {
         const Value v = value(s, r, c);
@@ -1168,11 +1183,11 @@ Chart Workbook::make_chart(const Sheet& s, const Area2& area, const std::string&
     Chart out{kind, title, {}};
     for (int i = rows ? top : left; i <= (rows ? a.r2 : a.c2); ++i) {
         if (rows) {
-            out.series.push_back({head_col ? ref(i, a.c1, i, a.c1) : "", head_row ? ref(a.r1, left, a.r1, a.c2) : "",
-                                  ref(i, left, i, a.c2)});
+            out.series.push_back({head_col ? ref(i, a.c1, i, a.c1) : "",
+                                  head_row ? ref(a.r1, left, a.r1, a.c2) : "", ref(i, left, i, a.c2)});
         } else {
-            out.series.push_back({head_row ? ref(a.r1, i, a.r1, i) : "", head_col ? ref(top, a.c1, a.r2, a.c1) : "",
-                                  ref(top, i, a.r2, i)});
+            out.series.push_back({head_row ? ref(a.r1, i, a.r1, i) : "",
+                                  head_col ? ref(top, a.c1, a.r2, a.c1) : "", ref(top, i, a.r2, i)});
         }
         if (kind == "pie") {
             break;

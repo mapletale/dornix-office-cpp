@@ -461,7 +461,8 @@ Value line_statistics(const Args& a, bool power) {
         se.emplace_back(inv ? std::sqrt(std::max(0.0, var * (*inv)[i][i])) : 0.0);
     }
     se.push_back(constant ? Value(std::sqrt(std::max(0.0, var * (1 / n + means)))) : Value(Err::na));
-    Rows out = {first, se,
+    Rows out = {first,
+                se,
                 {total != 0 ? 1 - res / total : 1.0, std::sqrt(var)},
                 {var != 0 ? Value((total - res) / static_cast<double>(k) / var) : Value(Err::num), free},
                 {total - res, res}};
@@ -567,8 +568,9 @@ std::vector<Value> records(const Args& a) {
     std::vector<Value> out;
     for (int i = 1; i <= last; ++i) {
         const bool fits = std::any_of(tests.begin(), tests.end(), [&](const auto& line) {
-            return std::all_of(line.begin(), line.end(),
-                               [&](const Test& t) { return t.second(t.first < 0 ? Value() : base->at(i, t.first)); });
+            return std::all_of(line.begin(), line.end(), [&](const Test& t) {
+                return t.second(t.first < 0 ? Value() : base->at(i, t.first));
+            });
         });
         if (fits) {
             out.push_back(field < 0 ? Value(1) : base->at(i, field));
@@ -606,7 +608,8 @@ double period(const Coupons& c, double freq, int k) {
     return k == 1 ? c.next - c.previous : (k == 3 ? 365 : 360) / freq;
 }
 double days_to_next(const Coupons& c, double s, double freq, int k) {
-    return k == 0 || k == 4 ? period(c, freq, k) - days_between(c.previous, std::floor(s), k) : c.next - std::floor(s);
+    return k == 0 || k == 4 ? period(c, freq, k) - days_between(c.previous, std::floor(s), k)
+                            : c.next - std::floor(s);
 }
 
 double bond_price(double s, double m, double rate, double y, double red, double f, int k) {
@@ -649,7 +652,8 @@ struct Amort {
     double cost, salvage, per, rate, part;
 };
 Amort amort(const Args& a) {
-    const Amort x{num(a, 0), num(a, 3), int_of(a, 4), num(a, 5), year_part(num(a, 1), num(a, 2), basis(a, 6))};
+    const Amort x{num(a, 0), num(a, 3), int_of(a, 4), num(a, 5),
+                  year_part(num(a, 1), num(a, 2), basis(a, 6))};
     need(x.cost >= x.salvage && x.salvage >= 0 && x.per >= 0 && x.per < 100000 && x.rate > 0);
     return x;
 }
@@ -717,7 +721,10 @@ Value show_complex(Complex z, char letter) {
     if (b == 0) {
         return show_part(a);
     }
-    const std::string im = (b == 1 ? "" : b == -1 ? "-" : show_part(b)) + std::string(1, letter == 0 ? 'i' : letter);
+    const std::string im = (b == 1    ? ""
+                            : b == -1 ? "-"
+                                      : show_part(b)) +
+                           std::string(1, letter == 0 ? 'i' : letter);
     return a == 0 ? im : show_part(a) + (b > 0 ? "+" : "") + im;
 }
 
@@ -736,7 +743,8 @@ double bessel_y(double x, int k) {
     return integral([&](double t) { return std::sin(x * std::sin(t) - k * t); }, 0, kPi) / kPi -
            integral(
                [&](double t) {
-                   return (std::exp(k * t) + (k % 2 == 0 ? 1 : -1) * std::exp(-k * t)) * std::exp(-x * std::sinh(t));
+                   return (std::exp(k * t) + (k % 2 == 0 ? 1 : -1) * std::exp(-k * t)) *
+                          std::exp(-x * std::sinh(t));
                },
                0, std::asinh(750 / x), 6000) /
                kPi;
@@ -751,32 +759,40 @@ struct Unit {
 const std::map<std::string, Unit>& units() {
     static const std::map<std::string, Unit> all = [] {
         const std::vector<std::pair<const char*, const char*>> table = {
-            {"mass", "*g 1|sg 14593.9029372064|lbm 453.59237|*u 1.66053100460465e-24|ozm 28.349523125|grain 0.06479891|"
-                     "cwt 45359.237|shweight 45359.237|uk_cwt 50802.34544|lcwt 50802.34544|hweight 50802.34544|"
-                     "stone 6350.29318|ton 907184.74|uk_ton 1016046.9088|LTON 1016046.9088|brton 1016046.9088"},
-            {"length", "*m 1|mi 1609.344|Nmi 1852|in 0.0254|ft 0.3048|yd 0.9144|*ang 1e-10|ell 1.143|"
-                       "*ly 9.46073047258080e15|*parsec 3.08567758128155e16|*pc 3.08567758128155e16|"
-                       "Picapt 0.000352777777777778|Pica 0.000352777777777778|pica 0.00423333333333333|"
-                       "survey_mi 1609.34721869444"},
+            {"mass",
+             "*g 1|sg 14593.9029372064|lbm 453.59237|*u 1.66053100460465e-24|ozm 28.349523125|grain "
+             "0.06479891|"
+             "cwt 45359.237|shweight 45359.237|uk_cwt 50802.34544|lcwt 50802.34544|hweight 50802.34544|"
+             "stone 6350.29318|ton 907184.74|uk_ton 1016046.9088|LTON 1016046.9088|brton 1016046.9088"},
+            {"length",
+             "*m 1|mi 1609.344|Nmi 1852|in 0.0254|ft 0.3048|yd 0.9144|*ang 1e-10|ell 1.143|"
+             "*ly 9.46073047258080e15|*parsec 3.08567758128155e16|*pc 3.08567758128155e16|"
+             "Picapt 0.000352777777777778|Pica 0.000352777777777778|pica 0.00423333333333333|"
+             "survey_mi 1609.34721869444"},
             {"time", "yr 31557600|day 86400|d 86400|hr 3600|mn 60|min 60|*sec 1|*s 1"},
-            {"pressure", "*Pa 1|*p 1|*atm 101325|*at 101325|*mmHg 133.322|psi 6894.75729316836|Torr 133.322368421053"},
+            {"pressure",
+             "*Pa 1|*p 1|*atm 101325|*at 101325|*mmHg 133.322|psi 6894.75729316836|Torr 133.322368421053"},
             {"force", "*N 1|*dyn 1e-5|*dy 1e-5|lbf 4.4482216152605|*pond 0.00980665"},
-            {"energy", "*J 1|*e 1e-7|*c 4.184|*cal 4.1868|*eV 1.602176487e-19|*ev 1.602176487e-19|HPh 2684519.53769617|"
-                       "hh 2684519.53769617|*Wh 3600|*wh 3600|flb 1.3558179483314|BTU 1055.05585262|btu 1055.05585262"},
+            {"energy",
+             "*J 1|*e 1e-7|*c 4.184|*cal 4.1868|*eV 1.602176487e-19|*ev 1.602176487e-19|HPh 2684519.53769617|"
+             "hh 2684519.53769617|*Wh 3600|*wh 3600|flb 1.3558179483314|BTU 1055.05585262|btu 1055.05585262"},
             {"power", "HP 745.69987158227|h 745.69987158227|PS 735.49875|*W 1|*w 1"},
             {"magnet", "*T 1|*ga 0.0001"},
-            {"volume", "tsp 0.00492892159375|tspm 0.005|tbs 0.01478676478125|oz 0.0295735295625|cup 0.2365882365|"
-                       "pt 0.473176473|us_pt 0.473176473|uk_pt 0.56826125|qt 0.946352946|uk_qt 1.1365225|"
-                       "gal 3.785411784|uk_gal 4.54609|*l 1|*L 1|*lt 1|ang3 1e-27|ang^3 1e-27|barrel 158.987294928|"
-                       "bushel 35.23907016688|ft3 28.316846592|ft^3 28.316846592|in3 0.016387064|in^3 0.016387064|"
-                       "m3 1000|m^3 1000|mi3 4168181825440.58|yd3 764.554857984|yd^3 764.554857984|GRT 2831.6846592|"
-                       "regton 2831.6846592|MTON 1132.67386368"},
-            {"area", "uk_acre 4046.8564224|us_acre 4046.87260987425|*ar 100|ft2 0.09290304|ft^2 0.09290304|*ha 10000|"
-                     "in2 0.00064516|in^2 0.00064516|m2 1|m^2 1|Morgen 2500|mi2 2589988.110336|mi^2 2589988.110336|"
-                     "Nmi2 3429904|yd2 0.83612736|yd^2 0.83612736"},
+            {"volume",
+             "tsp 0.00492892159375|tspm 0.005|tbs 0.01478676478125|oz 0.0295735295625|cup 0.2365882365|"
+             "pt 0.473176473|us_pt 0.473176473|uk_pt 0.56826125|qt 0.946352946|uk_qt 1.1365225|"
+             "gal 3.785411784|uk_gal 4.54609|*l 1|*L 1|*lt 1|ang3 1e-27|ang^3 1e-27|barrel 158.987294928|"
+             "bushel 35.23907016688|ft3 28.316846592|ft^3 28.316846592|in3 0.016387064|in^3 0.016387064|"
+             "m3 1000|m^3 1000|mi3 4168181825440.58|yd3 764.554857984|yd^3 764.554857984|GRT 2831.6846592|"
+             "regton 2831.6846592|MTON 1132.67386368"},
+            {"area",
+             "uk_acre 4046.8564224|us_acre 4046.87260987425|*ar 100|ft2 0.09290304|ft^2 0.09290304|*ha 10000|"
+             "in2 0.00064516|in^2 0.00064516|m2 1|m^2 1|Morgen 2500|mi2 2589988.110336|mi^2 2589988.110336|"
+             "Nmi2 3429904|yd2 0.83612736|yd^2 0.83612736"},
             {"data", "*bit 1|*byte 8"},
-            {"speed", "admkn 0.514773333333333|kn 0.514444444444444|*m/h 0.000277777777777778|"
-                      "*m/hr 0.000277777777777778|mph 0.44704|*m/s 1|*m/sec 1"}};
+            {"speed",
+             "admkn 0.514773333333333|kn 0.514444444444444|*m/h 0.000277777777777778|"
+             "*m/hr 0.000277777777777778|mph 0.44704|*m/s 1|*m/sec 1"}};
         std::map<std::string, Unit> out;
         for (const auto& [kind, list] : table) {
             for (const std::string& part : str::split(list, '|')) {
@@ -792,8 +808,8 @@ const std::map<std::string, Unit>& units() {
 
 Unit unit(const std::string& name) {
     static const std::map<std::string, double> kPrefixes = {
-        {"Y", 1e24}, {"Z", 1e21}, {"E", 1e18}, {"P", 1e15}, {"T", 1e12}, {"G", 1e9},   {"M", 1e6},
-        {"k", 1e3},  {"h", 1e2},  {"da", 1e1}, {"e", 1e1},  {"d", 1e-1}, {"c", 1e-2},  {"m", 1e-3},
+        {"Y", 1e24}, {"Z", 1e21}, {"E", 1e18},  {"P", 1e15},  {"T", 1e12},  {"G", 1e9},   {"M", 1e6},
+        {"k", 1e3},  {"h", 1e2},  {"da", 1e1},  {"e", 1e1},   {"d", 1e-1},  {"c", 1e-2},  {"m", 1e-3},
         {"u", 1e-6}, {"n", 1e-9}, {"p", 1e-12}, {"f", 1e-15}, {"a", 1e-18}, {"z", 1e-21}, {"y", 1e-24}};
     const auto& all = units();
     if (const auto found = all.find(name); found != all.end()) {
@@ -824,9 +840,14 @@ Unit unit(const std::string& name) {
 }
 
 // Kelvins = x * first + second
-const std::map<std::string, std::pair<double, double>> kHeat = {
-    {"C", {1, 273.15}},         {"cel", {1, 273.15}}, {"F", {5.0 / 9, 459.67 * 5 / 9}}, {"fah", {5.0 / 9, 459.67 * 5 / 9}},
-    {"K", {1, 0}},              {"kel", {1, 0}},      {"Rank", {5.0 / 9, 0}},           {"Reau", {1.25, 273.15}}};
+const std::map<std::string, std::pair<double, double>> kHeat = {{"C", {1, 273.15}},
+                                                                {"cel", {1, 273.15}},
+                                                                {"F", {5.0 / 9, 459.67 * 5 / 9}},
+                                                                {"fah", {5.0 / 9, 459.67 * 5 / 9}},
+                                                                {"K", {1, 0}},
+                                                                {"kel", {1, 0}},
+                                                                {"Rank", {5.0 / 9, 0}},
+                                                                {"Reau", {1.25, 273.15}}};
 
 }  // namespace
 
@@ -879,18 +900,19 @@ double normal_inverse(double p) {
 }
 
 void add_distributions(Table& def) {
-    def("BINOMDIST BINOM.DIST", "successes, trials, probability, cumulative", "stat", values, [](const Args& a) -> Value {
-        const double k = floor_of(a, 0), n = floor_of(a, 1), p = num(a, 2);
-        need(k >= 0 && k <= n && p >= 0 && p <= 1 && k < 1e7);
-        if (!flag(a, 3)) {
-            return binomial(k, n, p);
-        }
-        std::vector<double> parts;
-        for (double i = 0; i <= k; ++i) {
-            parts.push_back(binomial(i, n, p));
-        }
-        return std::min(1.0, exact_sum(parts));
-    });
+    def("BINOMDIST BINOM.DIST", "successes, trials, probability, cumulative", "stat", values,
+        [](const Args& a) -> Value {
+            const double k = floor_of(a, 0), n = floor_of(a, 1), p = num(a, 2);
+            need(k >= 0 && k <= n && p >= 0 && p <= 1 && k < 1e7);
+            if (!flag(a, 3)) {
+                return binomial(k, n, p);
+            }
+            std::vector<double> parts;
+            for (double i = 0; i <= k; ++i) {
+                parts.push_back(binomial(i, n, p));
+            }
+            return std::min(1.0, exact_sum(parts));
+        });
     def("CRITBINOM BINOM.INV", "trials, probability, criterion", "stat", values, [](const Args& a) -> Value {
         const double n = floor_of(a, 0), p = num(a, 1), alpha = num(a, 2);
         need(n >= 0 && n < 1e7 && p >= 0 && p <= 1 && alpha >= 0 && alpha <= 1);
@@ -906,12 +928,16 @@ void add_distributions(Table& def) {
     def("NEGBINOMDIST", "failures, successes, probability", "stat", values, [](const Args& a) -> Value {
         const double f = floor_of(a, 0), s = floor_of(a, 1), p = num(a, 2);
         need(f >= 0 && s >= 1 && p > 0 && p < 1);
-        return std::exp(log_gamma(f + s) - log_gamma(f + 1) - log_gamma(s) + s * std::log(p) + f * std::log1p(-p));
+        return std::exp(log_gamma(f + s) - log_gamma(f + 1) - log_gamma(s) + s * std::log(p) +
+                        f * std::log1p(-p));
     });
     def("HYPGEOMDIST", "successes, sample, all_successes, all", "stat", values, [](const Args& a) -> Value {
         const double x = floor_of(a, 0), n = floor_of(a, 1), m = floor_of(a, 2), all = floor_of(a, 3);
-        need(std::max(0.0, n + m - all) <= x && x <= std::min(n, m) && n >= 0 && n <= all && m >= 0 && m <= all);
-        const auto lc = [](double p, double q) { return log_gamma(p + 1) - log_gamma(q + 1) - log_gamma(p - q + 1); };
+        need(std::max(0.0, n + m - all) <= x && x <= std::min(n, m) && n >= 0 && n <= all && m >= 0 &&
+             m <= all);
+        const auto lc = [](double p, double q) {
+            return log_gamma(p + 1) - log_gamma(q + 1) - log_gamma(p - q + 1);
+        };
         return std::exp(lc(m, x) + lc(all - m, n - x) - lc(all, n));
     });
     def("POISSON POISSON.DIST", "events, mean, cumulative", "stat", values, [](const Args& a) -> Value {
@@ -938,17 +964,21 @@ void add_distributions(Table& def) {
     def("GAMMAINV GAMMA.INV", "probability, alpha, beta", "stat", values,
         [](const Args& a) -> Value { return gamma_inverse(num(a, 0), num(a, 1), num(a, 2)); });
     def.simple("GAMMALN GAMMALN.PRECISE", "x", [](double x) { return need(x > 0), log_gamma(x); }, "stat");
-    def.simple("GAMMA", "x", [](double x) { return need(x > 0 || x != std::floor(x)), std::tgamma(x); }, "stat");
+    def.simple(
+        "GAMMA", "x", [](double x) { return need(x > 0 || x != std::floor(x)), std::tgamma(x); }, "stat");
     def("BETADIST", "x, alpha, beta, [from], [to]", "stat", values, [](const Args& args) -> Value {
-        const double x = num(args, 0), a = num(args, 1), b = num(args, 2), low = num(args, 3, 0), high = num(args, 4, 1);
+        const double x = num(args, 0), a = num(args, 1), b = num(args, 2), low = num(args, 3, 0),
+                     high = num(args, 4, 1);
         need(a > 0 && b > 0 && low <= x && x <= high && low < high);
         return beta_part((x - low) / (high - low), a, b);
     });
-    def("BETAINV BETA.INV", "probability, alpha, beta, [from], [to]", "stat", values, [](const Args& args) -> Value {
-        const double p = num(args, 0), a = num(args, 1), b = num(args, 2), low = num(args, 3, 0), high = num(args, 4, 1);
-        need(p > 0 && p <= 1 && a > 0 && b > 0 && low < high);
-        return low + (high - low) * inverse([a, b](double x) { return beta_part(x, a, b); }, p, 0, 1);
-    });
+    def("BETAINV BETA.INV", "probability, alpha, beta, [from], [to]", "stat", values,
+        [](const Args& args) -> Value {
+            const double p = num(args, 0), a = num(args, 1), b = num(args, 2), low = num(args, 3, 0),
+                         high = num(args, 4, 1);
+            need(p > 0 && p <= 1 && a > 0 && b > 0 && low < high);
+            return low + (high - low) * inverse([a, b](double x) { return beta_part(x, a, b); }, p, 0, 1);
+        });
     def("CHIDIST CHISQ.DIST.RT", "x, freedom", "stat", values, [](const Args& a) -> Value {
         need(num(a, 0) >= 0 && num(a, 1) >= 1);
         return gamma_upper(floor_of(a, 1) / 2, num(a, 0) / 2);
@@ -1025,7 +1055,8 @@ void add_distributions(Table& def) {
                 s = std::sqrt(((p - 1) * v + (q - 1) * w) / n * (1 / p + 1 / q));
             } else {
                 s = std::sqrt(v / p + w / q);
-                n = std::pow(v / p + w / q, 2) / (std::pow(v / p, 2) / (p - 1) + std::pow(w / q, 2) / (q - 1));
+                n = std::pow(v / p + w / q, 2) /
+                    (std::pow(v / p, 2) / (p - 1) + std::pow(w / q, 2) / (q - 1));
             }
             t = (mean(a) - mean(b)) / s;
         }
@@ -1067,7 +1098,8 @@ void add_distributions(Table& def) {
         need(n > 3, Err::div0);
         const double m = mean(v), s = deviation(v);
         need(s != 0, Err::div0);
-        return n * (n + 1) / ((n - 1) * (n - 2) * (n - 3)) * sum_of(v, [&](double x) { return std::pow((x - m) / s, 4); }) -
+        return n * (n + 1) / ((n - 1) * (n - 2) * (n - 3)) *
+                   sum_of(v, [&](double x) { return std::pow((x - m) / s, 4); }) -
                3 * (n - 1) * (n - 1) / ((n - 2) * (n - 3));
     });
     def("SKEW", "number, ...", "stat", refs, [](const Args& a) -> Value {
@@ -1078,8 +1110,10 @@ void add_distributions(Table& def) {
         need(s != 0, Err::div0);
         return n / ((n - 1) * (n - 2)) * sum_of(v, [&](double x) { return std::pow((x - m) / s, 3); });
     });
-    for (const auto& [name, is_sample, root] :
-         {std::tuple("STDEVA", true, true), {"STDEVPA", false, true}, {"VARA", true, false}, {"VARPA", false, false}}) {
+    for (const auto& [name, is_sample, root] : {std::tuple("STDEVA", true, true),
+                                                {"STDEVPA", false, true},
+                                                {"VARA", true, false},
+                                                {"VARPA", false, false}}) {
         def(name, "value, ...", "stat", refs, [is_sample = is_sample, root = root](const Args& a) -> Value {
             const auto v = numbers_a(a);
             need(v.size() >= (is_sample ? 2u : 1u), Err::div0);
@@ -1115,7 +1149,8 @@ void add_distributions(Table& def) {
     def("PROB", "values, probabilities, from, [to]", "stat", refs, [](const Args& a) -> Value {
         const double lo = one_num(a, 2), hi = given(a, 3) ? one_num(a, 3) : lo;
         const auto p = pairs(a[0], a[1]);
-        const double all = sum_of(p, [](const auto& v) { return need(v.second >= 0 && v.second <= 1), v.second; });
+        const double all =
+            sum_of(p, [](const auto& v) { return need(v.second >= 0 && v.second <= 1), v.second; });
         need(std::fabs(all - 1) < 1e-6);
         return sum_of(p, [&](const auto& v) { return lo <= v.first && v.first <= hi ? v.second : 0; });
     });
@@ -1142,8 +1177,10 @@ void add_distributions(Table& def) {
         [](const Args& a) { return line_statistics(a, false); });
     def("LOGEST", "known_y, [known_x], [constant], [statistics]", "stat", refs,
         [](const Args& a) { return line_statistics(a, true); });
-    def("TREND", "known_y, [known_x], [new_x], [constant]", "stat", refs, [](const Args& a) { return trend(a, false); });
-    def("GROWTH", "known_y, [known_x], [new_x], [constant]", "stat", refs, [](const Args& a) { return trend(a, true); });
+    def("TREND", "known_y, [known_x], [new_x], [constant]", "stat", refs,
+        [](const Args& a) { return trend(a, false); });
+    def("GROWTH", "known_y, [known_x], [new_x], [constant]", "stat", refs,
+        [](const Args& a) { return trend(a, true); });
     def("STEYX", "known_y, known_x", "stat", refs, [](const Args& a) -> Value {
         const auto p = pairs(a[0], a[1]);
         need(p.size() > 2, Err::div0);
@@ -1154,7 +1191,8 @@ void add_distributions(Table& def) {
             rows.push_back({x});
         }
         const Fit f = fit(y, rows, true);
-        const double off = sum_of(p, [&](const auto& v) { return std::pow(v.first - f.c - f.b[0] * v.second, 2); });
+        const double off =
+            sum_of(p, [&](const auto& v) { return std::pow(v.first - f.c - f.b[0] * v.second, 2); });
         return std::sqrt(off / static_cast<double>(p.size() - 2));
     });
 
@@ -1191,7 +1229,8 @@ void add_distributions(Table& def) {
     database("DVARP", 1, [](const auto& v) { return variance(v, false); });
     def("DCOUNTA", "table, field, conditions", "stat", refs, [](const Args& a) -> Value {
         const auto v = records(a);
-        return static_cast<long>(std::count_if(v.begin(), v.end(), [](const Value& x) { return !x.empty(); }));
+        return static_cast<long>(
+            std::count_if(v.begin(), v.end(), [](const Value& x) { return !x.empty(); }));
     });
     def("DGET", "table, field, conditions", "lookup", refs, [](const Args& a) -> Value {
         const auto v = records(a);
@@ -1290,7 +1329,9 @@ void add_engineering(Table& def) {
         for (const auto& [b, q] : kBases) {
             if (a != b) {
                 def((a + "2" + b).c_str(), "text, [places]", "math", values,
-                    [from = p, to = q](const Args& x) -> Value { return to_digits(from_digits(x[0], from), to, x); });
+                    [from = p, to = q](const Args& x) -> Value {
+                        return to_digits(from_digits(x[0], from), to, x);
+                    });
             }
         }
     }
@@ -1310,7 +1351,8 @@ void add_engineering(Table& def) {
         return show_complex({num(a, 0), num(a, 1)}, letter[0]);
     });
     const auto part = [&](const char* name, double (*fn)(const Complex&)) {
-        def(name, "complex", "math", values, [fn](const Args& a) -> Value { return fn(read_complex(a[0]).z); });
+        def(name, "complex", "math", values,
+            [fn](const Args& a) -> Value { return fn(read_complex(a[0]).z); });
     };
     part("IMREAL", [](const Complex& z) { return z.real(); });
     part("IMAGINARY", [](const Complex& z) { return z.imag(); });
@@ -1337,7 +1379,8 @@ void add_engineering(Table& def) {
         const Lettered x = read_complex(a[0]);
         const double n = num(a, 1);
         need(x.z != 0.0 || n > 0);
-        return show_complex(x.z == 0.0 ? x.z : std::polar(std::pow(std::abs(x.z), n), std::arg(x.z) * n), x.letter);
+        return show_complex(x.z == 0.0 ? x.z : std::polar(std::pow(std::abs(x.z), n), std::arg(x.z) * n),
+                            x.letter);
     });
     def("IMSUB", "complex, complex", "math", values, [](const Args& a) -> Value {
         const Lettered x = read_complex(a[0]), y = read_complex(a[1]);
@@ -1410,7 +1453,8 @@ void add_engineering(Table& def) {
         const double finance = one_num(a, 1), again = one_num(a, 2), n = static_cast<double>(v.size());
         double i = 0, j = 0;
         const double plus = sum_of(v, [&](double x) { return std::max(x, 0.0) / std::pow(1 + again, i++); });
-        const double minus = sum_of(v, [&](double x) { return std::min(x, 0.0) / std::pow(1 + finance, j++); });
+        const double minus =
+            sum_of(v, [&](double x) { return std::min(x, 0.0) / std::pow(1 + finance, j++); });
         need(plus != 0 && minus != 0 && n > 1, Err::div0);
         return std::pow(-plus * std::pow(1 + again, n) / (minus * (1 + again)), 1 / (n - 1)) - 1;
     });
@@ -1422,9 +1466,10 @@ void add_engineering(Table& def) {
         return out;
     });
     def("DB", "cost, salvage, life, period, [months]", "money", values, [](const Args& a) -> Value {
-        const double cost = num(a, 0), salvage = num(a, 1), life = int_of(a, 2), per = int_of(a, 3), months = int_of(a, 4, 12);
-        need(cost >= 0 && salvage >= 0 && life > 0 && per >= 1 && per <= life + (months < 12 ? 1 : 0) && months >= 1 &&
-             months <= 12 && per < 1e6);
+        const double cost = num(a, 0), salvage = num(a, 1), life = int_of(a, 2), per = int_of(a, 3),
+                     months = int_of(a, 4, 12);
+        need(cost >= 0 && salvage >= 0 && life > 0 && per >= 1 && per <= life + (months < 12 ? 1 : 0) &&
+             months >= 1 && months <= 12 && per < 1e6);
         if (cost == 0) {
             return 0;
         }
@@ -1436,34 +1481,39 @@ void add_engineering(Table& def) {
         }
         return part_;
     });
-    def("VDB", "cost, salvage, life, from, to, [factor], [no_switch]", "money", values, [](const Args& args) -> Value {
-        const double cost = num(args, 0), salvage = num(args, 1), life = num(args, 2), a = num(args, 3), b = num(args, 4);
-        const double factor = num(args, 5, 2);
-        const bool keep = num(args, 6, 0) != 0;
-        need(a >= 0 && a <= b && b <= life && life > 0 && life < 1e6 && cost >= 0 && salvage >= 0 && factor > 0);
-        double left = cost, out = 0;
-        std::optional<double> linear;
-        for (double i = 0; i < std::ceil(b); ++i) {
-            double part_ = 0;
-            if (!linear) {
-                part_ = std::min(left * factor / life, std::max(0.0, left - salvage));
-                const double straight = std::max(0.0, left - salvage) / (life - i);
-                if (!keep && straight > part_) {
-                    linear = part_ = straight;
+    def("VDB", "cost, salvage, life, from, to, [factor], [no_switch]", "money", values,
+        [](const Args& args) -> Value {
+            const double cost = num(args, 0), salvage = num(args, 1), life = num(args, 2), a = num(args, 3),
+                         b = num(args, 4);
+            const double factor = num(args, 5, 2);
+            const bool keep = num(args, 6, 0) != 0;
+            need(a >= 0 && a <= b && b <= life && life > 0 && life < 1e6 && cost >= 0 && salvage >= 0 &&
+                 factor > 0);
+            double left = cost, out = 0;
+            std::optional<double> linear;
+            for (double i = 0; i < std::ceil(b); ++i) {
+                double part_ = 0;
+                if (!linear) {
+                    part_ = std::min(left * factor / life, std::max(0.0, left - salvage));
+                    const double straight = std::max(0.0, left - salvage) / (life - i);
+                    if (!keep && straight > part_) {
+                        linear = part_ = straight;
+                    }
+                } else {
+                    part_ = *linear;
                 }
-            } else {
-                part_ = *linear;
+                out += part_ * std::max(0.0, std::min(b, i + 1) - std::max(a, i));
+                left -= part_;
             }
-            out += part_ * std::max(0.0, std::min(b, i + 1) - std::max(a, i));
-            left -= part_;
-        }
-        return out;
-    });
+            return out;
+        });
     for (const bool principal : {false, true}) {
         def(principal ? "CUMPRINC" : "CUMIPMT", "rate, periods, present, from, to, type", "money", values,
             [principal](const Args& a) -> Value {
-                const double rate = num(a, 0), n = num(a, 1), pv = num(a, 2), first = num(a, 3), last = num(a, 4), kind = num(a, 5);
-                need(rate > 0 && n > 0 && pv > 0 && first >= 1 && first <= last && last <= n && (kind == 0 || kind == 1) && n < 1e6);
+                const double rate = num(a, 0), n = num(a, 1), pv = num(a, 2), first = num(a, 3),
+                             last = num(a, 4), kind = num(a, 5);
+                need(rate > 0 && n > 0 && pv > 0 && first >= 1 && first <= last && last <= n &&
+                     (kind == 0 || kind == 1) && n < 1e6);
                 std::vector<double> parts;
                 for (double i = std::ceil(first); i <= std::trunc(last); ++i) {
                     const auto [part_, pay] = interest(rate, i, n, pv, 0, kind);
@@ -1473,13 +1523,15 @@ void add_engineering(Table& def) {
             });
     }
     for (const bool back : {false, true}) {
-        def(back ? "DOLLARFR" : "DOLLARDE", "price, fraction", "money", values, [back](const Args& a) -> Value {
-            const double x = num(a, 0), n = floor_of(a, 1);
-            need(n >= 0);
-            need(n != 0, Err::div0);
-            const double whole_ = std::trunc(x), power = std::pow(10, std::ceil(n > 1 ? std::log10(n) : 1));
-            return whole_ + (back ? (x - whole_) * n / power : (x - whole_) * power / n);
-        });
+        def(back ? "DOLLARFR" : "DOLLARDE", "price, fraction", "money", values,
+            [back](const Args& a) -> Value {
+                const double x = num(a, 0), n = floor_of(a, 1);
+                need(n >= 0);
+                need(n != 0, Err::div0);
+                const double whole_ = std::trunc(x),
+                             power = std::pow(10, std::ceil(n > 1 ? std::log10(n) : 1));
+                return whole_ + (back ? (x - whole_) * n / power : (x - whole_) * power / n);
+            });
     }
     def("TBILLPRICE", "settlement, maturity, discount", "money", values, [](const Args& a) -> Value {
         const double out = 100 * (1 - num(a, 2) * bill(a) / 360);
@@ -1520,12 +1572,14 @@ void add_engineering(Table& def) {
     });
     for (const bool yield : {false, true}) {
         def(yield ? "YIELDMAT" : "PRICEMAT",
-            yield ? "settlement, maturity, issue, rate, price, [basis]" : "settlement, maturity, issue, rate, yield, [basis]",
+            yield ? "settlement, maturity, issue, rate, price, [basis]"
+                  : "settlement, maturity, issue, rate, yield, [basis]",
             "money", values, [yield](const Args& a) -> Value {
                 const double s = num(a, 0), m = num(a, 1), i = num(a, 2), r = num(a, 3), x = num(a, 4);
                 const int k = basis(a, 5);
                 const double im = year_part(i, m, k), sm = year_part(s, m, k), si = year_part(i, s, k);
-                return yield ? ((1 + im * r) / (x / 100 + si * r) - 1) / sm : (100 + im * r * 100) / (1 + sm * x) - si * r * 100;
+                return yield ? ((1 + im * r) / (x / 100 + si * r) - 1) / sm
+                             : (100 + im * r * 100) / (1 + sm * x) - si * r * 100;
             });
     }
     const auto coupon = [&](const char* name, double (*fn)(const Coupons&, double, double, int)) {
@@ -1538,52 +1592,62 @@ void add_engineering(Table& def) {
     coupon("COUPPCD", [](const Coupons& c, double, double, int) { return c.previous; });
     coupon("COUPNCD", [](const Coupons& c, double, double, int) { return c.next; });
     coupon("COUPNUM", [](const Coupons& c, double, double, int) { return c.left; });
-    coupon("COUPDAYBS", [](const Coupons& c, double s, double, int k) { return days_between(c.previous, std::floor(s), k); });
+    coupon("COUPDAYBS", [](const Coupons& c, double s, double, int k) {
+        return days_between(c.previous, std::floor(s), k);
+    });
     coupon("COUPDAYS", [](const Coupons& c, double, double f, int k) { return period(c, f, k); });
-    coupon("COUPDAYSNC", [](const Coupons& c, double s, double f, int k) { return days_to_next(c, s, f, k); });
-    def("PRICE", "settlement, maturity, rate, yield, redemption, frequency, [basis]", "money", values, [](const Args& a) -> Value {
-        need(num(a, 2) >= 0 && num(a, 3) >= 0 && num(a, 4) > 0);
-        return bond_price(num(a, 0), num(a, 1), num(a, 2), num(a, 3), num(a, 4), floor_of(a, 5), basis(a, 6));
-    });
-    def("YIELD", "settlement, maturity, rate, price, redemption, frequency, [basis]", "money", values, [](const Args& a) -> Value {
-        const double rate = num(a, 2), p = num(a, 3), red = num(a, 4), f = floor_of(a, 5);
-        const int k = basis(a, 6);
-        need(rate >= 0 && p > 0 && red > 0);
-        return solve([&](double y) { return bond_price(num(a, 0), num(a, 1), rate, y, red, f, k) - p; },
-                     std::max(rate, 0.05), -0.99, 100);
-    });
+    coupon("COUPDAYSNC",
+           [](const Coupons& c, double s, double f, int k) { return days_to_next(c, s, f, k); });
+    def("PRICE", "settlement, maturity, rate, yield, redemption, frequency, [basis]", "money", values,
+        [](const Args& a) -> Value {
+            need(num(a, 2) >= 0 && num(a, 3) >= 0 && num(a, 4) > 0);
+            return bond_price(num(a, 0), num(a, 1), num(a, 2), num(a, 3), num(a, 4), floor_of(a, 5),
+                              basis(a, 6));
+        });
+    def("YIELD", "settlement, maturity, rate, price, redemption, frequency, [basis]", "money", values,
+        [](const Args& a) -> Value {
+            const double rate = num(a, 2), p = num(a, 3), red = num(a, 4), f = floor_of(a, 5);
+            const int k = basis(a, 6);
+            need(rate >= 0 && p > 0 && red > 0);
+            return solve([&](double y) { return bond_price(num(a, 0), num(a, 1), rate, y, red, f, k) - p; },
+                         std::max(rate, 0.05), -0.99, 100);
+        });
     def("DURATION", "settlement, maturity, coupon, yield, frequency, [basis]", "money", values,
         [](const Args& a) -> Value { return duration(a); });
     def("MDURATION", "settlement, maturity, coupon, yield, frequency, [basis]", "money", values,
         [](const Args& a) -> Value { return duration(a) / (1 + num(a, 3) / floor_of(a, 4)); });
-    def("ACCRINT", "issue, first, settlement, rate, par, frequency, [basis], [method]", "money", values, [](const Args& a) -> Value {
-        const double rate = num(a, 3), par = given(a, 4) ? num(a, 4) : 1000, f = floor_of(a, 5);
-        need(rate > 0 && par > 0 && (f == 1 || f == 2 || f == 4) && num(a, 0) < num(a, 2));
-        return par * rate * year_part(num(a, 0), num(a, 2), basis(a, 6));
-    });
-    def("AMORLINC", "cost, bought, first, salvage, period, rate, [basis]", "money", values, [](const Args& a) -> Value {
-        const Amort x = amort(a);
-        const double zero = x.cost * x.rate * x.part, each_ = x.cost * x.rate;
-        return x.per == 0 ? std::min(zero, x.cost - x.salvage)
-                          : std::max(0.0, std::min(each_, x.cost - x.salvage - zero - each_ * (x.per - 1)));
-    });
-    def("AMORDEGRC", "cost, bought, first, salvage, period, rate, [basis]", "money", values, [](const Args& a) -> Value {
-        const Amort x = amort(a);
-        const double life = 1 / x.rate;
-        const double rate = x.rate * (life < 3 ? 1 : life < 5 ? 1.5 : life <= 6 ? 2 : 2.5);
-        double cost = x.cost, value = std::floor(x.part * rate * cost + 0.5);
-        cost -= value;
-        double rest = cost - x.salvage;
-        for (double i = 0; i < x.per; ++i) {
-            value = std::floor(rate * cost + 0.5);
-            rest -= value;
-            if (rest < 0) {
-                return x.per - i <= 1 ? std::floor(cost * 0.5 + 0.5) : 0;
-            }
+    def("ACCRINT", "issue, first, settlement, rate, par, frequency, [basis], [method]", "money", values,
+        [](const Args& a) -> Value {
+            const double rate = num(a, 3), par = given(a, 4) ? num(a, 4) : 1000, f = floor_of(a, 5);
+            need(rate > 0 && par > 0 && (f == 1 || f == 2 || f == 4) && num(a, 0) < num(a, 2));
+            return par * rate * year_part(num(a, 0), num(a, 2), basis(a, 6));
+        });
+    def("AMORLINC", "cost, bought, first, salvage, period, rate, [basis]", "money", values,
+        [](const Args& a) -> Value {
+            const Amort x = amort(a);
+            const double zero = x.cost * x.rate * x.part, each_ = x.cost * x.rate;
+            return x.per == 0
+                       ? std::min(zero, x.cost - x.salvage)
+                       : std::max(0.0, std::min(each_, x.cost - x.salvage - zero - each_ * (x.per - 1)));
+        });
+    def("AMORDEGRC", "cost, bought, first, salvage, period, rate, [basis]", "money", values,
+        [](const Args& a) -> Value {
+            const Amort x = amort(a);
+            const double life = 1 / x.rate;
+            const double rate = x.rate * (life < 3 ? 1 : life < 5 ? 1.5 : life <= 6 ? 2 : 2.5);
+            double cost = x.cost, value = std::floor(x.part * rate * cost + 0.5);
             cost -= value;
-        }
-        return value;
-    });
+            double rest = cost - x.salvage;
+            for (double i = 0; i < x.per; ++i) {
+                value = std::floor(rate * cost + 0.5);
+                rest -= value;
+                if (rest < 0) {
+                    return x.per - i <= 1 ? std::floor(cost * 0.5 + 0.5) : 0;
+                }
+                cost -= value;
+            }
+            return value;
+        });
 }
 
 }  // namespace dornix::fn

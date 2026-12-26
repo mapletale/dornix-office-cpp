@@ -11,7 +11,8 @@ namespace {
 constexpr int kTab = 4;
 
 bool is_left_press(const Event& event) {
-    return event.kind == Event::Kind::mouse && event.mouse.action == Mouse::Action::press && event.mouse.button == 1;
+    return event.kind == Event::Kind::mouse && event.mouse.action == Mouse::Action::press &&
+           event.mouse.button == 1;
 }
 
 int columns(TextView text) {
@@ -68,7 +69,8 @@ Text TextArea::selected() const {
         const TextView line = lines_[static_cast<size_t>(row)];
         const Index from = row == a.row ? a.col : 0;
         const Index to = row == b.row ? b.col : std::ssize(line);
-        out += (row > a.row ? U"\n" : U"") + Text(line.substr(static_cast<size_t>(from), static_cast<size_t>(to - from)));
+        out += (row > a.row ? U"\n" : U"") +
+               Text(line.substr(static_cast<size_t>(from), static_cast<size_t>(to - from)));
     }
     return out;
 }
@@ -148,7 +150,8 @@ namespace {
 // The character of the piece begin..end at the column x. last: the piece ends with the line.
 Index col_at(TextView line, Index begin, Index end, Index x, bool last) {
     Index col = begin;
-    while (col < end && columns(line.substr(static_cast<size_t>(begin), static_cast<size_t>(col + 1 - begin))) <= x) {
+    while (col < end &&
+           columns(line.substr(static_cast<size_t>(begin), static_cast<size_t>(col + 1 - begin))) <= x) {
         ++col;
     }
     return !last && col == end && col > begin ? col - 1 : col;
@@ -164,8 +167,9 @@ bool TextArea::move_vertically(int step) {
         return false;
     }
     const Row& now = all[static_cast<size_t>(from)];
-    const Index x = columns(TextView(lines_[static_cast<size_t>(at_.row)])
-                                .substr(static_cast<size_t>(now.begin), static_cast<size_t>(at_.col - now.begin)));
+    const Index x =
+        columns(TextView(lines_[static_cast<size_t>(at_.row)])
+                    .substr(static_cast<size_t>(now.begin), static_cast<size_t>(at_.col - now.begin)));
     const Row& row = all[static_cast<size_t>(to)];
     const Text& line = lines_[static_cast<size_t>(row.line)];
     at_ = {row.line, col_at(line, row.begin, row.end, x, row.end == std::ssize(line))};
@@ -327,8 +331,9 @@ std::optional<Screen::Place> TextArea::draw(Ui& ui, const Ui::Box& box, const St
         Text out;
         for (Index i = from; i < to; ++i) {
             const char32_t ch = line[static_cast<size_t>(i)];
-            const Index x = textutil::display_width(TextView(line).substr(static_cast<size_t>(row.begin),
-                                                                          static_cast<size_t>(i - row.begin)), kTab);
+            const Index x = textutil::display_width(
+                TextView(line).substr(static_cast<size_t>(row.begin), static_cast<size_t>(i - row.begin)),
+                kTab);
             out += ch == U'\t' ? Text(static_cast<size_t>(kTab - x % kTab), U' ') : Text(1, ch);
         }
         return out;
@@ -347,24 +352,27 @@ std::optional<Screen::Place> TextArea::draw(Ui& ui, const Ui::Box& box, const St
             const auto [a, b] = *chosen;
             const Index from = row.line == a.row ? std::max(row.begin, a.col) : row.begin;
             const Index to = row.line == b.row ? std::min(row.end, b.col) : row.end;
-            const bool line_end = row.line < b.row && row.end == std::ssize(lines_[static_cast<size_t>(row.line)]);
+            const bool line_end =
+                row.line < b.row && row.end == std::ssize(lines_[static_cast<size_t>(row.line)]);
             if (from <= to) {
                 const int x = columns(piece(row, row.begin, from));
-                ui.screen().put(y, box.col + x, piece(row, from, to) + (line_end ? U" " : U""), ui.style(Role::sel),
-                                box.width - x);
+                ui.screen().put(y, box.col + x, piece(row, from, to) + (line_end ? U" " : U""),
+                                ui.style(Role::sel), box.width - x);
             }
         }
     }
     if (!focused) {
         return std::nullopt;
     }
-    const int x = columns(piece(all[static_cast<size_t>(here)], all[static_cast<size_t>(here)].begin, at_.col));
+    const int x =
+        columns(piece(all[static_cast<size_t>(here)], all[static_cast<size_t>(here)].begin, at_.col));
     return Screen::Place{box.row + static_cast<int>(here - top_), box.col + std::min(x, box.width - 1)};
 }
 
 // ================================================================ Form
 Form& Form::edit(std::string name, std::string label, std::string_view value, std::vector<Text> history) {
-    inputs_.push_back({Kind::edit, std::move(name), std::move(label), LineEdit(wide(value), std::move(history))});
+    inputs_.push_back(
+        {Kind::edit, std::move(name), std::move(label), LineEdit(wide(value), std::move(history))});
     return *this;
 }
 
@@ -382,7 +390,8 @@ Form& Form::check(std::string name, std::string label, bool on) {
 
 Form& Form::choice(std::string name, std::string label, Items items, const std::string& value) {
     Input input{Kind::choice, std::move(name), std::move(label), LineEdit()};
-    const auto found = std::find_if(items.begin(), items.end(), [&](const auto& item) { return item.first == value; });
+    const auto found =
+        std::find_if(items.begin(), items.end(), [&](const auto& item) { return item.first == value; });
     input.chosen = found == items.end() ? 0 : static_cast<size_t>(found - items.begin());
     input.items = std::move(items);
     inputs_.push_back(std::move(input));
@@ -390,7 +399,8 @@ Form& Form::choice(std::string name, std::string label, Items items, const std::
 }
 
 Form& Form::date(std::string name, std::string label, std::optional<dates::Date> value, bool need) {
-    Input input{Kind::date, std::move(name), std::move(label), LineEdit(value ? wide(dates::show(*value)) : Text())};
+    Input input{Kind::date, std::move(name), std::move(label),
+                LineEdit(value ? wide(dates::show(*value)) : Text())};
     input.on = need;
     inputs_.push_back(std::move(input));
     return *this;
@@ -530,7 +540,7 @@ void Form::draw() {
         put(ui_, bottom - 3, left, note_(*this), plain, inside);
     }
     const Kind kind = inputs_[focus_].kind;
-    std::string hint = !hint_.empty()           ? hint_
+    std::string hint = !hint_.empty()         ? hint_
                        : kind == Kind::choice ? _s("Left/Right, Space - choose   Enter - OK   Esc - cancel")
                        : kind == Kind::date   ? _s("F4 - calendar   Enter - OK   Esc - cancel")
                        : kind == Kind::text   ? _s("F2 - OK   Tab - next field   Esc - cancel")
@@ -542,8 +552,8 @@ void Form::draw() {
     ui_.show(cursor);
 }
 
-std::optional<Screen::Place> Form::draw_input(Input& input, bool focused, int row, int col, int width, int part,
-                                              int height) {
+std::optional<Screen::Place> Form::draw_input(Input& input, bool focused, int row, int col, int width,
+                                              int part, int height) {
     const Style& plain = ui_.style(Role::dialog);
     const Style& hot = ui_.style(Role::dialog_hot);
     Screen& screen = ui_.screen();
@@ -565,7 +575,8 @@ std::optional<Screen::Place> Form::draw_input(Input& input, bool focused, int ro
     const int room = width - label_width_;
     if (input.kind == Kind::choice) {
         screen.fill(row, left, room, style);
-        put(ui_, row, left, "◄ " + str::pad(input.items[input.chosen].second, std::max(0, room - 4)) + " ►", style, room);
+        put(ui_, row, left, "◄ " + str::pad(input.items[input.chosen].second, std::max(0, room - 4)) + " ►",
+            style, room);
         return focused ? std::optional(Screen::Place{row, left + 2}) : std::nullopt;
     }
     if (input.kind == Kind::text) {
@@ -634,12 +645,14 @@ bool Form::run() {
 }
 
 void Form::turn(Input& input, int step) {
-    input.chosen = (input.chosen + input.items.size() + static_cast<size_t>(step + static_cast<int>(input.items.size()))) %
+    input.chosen = (input.chosen + input.items.size() +
+                    static_cast<size_t>(step + static_cast<int>(input.items.size()))) %
                    input.items.size();
 }
 
 void Form::open_list(Input& input) {
-    Ui::List list{HotLabel(wide(str::trim_end(input.label, ": "))).text, {}, static_cast<Index>(input.chosen)};
+    Ui::List list{
+        HotLabel(wide(str::trim_end(input.label, ": "))).text, {}, static_cast<Index>(input.chosen)};
     for (const auto& [value, label] : input.items) {
         list.items.push_back(wide(label));
     }
@@ -698,7 +711,8 @@ void Form::click(const Mouse& mouse) {
 
 // ================================================================ calendars
 std::string month_name(int month) {
-    static constexpr const char* kNames = N_("January February March April May June July August September October November December");
+    static constexpr const char* kNames =
+        N_("January February March April May June July August September October November December");
     return str::words(_s(kNames)).at(static_cast<size_t>(month - 1));
 }
 
@@ -712,9 +726,11 @@ std::string month_day(const dates::Date& day) {
         return month_name(day.month) + " " + std::to_string(day.day);
     }
     static constexpr const char* kNames =
-        N_("january|february|march|april|may|june|july|august|september|october|november|december (after a day)");
+        N_("january|february|march|april|may|june|july|august|september|october|november|december (after a "
+           "day)");
     const std::string names = _s(kNames);
-    return std::to_string(day.day) + " " + str::split(names.substr(0, names.find(" (")), '|').at(static_cast<size_t>(day.month - 1));
+    return std::to_string(day.day) + " " +
+           str::split(names.substr(0, names.find(" (")), '|').at(static_cast<size_t>(day.month - 1));
 }
 
 std::string weekday_short(int weekday) {
@@ -756,7 +772,8 @@ void draw_month(Ui& ui, int row, int col, const dates::Date& chosen, int first, 
                                 : day == now                          ? ui.style(Role::status_acc)
                                 : marks.contains(dates::to_days(day)) ? ui.style(Role::dialog_hot)
                                                                       : base.value_or(ui.style(Role::dialog));
-            put(ui, row + 1 + static_cast<int>(r), col + static_cast<int>(c) * 3, str::format("%2d", day.day), style);
+            put(ui, row + 1 + static_cast<int>(r), col + static_cast<int>(c) * 3, str::format("%2d", day.day),
+                style);
         }
     }
 }
@@ -778,7 +795,8 @@ std::optional<dates::Date> pick_date(Ui& ui, std::optional<dates::Date> start) {
         const Ui::Box box = ui.centered(12, 30);
         ui.draw_frame(box, wide(month_name(day.month) + " " + std::to_string(day.year)));
         draw_month(ui, box.row + 1, box.col + 4, day, first);
-        put(ui, box.row + box.height - 2, box.col + 2, _s("PgUp/PgDn - month"), ui.style(Role::dialog_hot), box.width - 4);
+        put(ui, box.row + box.height - 2, box.col + 2, _s("PgUp/PgDn - month"), ui.style(Role::dialog_hot),
+            box.width - 4);
         ui.show();
         const Event event = ui.read();
         const std::string& key = event.key;
@@ -794,8 +812,8 @@ std::optional<dates::Date> pick_date(Ui& ui, std::optional<dates::Date> start) {
         } else if (key == "Esc" || key == "F10") {
             return std::nullopt;
         } else if (is_left_press(event)) {
-            if (const auto hit = month_day_at(event.mouse.row - box.row - 1, event.mouse.col - box.col - 4, day.year,
-                                              day.month, first)) {
+            if (const auto hit = month_day_at(event.mouse.row - box.row - 1, event.mouse.col - box.col - 4,
+                                              day.year, day.month, first)) {
                 return hit;
             }
         }
@@ -811,8 +829,10 @@ std::optional<size_t> choose_one(Ui& ui, const std::string& title, const std::ve
     return i ? std::optional(static_cast<size_t>(*i)) : std::nullopt;
 }
 
-std::optional<size_t> choose_row(Ui& ui, const std::string& title, const std::vector<std::vector<std::string>>& rows,
-                                 const std::vector<std::string>& heads, size_t selected, const std::string& hint) {
+std::optional<size_t> choose_row(Ui& ui, const std::string& title,
+                                 const std::vector<std::vector<std::string>>& rows,
+                                 const std::vector<std::string>& heads, size_t selected,
+                                 const std::string& hint) {
     std::vector<int> widths;
     for (size_t i = 0; i < heads.size(); ++i) {
         int width = str::width(heads[i]);

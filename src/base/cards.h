@@ -22,12 +22,12 @@ namespace dornix {
 class CardValue {
   public:
     CardValue() = default;
-    CardValue(double v) : v_(v) {}                // NOLINT: values are written as they are
-    CardValue(bool v) : v_(v) {}                  // NOLINT
+    CardValue(double v) : v_(v) {}                  // NOLINT: values are written as they are
+    CardValue(bool v) : v_(v) {}                    // NOLINT
     CardValue(std::string v) : v_(std::move(v)) {}  // NOLINT
     CardValue(const char*) = delete;
-    CardValue(const dates::Date& v) : v_(v) {}    // NOLINT
-    CardValue(Err v) : v_(v) {}                   // NOLINT
+    CardValue(const dates::Date& v) : v_(v) {}  // NOLINT
+    CardValue(Err v) : v_(v) {}                 // NOLINT
 
     const double* number() const { return std::get_if<double>(&v_); }
     const bool* boolean() const { return std::get_if<bool>(&v_); }
@@ -140,8 +140,8 @@ class Cards final : public FileDoc {
     void move_field(size_t from, size_t to);
 
     // ------------------------------------------------------------ tables and reports
-    Table table() const;        // of what is shown, with the headings
-    Table list_table() const;   // without hidden fields
+    Table table() const;                         // of what is shown, with the headings
+    Table list_table() const;                    // without hidden fields
     std::shared_ptr<Workbook> workbook() const;  // numbers and dates as such
     struct Line {
         enum Kind { title, head, row, group, total, gap } kind;
