@@ -324,7 +324,7 @@ Header::Header(ByteView data) : armored_(!data.starts_with(kMagic)) {
     if (!data_.starts_with(kVersion1)) {
         if (data_.starts_with(kMagic)) {
             throw Error(Problem::version, tr("The file is encrypted in a newer version of the age format. "
-                                             "Update ded and try again."));
+                                             "Update Dornix Office and try again."));
         }
         bad_format();
     }
@@ -392,7 +392,7 @@ Header::Scrypt Header::scrypt() const {
                                    [](const Stanza& stanza) { return stanza.arguments[0] == "scrypt"; });
     if (mine == stanzas_.end()) {
         throw Error(Problem::recipient, tr("The file is encrypted for a key, not with a password. "
-                                           "ded cannot open it, use the age program."));
+                                           "It cannot be opened here, use the age program."));
     }
     if (stanzas_.size() != 1 || mine->arguments.size() != 3) {
         bad_format();

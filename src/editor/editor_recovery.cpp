@@ -114,7 +114,7 @@ Editor::Answer Editor::ask_to_restore(const Text& question) {
     if (answer == 1) {
         return Answer::no;
     }
-    message(say("Kept, ded will ask again next time"));
+    message(say("Kept, you will be asked again next time"));
     return Answer::later;
 }
 
@@ -158,7 +158,7 @@ void Editor::offer_copy(const TextPtr& text, bool restore) {
     if (std::any_of(all.begin(), all.end(), [&](const recovery::Copy& copy) {
             return copy.key == key && !copies_.is_mine(copy) && copies_.is_alive(copy);
         })) {
-        message(say("Another ded window has unsaved changes here"), true);
+        message(say("Another window has unsaved changes here"), true);
     }
 }
 
