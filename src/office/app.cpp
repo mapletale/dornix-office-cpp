@@ -3,6 +3,7 @@
 #include <algorithm>
 
 #include "i18n.h"
+#include "office_help.h"
 #include "paths.h"
 #include "printing.h"
 #include "sysinfo.h"
@@ -469,7 +470,7 @@ void App::set_clip(const std::string& text) {
 }
 
 void App::help() {
-    ui().view_text(say("Help - keys (Esc - close)"), wide(office_help(name())));
+    ui().view_text(say("Help - keys (Esc - close)"), wide(office_help(name(), ui().screen().size().cols - 8)));
 }
 
 void show_about(Office& office) {

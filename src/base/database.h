@@ -11,6 +11,12 @@
 
 namespace dornix {
 
+struct Sample {  // a ready database; the first one is empty
+    std::string name;
+    std::vector<CardField> fields;
+};
+std::vector<Sample> samples();
+
 class Database final : public App {
   public:
     explicit Database(Office& office);
