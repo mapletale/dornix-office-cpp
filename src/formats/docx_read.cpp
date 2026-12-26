@@ -1,5 +1,6 @@
 // Reads DOCX, and Word 2003 XML that open_up() has turned into it.
 #include <algorithm>
+#include <cstdlib>
 #include <map>
 #include <set>
 

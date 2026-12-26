@@ -1,4 +1,6 @@
 #include <doctest/doctest.h>
+#include <limits>
+#include <random>
 
 #include "helpers.h"
 #include "json.h"

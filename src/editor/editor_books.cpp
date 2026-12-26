@@ -1,5 +1,8 @@
 // The reading mode, export and printing.
 #include "books.h"
+
+#include <tuple>
+
 #include "editor.h"
 #include "exporting.h"
 #include "i18n.h"

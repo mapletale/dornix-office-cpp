@@ -1,6 +1,7 @@
 // Tables of web pages. Every table becomes a sheet.
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <set>
 
 #include "numfmt.h"

@@ -1,6 +1,7 @@
 #include "pdf_fonts.h"
 
 #include <algorithm>
+#include <cstdlib>
 
 #include "binary.h"
 #include "builder.h"

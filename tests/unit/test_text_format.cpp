@@ -1,4 +1,5 @@
 #include <doctest/doctest.h>
+#include <random>
 
 #include "helpers.h"
 #include "text_format.h"

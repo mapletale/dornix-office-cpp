@@ -1,4 +1,5 @@
 // Writes ODT: LibreOffice and all who know OpenDocument.
+#include <algorithm>
 #include <map>
 #include <set>
 

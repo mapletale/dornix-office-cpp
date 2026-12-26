@@ -3,6 +3,7 @@
 #include <sys/select.h>
 #include <termios.h>
 #include <unistd.h>
+#include <algorithm>
 
 #include <array>
 #include <cerrno>

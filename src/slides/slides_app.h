@@ -1,6 +1,7 @@
 // Slides: presentations with a full-screen show.
 #pragma once
 
+#include <algorithm>
 #include <array>
 #include <optional>
 #include <string>

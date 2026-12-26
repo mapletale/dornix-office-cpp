@@ -1,6 +1,7 @@
 #include "protection.h"
 
 #include <algorithm>
+#include <array>
 #include <functional>
 #include <map>
 

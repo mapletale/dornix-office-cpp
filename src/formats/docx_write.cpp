@@ -1,4 +1,5 @@
 // Writes DOCX: Word 2007 and everything after it.
+#include <algorithm>
 #include <map>
 
 #include "documents.h"

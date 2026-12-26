@@ -1,4 +1,6 @@
 #include <doctest/doctest.h>
+#include <cstdint>
+#include <random>
 
 #include "helpers.h"
 #include "unicode.h"
