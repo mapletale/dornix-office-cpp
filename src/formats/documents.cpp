@@ -50,14 +50,11 @@ Document read_known(ByteView data, const std::string& ext) {
         case Kind::pdf:
             return read_pdf(got.data);
         case Kind::text:
-            if (!formats::only_for_office(ext)) {
-                return of_text(got.data);
-            }
-            break;
+            return of_text(got.data);
         default:
             break;
     }
-    throw FormatError(_s("The format of this file is unknown, or only LibreOffice can read it."));
+    throw FormatError(_s("The format of this file is unknown"));
 }
 
 }  // namespace
@@ -65,9 +62,7 @@ Document read_known(ByteView data, const std::string& ext) {
 Document read(ByteView data, const std::string& ext) {
     Document out;
     if (!data.empty()) {
-        formats::read_or_convert(data, ext, ".docx", [&](ByteView bytes, const std::string& name) {
-            out = read_known(bytes, name);
-        });
+        out = read_known(data, ext);
     }
     for (markup::Block& b : out.blocks) {
         markup::trim(b.spans);

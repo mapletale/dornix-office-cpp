@@ -1,24 +1,14 @@
 #include "exporting.h"
 
 #include <algorithm>
-#include <chrono>
-#include <filesystem>
 
-#include "child_process.h"
-#include "file_store.h"
-#include "file_system.h"
 #include "html_text.h"
-#include "paths.h"
 #include "textutil.h"
 #include "unicode.h"
 #include "zip.h"
 
 namespace dornix::exporting {
 namespace {
-
-using std::filesystem::path;
-
-constexpr std::chrono::seconds kOfficePatience{120};
 
 // ------------------------------------------------------------ RTF
 void append_rtf(Bytes& out, char32_t ch) {
@@ -85,54 +75,6 @@ void append_paragraph(Bytes& out, TextView line) {
     out += "</w:p>";
 }
 
-// ------------------------------------------------------------ PDF
-std::optional<path> find_office() {
-    for (const char* name : {"soffice", "libreoffice", "lowriter"}) {
-        if (auto found = process::find(name)) {
-            return found;
-        }
-    }
-    std::vector<path> places{"/Applications/LibreOffice.app/Contents/MacOS/soffice"};
-    if (const auto programs = paths::variable("ProgramFiles")) {
-        places.push_back(*programs / "LibreOffice" / "program" / "soffice.exe");
-    }
-    for (const path& place : places) {
-        if (paths::find(place)) {
-            return place;
-        }
-    }
-    return std::nullopt;
-}
-
-// A private folder, deleted with everything in it
-class TemporaryFolder {
-  public:
-    TemporaryFolder() : path_(files::sys::create_temporary_folder(paths::temporary_folder())) {}
-    TemporaryFolder(const TemporaryFolder&) = delete;
-    TemporaryFolder& operator=(const TemporaryFolder&) = delete;
-    ~TemporaryFolder() {
-        std::error_code ignored;
-        std::filesystem::remove_all(path_, ignored);
-    }
-    const std::filesystem::path& path() const { return path_; }
-
-  private:
-    std::filesystem::path path_;
-};
-
-std::string to_url(const path& file) {
-    const Bytes name = unicode::to_utf8(paths::to_text(file.generic_string()));
-    std::string out = name.starts_with('/') ? "file://" : "file:///";
-    for (const char ch : name) {
-        const bool plain = (ch >= '0' && ch <= '9') || (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') ||
-                           ByteView("/:-_.~").find(ch) != ByteView::npos;
-        static constexpr const char* kDigits = "0123456789ABCDEF";
-        const auto byte = static_cast<unsigned char>(ch);
-        out += plain ? std::string(1, ch) : std::string{'%', kDigits[byte >> 4U], kDigits[byte & 15U]};
-    }
-    return out;
-}
-
 }  // namespace
 
 Text without_broken_bytes(TextView text) {
@@ -178,33 +120,6 @@ Bytes to_docx(TextView text) {
     return zip::pack({{"[Content_Types].xml", kContentTypes},
                       {"_rels/.rels", kRelations},
                       {"word/document.xml", std::move(document)}});
-}
-
-bool has_office() {
-    return find_office().has_value();
-}
-
-Bytes by_office(ByteView data, const std::string& from, const std::string& to) {
-    const auto office = find_office();
-    if (!office) {
-        throw NoOffice();
-    }
-    const TemporaryFolder folder;
-    const path source = folder.path() / ("document." + from);
-    files::write_private(source, data);
-    // With settings of its own: an open window of LibreOffice would swallow the command
-    const auto result = process::run({*office, "-env:UserInstallation=" + to_url(folder.path() / "settings"),
-                                      "--headless", "--convert-to", to, "--outdir", folder.path(), source},
-                                     {.patience = kOfficePatience});
-    const path converted = folder.path() / ("document." + to);
-    if (!result || result->exit_code != 0 || !paths::find(converted) || from == to) {
-        throw Error("LibreOffice could not convert the text");
-    }
-    return files::read(converted).data;
-}
-
-Bytes to_pdf(TextView text) {
-    return by_office(to_docx(text), "docx", "pdf");
 }
 
 }  // namespace dornix::exporting

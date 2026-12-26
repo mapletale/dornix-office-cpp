@@ -7,6 +7,7 @@
 #include "paths.h"
 #include "printing.h"
 #include "sysinfo.h"
+#include "to_pdf.h"
 #include "unicode.h"
 
 namespace dornix {
@@ -875,19 +876,38 @@ void App::write_over(const path& file, ByteView data) {
     files::store(file, data);
 }
 
+void App::tell_missing(const Text& letters) {
+    if (!letters.empty()) {
+        ui().message(say("Export"), wide(pdf::note(letters)));
+    }
+}
+
 void App::export_as(const std::string& title, const FileKinds& all,
                     const std::function<Bytes(const std::string&)>& make, const std::string& usual) {
     if (!may_leave(title)) {
         return;
     }
+    std::vector<Text> formats;
+    for (const auto& [ext, about] : all) {
+        formats.push_back(wide(_s(about.c_str())));
+    }
+    const auto format = ui().choose({wide(title), formats});
+    if (!format) {
+        fail(_s("Nothing was written"));
+        return;
+    }
+    // The name may still end with another of them
+    FileKinds kinds = all;
+    std::rotate(kinds.begin(), kinds.begin() + static_cast<std::ptrdiff_t>(*format),
+                kinds.begin() + static_cast<std::ptrdiff_t>(*format) + 1);
     path name = !usual.empty() ? paths::from_text(wide(usual))
                 : !doc().file.empty()
                     ? doc().file.stem()
                     : paths::from_text(wide(doc().title.empty() ? _s("Untitled") : doc().title));
-    if (with_ext(name, all[0].first) == doc().file.filename()) {
+    if (with_ext(name, kinds[0].first) == doc().file.filename()) {
         name += "-export";
     }
-    const auto file = ask_path(title, paths::to_text(with_ext(name, all[0].first)), all);
+    const auto file = ask_path(title, paths::to_text(with_ext(name, kinds[0].first)), kinds);
     if (!file) {
         fail(_s("Nothing was written"));
         return;

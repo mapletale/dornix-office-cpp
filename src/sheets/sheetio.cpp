@@ -311,47 +311,41 @@ void load(Workbook& book, ByteView data, const std::string& ext) {
         return;  // an empty file is an empty workbook
     }
     using formats::Kind;
-    formats::read_or_convert(data, ext, ".xlsx", [&](ByteView bytes, const std::string& name) {
-        const formats::Opened got = formats::open_up(bytes, name);
-        formats::check_program(got.kind, formats::Program::sheets);
-        LostSet lost;
-        switch (got.kind) {
-            case Kind::xlsx:
-                lost = load_xlsx(book, *got.package);
-                break;
-            case Kind::xlsb:
-                lost = load_xlsb(book, *got.package);
-                break;
-            case Kind::xls:
-                lost = load_xls(book, got.data);
-                break;
-            case Kind::ods:
-                lost = load_ods(book, *got.package);
-                break;
-            case Kind::slk:
-                lost = load_sylk(book, got.data);
-                break;
-            case Kind::dif:
-                lost = load_dif(book, got.data);
-                break;
-            case Kind::xml2003:
-                lost = load_xml2003(book, *got.tree);
-                break;
-            case Kind::html:
-                lost = load_html(book, got.data);
-                break;
-            default:
-                if (got.kind == Kind::text && !formats::only_for_office(name)) {
-                    load_csv(book, got.data, name);
-                    break;
-                }
-                if (!formats::has_office()) {
-                    not_a_workbook();
-                }
-                throw FormatError(_s("Conversion failed."));
-        }
-        book.lossy = looks::say(lost);
-    });
+    const formats::Opened got = formats::open_up(data, ext);
+    formats::check_program(got.kind, formats::Program::sheets);
+    LostSet lost;
+    switch (got.kind) {
+        case Kind::xlsx:
+            lost = load_xlsx(book, *got.package);
+            break;
+        case Kind::xlsb:
+            lost = load_xlsb(book, *got.package);
+            break;
+        case Kind::xls:
+            lost = load_xls(book, got.data);
+            break;
+        case Kind::ods:
+            lost = load_ods(book, *got.package);
+            break;
+        case Kind::slk:
+            lost = load_sylk(book, got.data);
+            break;
+        case Kind::dif:
+            lost = load_dif(book, got.data);
+            break;
+        case Kind::xml2003:
+            lost = load_xml2003(book, *got.tree);
+            break;
+        case Kind::html:
+            lost = load_html(book, got.data);
+            break;
+        case Kind::text:
+            load_csv(book, got.data, ext);
+            break;
+        default:
+            not_a_workbook();
+    }
+    book.lossy = looks::say(lost);
 }
 
 Bytes dump(const Workbook& book, const std::string& ext) {

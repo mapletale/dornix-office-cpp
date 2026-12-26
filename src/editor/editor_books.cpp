@@ -9,6 +9,9 @@
 #include "paths.h"
 #include "printing.h"
 #include "reader.h"
+#include "str.h"
+#include "textutil.h"
+#include "to_pdf.h"
 #include "unicode.h"
 
 namespace dornix {
@@ -131,12 +134,20 @@ void Editor::export_as(Format format) {
                                       {".pdf", N_("Export to PDF")}};
     const Kind& kind = kKinds[static_cast<size_t>(format)];
     const Text text = text_to_export(doc());
+    Text missing;
     export_to(say(kind.title), kind.extension, [&] {
         return format == Format::html   ? exporting::to_html(text, current().name())
                : format == Format::rtf  ? exporting::to_rtf(text)
                : format == Format::docx ? exporting::to_docx(text)
-                                        : exporting::to_pdf(text);
+                                        : pdf::of_text(text, narrow(current().name()), &missing);
     });
+    tell_missing(missing);
+}
+
+void Editor::tell_missing(const Text& letters) {
+    if (!letters.empty()) {
+        ui_.message(say("Export"), wide(pdf::note(letters)));
+    }
 }
 
 void Editor::export_to(const Text& title, const std::string& ext, const std::function<Bytes()>& make) {
@@ -161,15 +172,6 @@ void Editor::export_to(const Text& title, const std::string& ext, const std::fun
             busy(say("Converting to PDF..."));
         }
         write_over(*file, make());
-    } catch (const exporting::NoOffice&) {
-        ui_.message(say("Export"),
-                    say("PDF export needs LibreOffice (soffice).\n"
-                        "Export to DOCX or HTML and print it to PDF from there."),
-                    true);
-        return;
-    } catch (const exporting::Error&) {
-        ui_.message(say("Export"), say("Conversion failed."), true);
-        return;
     } catch (const std::system_error& error) {
         ui_.message(say("Error"), error_text(error), true);
         return;

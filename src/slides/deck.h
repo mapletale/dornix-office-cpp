@@ -88,7 +88,8 @@ Presentation read_pptx(const Package& package);
 Presentation read_odp(const Package& package);
 Presentation read_ppt(ByteView data);
 Bytes write_pptx(const Deck& deck);
-std::string deck_to_html(const Deck& deck);  // shows itself in a browser
+std::string deck_to_html(const Deck& deck);                    // shows itself in a browser
+Bytes deck_to_pdf(const Deck& deck, Text* missing = nullptr);  // see pdf::Writer::missing()
 
 // What the readers share. A part of a slide and its place, in any units
 struct Placed {

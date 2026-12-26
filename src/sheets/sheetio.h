@@ -34,6 +34,8 @@ Bytes dump_xlsx(const Workbook& book);
 Bytes dump_ods(const Workbook& book);
 Bytes dump_csv(const Workbook& book, const std::string& ext);
 Bytes dump_html(const Workbook& book, const std::vector<SheetPtr>& sheets);
+Bytes dump_pdf(const Workbook& book, const std::vector<SheetPtr>& sheets,
+               Text* missing = nullptr);  // see pdf::Writer::missing()
 
 std::vector<std::vector<std::string>> read_csv(ByteView data);
 // Numbers and dates become numbers, but 007 and +7 921 stay texts: they are codes and phones.

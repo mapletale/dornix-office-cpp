@@ -16,6 +16,7 @@
 #include "protection.h"
 #include "sheetio.h"
 #include "str.h"
+#include "to_pdf.h"
 #include "unicode.h"
 #include "workbook.h"
 
@@ -41,8 +42,8 @@ Bytes table(Workbook& book, const std::string& to) {
     if (to == ".html") {
         return sheetio::dump_html(book, book.sheets);
     }
-    if (to == ".pdf" || to == ".xls") {
-        return formats::by_office(sheetio::dump_xlsx(book), ".xlsx", to);
+    if (to == ".pdf") {
+        return sheetio::dump_pdf(book, book.sheets);
     }
     cannot(_s("a table"), to);
 }
@@ -52,8 +53,8 @@ Bytes slides(ByteView data, const std::string& from, const std::string& to,
     Deck deck;
     deck.file = file;
     deck.load(data, from);
-    if (to == ".pdf" || to == ".ppt" || to == ".odp") {
-        return formats::by_office(deck.dump(".pptx"), ".pptx", to);
+    if (to == ".pdf") {
+        return deck_to_pdf(deck);
     }
     if (to == ".pptx" || to == ".md" || to == ".html" || to == ".txt") {
         return deck.dump(to == ".txt" ? ".md" : to);
@@ -62,13 +63,16 @@ Bytes slides(ByteView data, const std::string& from, const std::string& to,
 }
 
 Bytes text(ByteView data, const std::string& from, const std::string& to, const std::filesystem::path& file) {
-    if (!Set{".docx", ".odt", ".rtf", ".doc", ".html", ".md", ".txt", ".pdf"}.contains(to)) {
+    if (!Set{".docx", ".odt", ".rtf", ".html", ".md", ".txt", ".pdf"}.contains(to)) {
         cannot(from, to);
     }
     markup::Document document;
     if (kMarkdown.contains(from) || from == ".txt") {
         const std::string plain =
             str::replace(narrow(encodings::decode(data, encodings::detect(data))), "\r\n", "\n");
+        if (from == ".txt" && to == ".pdf") {
+            return pdf::of_text(wide(plain), narrow(paths::to_text(file.stem())));
+        }
         document.blocks = markup::parse(plain);
     } else {
         document = documents::read(data, from);
@@ -87,8 +91,7 @@ Bytes text(ByteView data, const std::string& from, const std::string& to, const 
     if (to == ".md" || to == ".txt") {
         return str::trim_end(markup::show(blocks), "\n") + "\n";
     }
-    const Bytes docx = documents::to_docx(blocks, title);
-    return to == ".docx" ? docx : formats::by_office(docx, ".docx", to);
+    return to == ".pdf" ? pdf::of_document(blocks, title) : documents::to_docx(blocks, title);
 }
 
 }  // namespace

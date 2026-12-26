@@ -94,7 +94,7 @@ the book reader of DED are on the home screen.
 | Text     | DOCX, ODT, RTF, TXT, MD, any text | DOC, DOT, DOCM, DOTX, PDF, WRI, OTT, FODT, SXW, MHT, XML of Word 2003, FB2, EPUB | HTML, PDF, RTF |
 | Sheets   | XLSX, ODS, CSV, TSV           | XLS, XLT, XLSM, XLTX, XLSB, OTS, FODS, SXC, SLK, DIF, HTML, XML of Excel 2003 | HTML, PDF |
 | Slides   | PPTX, MD                      | PPT, PPS, POT, PPTM, PPSX, POTX, ODP, OTP, FODP, SXI      | HTML, PDF      |
-| Database | DXDB (JSON inside)            | DBF and everything that Sheets open                       | XLSX, CSV, ODS, HTML |
+| Database | DXDB (JSON inside)            | DBF and everything that Sheets open                       | XLSX, CSV, ODS, HTML, PDF |
 | Calendar | ICS                           |                                                           | CSV, HTML      |
 | Contacts | VCF                           | CSV                                                       | CSV, HTML      |
 
@@ -105,11 +105,12 @@ the book reader of DED are on the home screen.
 - Formulas in XLS, XLSB and XLSX stay formulas. Where one cannot be calculated here, the answer kept in the file is shown.
 - Before anything of a file is lost by saving (macros, pictures in a text, pivot tables), the office says what.
 
-Two things need LibreOffice on the computer: export to PDF, and files that only it can read: WordPerfect, MS Works
-(WPS, WKS), Lotus 1-2-3 and Quattro Pro, Pages, Numbers, Keynote, HWP, PowerPoint 4 and 95. It works in the background.
+No other program is needed. PDF files are written by the office itself, with the fonts inside: Latin, Cyrillic, Greek,
+Hebrew and signs. For Chinese, Japanese and Korean it takes a font of the system. It does not write Arabic, Hindi and
+other scripts whose letters change next to each other; the office says which letters are missing.
 
 The readers were tried on 1,314 files, most of them from the test collection of [Apache POI](https://poi.apache.org), many
-damaged on purpose. 1,271 open without LibreOffice, 30 ask for a password and 13 do not open.
+damaged on purpose. 1,271 open, 30 ask for a password and 13 do not open.
 
 When a complicated file is opened and saved here, what the terminal cannot show may be lost: fonts, macros,
 animation, pictures inside sheets. The office warns about it. Keep the original of such a file.

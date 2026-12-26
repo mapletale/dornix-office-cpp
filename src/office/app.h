@@ -115,6 +115,7 @@ class App : public Program {
     // Ask for a file to write. The extension says which format; without one, the first.
     std::optional<path> ask_path(const std::string& title, const Text& name, const FileKinds& kinds,
                                  const path& own = {});
+    void tell_missing(const Text& letters);  // after an export to PDF
     void export_as(const std::string& title, const FileKinds& kinds,
                    const std::function<Bytes(const std::string&)>& make, const std::string& name = {});
     void write_over(const path& file, ByteView data);

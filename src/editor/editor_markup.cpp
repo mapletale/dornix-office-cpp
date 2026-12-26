@@ -10,6 +10,7 @@
 #include "forms.h"
 #include "i18n.h"
 #include "paths.h"
+#include "to_pdf.h"
 #include "unicode.h"
 #include "word_document.h"
 
@@ -267,6 +268,7 @@ void Editor::cmd_export_document() {
     }
     const std::string ext = kinds[*i].first;
     const std::string text = narrow(doc().has_selection() ? doc().selection_text() : doc().buffer.text());
+    Text missing;
     export_to(say("Export with headings and tables"), ext, [&]() -> Bytes {
         const markup::Blocks blocks = markup::parse(text);
         std::string title;
@@ -280,10 +282,11 @@ void Editor::cmd_export_document() {
             return markup::to_html(blocks, title.empty() ? narrow(current().name()) : title);
         }
         if (ext == ".pdf") {
-            return exporting::by_office(documents::to_docx(blocks, title), "docx", "pdf");
+            return pdf::of_document(blocks, title, &missing);
         }
         return WordDocument::encode(wide(text), ext, title);
     });
+    tell_missing(missing);
 }
 
 // ------------------------------------------------------------ letters

@@ -165,6 +165,54 @@ StylePtr with(CellStyle style, Extra extra) {
     return intern(style);
 }
 
+namespace {
+
+// <color rgb="FF1F4E79"/> in the element of a font or a filling
+std::string color_in(const std::string& xml, const char* tag) {
+    if (xml.empty()) {
+        return "";
+    }
+    std::string out;
+    dom::parse(xml).visit([&](const dom::Node& node) {
+        if (node.local() == tag && out.empty()) {
+            const std::string rgb = node.get("rgb");
+            out = rgb.size() == 8 ? rgb.substr(2) : rgb;
+        }
+        return true;
+    });
+    return out.size() == 6 && parts(out) ? out : "";
+}
+
+// Many cells look the same: the XML of a look is read once.
+std::string exact(const std::string& xml, const char* tag) {
+    thread_local std::map<std::string, std::string> known;
+    const auto [place, fresh] = known.try_emplace(xml);
+    if (fresh) {
+        place->second = color_in(xml, tag);
+    }
+    return place->second;
+}
+
+}  // namespace
+
+std::string exact_color(const CellStyle& style) {
+    if (style.color.empty()) {
+        return "";
+    }
+    const bool same = style.extra != nullptr && style.extra->was->color == style.color;
+    const std::string found = same ? exact(style.extra->font, "color") : "";
+    return found.empty() ? font_rgb(style.color) : found;
+}
+
+std::string exact_fill(const CellStyle& style) {
+    if (style.fill.empty()) {
+        return "";
+    }
+    const bool same = style.extra != nullptr && style.extra->was->fill == style.fill;
+    const std::string found = same ? exact(style.extra->fill, "fgColor") : "";
+    return found.empty() ? fill_rgb(style.fill) : found;
+}
+
 StylePtr style(const Raw& raw) {
     CellStyle s;
     const std::string low = str::lower(raw.fmt);

@@ -2,6 +2,8 @@
 
 import zipfile
 
+import pytest
+
 from term import Term
 
 LIST = "Name,City,Sum\nAnna,Paris,31\nБорис,Москва,40\n"
@@ -118,3 +120,21 @@ def test_export(tmp_path):
         t.keys("Enter").wait_for("Exported")
     html = (tmp_path / "a.html").read_text()
     assert "<h1>Title</h1>" in html and "two</" in html
+
+
+@pytest.mark.parametrize(
+    "program, name, text, menu, down",
+    [
+        ("text", "a.md", "# One", "g", 4),
+        ("sheets", "b.csv", "One,2\n", "h", 1),
+        ("base", "d.csv", "One,2\nx,3\n", "t", 4),
+        ("slides", "c.md", "# One\n", "e", 1),
+    ],
+)
+def test_pdf(tmp_path, program, name, text, menu, down):
+    (tmp_path / name).write_text(text, encoding="utf-8")
+    with Term(tmp_path, program, name) as t:
+        t.wait_for("One").keys("M-f", menu).has("PDF").keys(*["Down"] * down, "Enter").has(name[0] + ".pdf")
+        t.keys("Enter").wait_for("Exported")
+    data = (tmp_path / (name[0] + ".pdf")).read_bytes()
+    assert data.startswith(b"%PDF-") and b"/FontFile2" in data

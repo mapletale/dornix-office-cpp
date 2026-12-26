@@ -13,6 +13,7 @@ endif()
 
 install(TARGETS dornix RUNTIME DESTINATION "${program_folder}")
 install(FILES README.md LICENSE THIRD_PARTY.md DESTINATION "${text_folder}")
+install(DIRECTORY fonts/ DESTINATION "${text_folder}/fonts" FILES_MATCHING PATTERN "*.LICENSE")
 install(DIRECTORY dictionaries/ DESTINATION "${text_folder}/dictionaries" FILES_MATCHING PATTERN "*.LICENSE")
 
 # The libraries inside the program want their licenses to go with it.

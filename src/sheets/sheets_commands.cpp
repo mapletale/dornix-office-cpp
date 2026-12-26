@@ -1440,11 +1440,12 @@ std::optional<std::string> SheetsApp::ask_sheet_name(const std::string& title, s
 }
 
 void SheetsApp::export_table() {
-    export_as(_s("Export"), {{".html", "HTML"}, {".pdf", N_("PDF, LibreOffice")}},
-              [this](const std::string& ext) {
-                  return ext == ".pdf" ? exporting::by_office(sheetio::dump_xlsx(book()), "xlsx", "pdf")
-                                       : sheetio::dump_html(book(), book().sheets);
-              });
+    Text missing;
+    export_as(_s("Export"), {{".html", "HTML"}, {".pdf", "PDF"}}, [&](const std::string& ext) {
+        return ext == ".pdf" ? sheetio::dump_pdf(book(), book().sheets, &missing)
+                             : sheetio::dump_html(book(), book().sheets);
+    });
+    tell_missing(missing);
 }
 
 }  // namespace dornix

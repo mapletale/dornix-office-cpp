@@ -7,7 +7,6 @@
 
 #include "binary.h"
 #include "codepages.h"
-#include "exporting.h"
 #include "file_store.h"
 #include "ole.h"
 #include "protection.h"
@@ -18,18 +17,12 @@ namespace {
 
 using Exts = std::set<std::string>;
 
-// the second list of every program is opened with the help of LibreOffice
 const Exts kDocuments = {".docx", ".docm", ".dotx", ".dotm", ".doc", ".dot", ".rtf",   ".odt",
                          ".ott",  ".fodt", ".sxw",  ".stw",  ".wri", ".mht", ".mhtml", ".pdf"};
-const Exts kOfficeDocuments = {".wps", ".wpd", ".wpt", ".hwp", ".pages", ".abw", ".zabw",
-                               ".lwp", ".cwk", ".sdw", ".602", ".mcw",   ".uot"};
 const Exts kTables = {".xlsx", ".xlsm", ".xltx", ".xltm", ".xlsb", ".xls", ".xlt", ".xla", ".xlw", ".ods",
                       ".ots",  ".fods", ".sxc",  ".stc",  ".csv",  ".tsv", ".tab", ".slk", ".dif"};
-const Exts kOfficeTables = {".wks", ".wk1", ".wk3",     ".wk4",      ".123", ".wb1", ".wb2", ".wb3",
-                            ".wq1", ".wq2", ".numbers", ".gnumeric", ".sdc", ".uos", ".et"};
 const Exts kSlides = {".pptx", ".pptm", ".ppsx", ".ppsm", ".potx", ".potm", ".ppt",
                       ".pps",  ".pot",  ".odp",  ".otp",  ".fodp", ".sxi",  ".sti"};
-const Exts kOfficeSlides = {".key", ".sdd", ".uop", ".dps"};
 // names under which other files are met too
 const Exts kUnsure = {".xml", ".doc", ".dot", ".xls", ".xlt", ".ppt", ".pps",
                       ".pot", ".rtf", ".wri", ".slk", ".dif", ".mht", ".mhtml"};
@@ -460,17 +453,13 @@ Program program_of(Kind kind) {
 }
 
 Program program_by_name(const std::string& ext) {
-    return ext == ".dxdb" || ext == ".dbf"                              ? Program::base
-           : ext == ".ics"                                              ? Program::calendar
-           : ext == ".vcf"                                              ? Program::contacts
-           : kTables.contains(ext) || kOfficeTables.contains(ext)       ? Program::sheets
-           : kSlides.contains(ext) || kOfficeSlides.contains(ext)       ? Program::slides
-           : kDocuments.contains(ext) || kOfficeDocuments.contains(ext) ? Program::writer
-                                                                        : Program::none;
-}
-
-bool only_for_office(const std::string& ext) {
-    return kOfficeDocuments.contains(ext) || kOfficeTables.contains(ext) || kOfficeSlides.contains(ext);
+    return ext == ".dxdb" || ext == ".dbf" ? Program::base
+           : ext == ".ics"                 ? Program::calendar
+           : ext == ".vcf"                 ? Program::contacts
+           : kTables.contains(ext)         ? Program::sheets
+           : kSlides.contains(ext)         ? Program::slides
+           : kDocuments.contains(ext)      ? Program::writer
+                                           : Program::none;
 }
 
 Program program_of_file(const std::filesystem::path& file) {
@@ -484,7 +473,7 @@ Program program_of_file(const std::filesystem::path& file) {
     }
     const bool is_known = Ole::is_ole(data) || data.starts_with("PK\3\4") || data.starts_with("{\\rtf") ||
                           data.starts_with("%PDF-");
-    const bool unsure = kUnsure.contains(ext) || only_for_office(ext);
+    const bool unsure = kUnsure.contains(ext);
     if (data.empty() || !(unsure || (by_name == Program::none && is_known))) {
         return by_name;
     }
@@ -509,50 +498,7 @@ void check_program(Kind kind, Program wanted) {
         const std::string name = program == Program::writer   ? _s("Text")
                                  : program == Program::sheets ? _s("Sheets")
                                                               : _s("Slides");
-        throw Final(str::say("This file belongs to another program of the office: %s", name));
-    }
-}
-
-// ==================================================================== LibreOffice
-bool has_office() {
-    return exporting::has_office();
-}
-
-Bytes by_office(ByteView data, const std::string& ext, const std::string& to) {
-    try {
-        return exporting::by_office(data, ext.size() > 1 ? ext.substr(1) : "bin", to.substr(1));
-    } catch (const exporting::NoOffice&) {
-        throw FormatError(_s("This needs LibreOffice (soffice), and it is not installed."));
-    } catch (const exporting::Error&) {
-        throw FormatError(_s("Conversion failed."));
-    } catch (const std::system_error&) {
-        throw FormatError(_s("Conversion failed."));
-    }
-}
-
-void read_or_convert(ByteView data, const std::string& ext, const std::string& to,
-                     const std::function<void(ByteView, const std::string&)>& read) {
-    try {
-        read(data, ext);
-        return;
-    } catch (const Final&) {
-        throw;
-    } catch (const protection::Locked&) {
-        throw;
-    } catch (const std::exception&) {  // a damaged file can break any reader in any way
-        if (data.empty() || !has_office()) {
-            throw;
-        }
-        Bytes plain;
-        try {
-            plain = by_office(data, ext, to);
-        } catch (const FormatError&) {
-            plain.clear();
-        }
-        if (plain.empty()) {
-            throw;
-        }
-        read(plain, to);
+        throw FormatError(str::say("This file belongs to another program of the office: %s", name));
     }
 }
 

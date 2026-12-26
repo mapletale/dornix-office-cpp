@@ -446,12 +446,13 @@ void SlidesApp::import() {
 }
 
 void SlidesApp::export_deck() {
-    export_as(
-        _s("Export"),
-        {{".html", N_("HTML: the show in a browser")}, {".pdf", N_("PDF, LibreOffice")}, {".md", "Markdown"}},
-        [this](const std::string& ext) {
-            return ext == ".pdf" ? exporting::by_office(write_pptx(deck()), "pptx", "pdf") : deck().dump(ext);
-        });
+    Text missing;
+    export_as(_s("Export"),
+              {{".html", N_("HTML: the show in a browser")}, {".pdf", "PDF"}, {".md", "Markdown"}},
+              [&](const std::string& ext) {
+                  return ext == ".pdf" ? deck_to_pdf(deck(), &missing) : deck().dump(ext);
+              });
+    tell_missing(missing);
 }
 
 }  // namespace dornix

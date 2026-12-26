@@ -504,7 +504,7 @@ Document read_pdf(ByteView data) {
         }
     }
     if (sizes.empty()) {
-        throw formats::Final(_s("There is no text in this PDF, only pictures of pages"));
+        throw FormatError(_s("There is no text in this PDF, only pictures of pages"));
     }
     const double usual = std::max_element(sizes.begin(), sizes.end(), [](const auto& a, const auto& b) {
                              return a.second < b.second;

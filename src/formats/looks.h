@@ -53,6 +53,9 @@ struct Raw {
 StylePtr style(const Raw& raw);
 
 StylePtr with(CellStyle style, Extra extra);
+// Colors for a page or a browser: exactly as in the file, if they were not changed. Empty: the usual.
+std::string exact_color(const CellStyle& style);
+std::string exact_fill(const CellStyle& style);
 
 // A table of styles for a new file: collects them and gives numbers
 class Table {

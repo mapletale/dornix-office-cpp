@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(dornix VERSION 0.3.0 LANGUAGES C CXX)
+project(dornix VERSION 0.4.0 LANGUAGES C CXX)
 
 option(DNX_BUILD_TESTS "Build the tests" ON)
 option(DNX_WERROR "Treat warnings as errors" OFF)
@@ -42,9 +42,10 @@ elseif(NOT MSVC)
   target_compile_definitions(dnx_options INTERFACE $<$<NOT:$<CONFIG:Debug>>:_FORTIFY_SOURCE=2>)
 endif()
 
-# The dictionaries and tables of code pages are a part of the program.
+# The dictionaries, the tables of code pages and the fonts for PDF are a part of the program.
 file(GLOB dictionaries CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/dictionaries/*.gz"
-                                     "${CMAKE_CURRENT_SOURCE_DIR}/data/*.gz")
+                                     "${CMAKE_CURRENT_SOURCE_DIR}/data/*.gz"
+                                     "${CMAKE_CURRENT_SOURCE_DIR}/fonts/*.gz")
 list(JOIN dictionaries "," dictionary_list)
 set(embedded "${CMAKE_CURRENT_BINARY_DIR}/embedded.cpp")
 add_custom_command(
@@ -56,7 +57,7 @@ add_custom_command(
 
 # core: windows, menus, terminal, files, text. The programs of the office stand on it side by side:
 # editor (DED), sheets, base, slides, planner (calendar and contacts). formats: files of other programs.
-# office: the home screen and starting the programs.
+# pdf: writing PDF. office: the home screen and starting the programs.
 file(GLOB sources CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/*/*.cpp")
 if(WIN32)
   list(FILTER sources EXCLUDE REGEX "_posix\\.cpp$")
@@ -66,7 +67,7 @@ endif()
 list(FILTER sources EXCLUDE REGEX "office/main\\.cpp$")
 add_library(dnx_core STATIC ${sources} "${embedded}")
 target_include_directories(dnx_core PUBLIC src src/core src/editor src/office src/sheets src/formats src/base
-                                           src/slides src/planner)
+                                           src/slides src/planner src/pdf)
 target_compile_definitions(dnx_core PUBLIC DNX_VERSION="${DNX_VERSION}")
 target_link_libraries(dnx_core PUBLIC dnx_options PRIVATE dnx::sodium dnx::utf8proc dnx::pcre2 dnx::hunspell
                                                           ZLIB::ZLIB Threads::Threads)

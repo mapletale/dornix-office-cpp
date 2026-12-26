@@ -5,6 +5,7 @@
 #include "database.h"
 #include "formula.h"
 #include "paths.h"
+#include "sheetio.h"
 
 namespace dornix {
 namespace {
@@ -769,8 +770,18 @@ void Database::import_table() {
 }
 
 void Database::export_table() {
-    export_as(_s("Export"), {{".xlsx", "Excel"}, {".csv", "CSV"}, {".ods", "LibreOffice"}, {".html", "HTML"}},
-              [this](const std::string& ext) { return cards().dump(ext); });
+    Text missing;
+    export_as(
+        _s("Export"),
+        {{".xlsx", "Excel"}, {".csv", "CSV"}, {".ods", "LibreOffice"}, {".html", "HTML"}, {".pdf", "PDF"}},
+        [&](const std::string& ext) {
+            if (ext == ".pdf") {
+                const auto book = cards().workbook();
+                return sheetio::dump_pdf(*book, book->sheets, &missing);
+            }
+            return cards().dump(ext);
+        });
+    tell_missing(missing);
 }
 
 }  // namespace dornix

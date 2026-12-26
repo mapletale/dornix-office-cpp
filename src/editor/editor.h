@@ -268,6 +268,7 @@ class Editor final : public Program {
     void show_book(const path& file, const path& name, ByteView data, std::optional<Encoding> encoding);
     enum class Format { html, rtf, docx, pdf };
     void export_as(Format format);
+    void tell_missing(const Text& letters);  // after an export to PDF
     void export_to(const Text& title, const std::string& ext, const std::function<Bytes()>& make);
     void compare(const TextPtr& left, const TextPtr& right);
     Text now_as_text() const;

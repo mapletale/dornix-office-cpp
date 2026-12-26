@@ -4,7 +4,6 @@
 #include <chrono>
 
 #include "child_process.h"
-#include "exporting.h"
 #include "helpers.h"
 #include "printing.h"
 #include "user_folders.h"
@@ -132,31 +131,5 @@ TEST_CASE("printing with lp and lpr") {
     CHECK_THROWS_WITH_AS(printing::print(U"x", {}, 1), "lp: no paper", printing::Error);
     script(folder / "lp", "exit 1");
     CHECK_THROWS_WITH_AS(printing::print(U"x", {}, 1), "lp", printing::Error);
-}
-
-TEST_CASE("PDF: nothing is left after the conversion") {
-    const TempFolder programs;
-    const UserFolders folders;
-    const OnlyPath path(programs.path());
-    const auto temporary = folders.root / "tmp";
-    if (!std::filesystem::exists("/Applications/LibreOffice.app")) {
-        CHECK_THROWS_AS(exporting::to_pdf(U"text"), exporting::NoOffice);
-    }
-    // --outdir is the sixth argument, the file is the seventh
-    script(programs / "soffice",
-           "PATH=/bin:/usr/bin; test -f \"$7\" || exit 1; printf '%%PDF fake' > \"$6/document.pdf\"");
-    CHECK(exporting::to_pdf(U"text") == "%PDF fake");
-    CHECK(std::filesystem::is_empty(temporary));
-    script(programs / "soffice", "exit 0");
-    CHECK_THROWS_AS(exporting::to_pdf(U"text"), exporting::Error);
-    script(programs / "soffice", "exit 77");
-    CHECK_THROWS_AS(exporting::to_pdf(U"text"), exporting::Error);
-    CHECK(std::filesystem::is_empty(temporary));
-}
-
-TEST_CASE("PDF: the real LibreOffice" * doctest::skip(!process::find("soffice"))) {
-    const Bytes data = exporting::to_pdf(U"Привет, мир!\n\tHello");
-    CHECK(data.starts_with("%PDF-"));
-    CHECK(data.size() > 1000);
 }
 #endif

@@ -10,6 +10,7 @@
 | English dictionary (en_US, SCOWL) | spelling | [several permissive licenses](dictionaries/en.LICENSE) |
 | Russian dictionary (Alexander Lebedev) | spelling | [BSD-style](dictionaries/ru.LICENSE) |
 | French dictionary (Grammalecte) | spelling | [MPL-2.0](dictionaries/fr.LICENSE) |
+| Parts of the fonts Liberation Sans, Liberation Mono and DejaVu Sans | letters in PDF files | [SIL OFL 1.1, Bitstream Vera](fonts/fonts.LICENSE) |
 
 The full texts of the licenses of the libraries are in the folder `licenses` of every package.
 The sources of Hunspell are not changed; they are at <https://github.com/hunspell/hunspell>.

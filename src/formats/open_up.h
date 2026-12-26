@@ -51,21 +51,7 @@ Program program_of(Kind kind);
 Program program_by_name(const std::string& ext);
 // By the name, and by the content where names lie. none: any text editor will do
 Program program_of_file(const std::filesystem::path& file);
-// Extensions that belong to a program, for the window that chooses a file
-bool only_for_office(const std::string& ext);  // LibreOffice is needed
-
-// An error that LibreOffice cannot help with
-class Final : public FormatError {
-    using FormatError::FormatError;
-};
-// Throws Final if the file belongs to another program than the one that has opened it.
+// Throws FormatError if the file belongs to another program than the one that has opened it.
 void check_program(Kind kind, Program wanted);
-
-// Convert with LibreOffice; to: ".docx". Throws FormatError.
-Bytes by_office(ByteView data, const std::string& ext, const std::string& to);
-bool has_office();
-// Read; what our own reader cannot open, LibreOffice may.
-void read_or_convert(ByteView data, const std::string& ext, const std::string& to,
-                     const std::function<void(ByteView data, const std::string& ext)>& read);
 
 }  // namespace dornix::formats

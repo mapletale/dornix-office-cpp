@@ -19,11 +19,13 @@ std::string cell(const Workbook& book, const Sheet& s, int r, int c, const Area2
     if (style.underline) {
         css.emplace_back("text-decoration:underline");
     }
-    if (const std::string& color = shown.color.empty() ? style.color : shown.color; !color.empty()) {
-        css.push_back("color:#" + looks::font_rgb(color));
+    if (const std::string color =
+            shown.color.empty() ? looks::exact_color(style) : looks::font_rgb(shown.color);
+        !color.empty()) {
+        css.push_back("color:#" + color);
     }
     if (!style.fill.empty()) {
-        css.push_back("background:#" + looks::fill_rgb(style.fill));
+        css.push_back("background:#" + looks::exact_fill(style));
     }
     if (!style.align.empty()) {
         css.push_back("text-align:" + style.align);

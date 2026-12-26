@@ -398,25 +398,18 @@ void Deck::move(int step) {
 
 // ==================================================================== reading
 Presentation read_presentation(ByteView data, const std::string& ext) {
-    Presentation out;
-    formats::read_or_convert(data, ext, ".pptx", [&](ByteView bytes, const std::string& name) {
-        const formats::Opened got = formats::open_up(bytes, name);
-        formats::check_program(got.kind, formats::Program::slides);
-        switch (got.kind) {
-            case formats::Kind::pptx:
-                out = read_pptx(*got.package);
-                return;
-            case formats::Kind::odp:
-                out = read_odp(*got.package);
-                return;
-            case formats::Kind::ppt:
-                out = read_ppt(got.data);
-                return;
-            default:
-                throw FormatError(_s("The format of this file is unknown, or only LibreOffice can read it."));
-        }
-    });
-    return out;
+    const formats::Opened got = formats::open_up(data, ext);
+    formats::check_program(got.kind, formats::Program::slides);
+    switch (got.kind) {
+        case formats::Kind::pptx:
+            return read_pptx(*got.package);
+        case formats::Kind::odp:
+            return read_odp(*got.package);
+        case formats::Kind::ppt:
+            return read_ppt(got.data);
+        default:
+            throw FormatError(_s("The format of this file is unknown"));
+    }
 }
 
 std::string slide_text(const markup::Blocks& blocks) {
