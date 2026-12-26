@@ -287,8 +287,8 @@ std::string Person::birthday_text() const {
 std::vector<std::string> Person::groups() const {
     std::vector<std::string> out;
     for (const std::string& part : str::split(group, ',')) {
-        if (std::string name = str::trim(part); !name.empty()) {
-            out.push_back(std::move(name));
+        if (std::string one = str::trim(part); !one.empty()) {
+            out.push_back(std::move(one));
         }
     }
     return out;

@@ -375,7 +375,7 @@ std::string Workbook::source(const Sheet& s, int r, int c) const {
 std::string Workbook::read_formula(const std::string& text) const {
     std::string out = delocalize(str::trim(text), english_function_names(), comma());
     const auto count = [&](char ch) { return std::count(out.begin(), out.end(), ch); };
-    const long opened = count('(') - count(')');
+    const auto opened = count('(') - count(')');
     if (opened > 0 && count('"') % 2 == 0) {  // =SUM(A1:A5 - Excel adds the bracket too
         const std::string closed = out + std::string(static_cast<size_t>(opened), ')');
         try {
@@ -820,17 +820,17 @@ Area2 Workbook::paste_text(Sheet& s, int r, int c, const std::string& text) {
     lines.resize(std::min(lines.size(), static_cast<size_t>(kMaxRows - r)));
     size_t width = 1;
     for (size_t i = 0; i < lines.size(); ++i) {
-        auto parts = str::split(lines[i], '\t');
-        parts.resize(std::min(parts.size(), static_cast<size_t>(kMaxCols - c)));
-        width = std::max(width, parts.size());
-        for (size_t j = 0; j < parts.size(); ++j) {
+        auto texts = str::split(lines[i], '\t');
+        texts.resize(std::min(texts.size(), static_cast<size_t>(kMaxCols - c)));
+        width = std::max(width, texts.size());
+        for (size_t j = 0; j < texts.size(); ++j) {
             const int row = r + static_cast<int>(i), col = c + static_cast<int>(j);
             const StylePtr style = s.style(row, col);
             Cell cell;
             try {
-                cell = typed(parts[j], style, s);
+                cell = typed(texts[j], style, s);
             } catch (const FormulaError&) {
-                cell = Cell{parts[j], style, true};
+                cell = Cell{texts[j], style, true};
             }
             set(s, row, col, std::move(cell));
         }
@@ -839,7 +839,7 @@ Area2 Workbook::paste_text(Sheet& s, int r, int c, const std::string& text) {
 }
 
 // Continue what the selection begins with: 1, 2 -> 3, 4; Monday -> Tuesday; formulas move.
-void Workbook::fill(Sheet& s, const Area2& a, bool down, bool copy) {
+void Workbook::fill(Sheet& s, const Area2& a, bool down, bool repeat) {
     const int count = down ? a.height() : a.width();
     for (int line = down ? a.c1 : a.r1; line <= (down ? a.c2 : a.r2); ++line) {
         const auto place = [&](int i) { return down ? Place{a.r1 + i, line} : Place{line, a.c1 + i}; };
@@ -855,7 +855,7 @@ void Workbook::fill(Sheet& s, const Area2& a, bool down, bool copy) {
             const Cell* cell = s.cell(place(i).r, place(i).c);
             seed.push_back(cell != nullptr ? *cell : Cell{});
         }
-        const Next next = copy ? nullptr : series_after(seed);
+        const Next next = repeat ? nullptr : series_after(seed);
         for (int i = n; i < count; ++i) {
             const Place to = place(i), from = place(i % n);
             Cell cell = seed[static_cast<size_t>(i % n)];
@@ -1158,7 +1158,7 @@ std::string Workbook::bad_label(const std::string& label) {
 // ==================================================================== charts and texts
 // Names in the first row and column are found by themselves.
 Chart Workbook::make_chart(const Sheet& s, const Area2& area, const std::string& kind,
-                           const std::string& title, std::optional<bool> by_rows) const {
+                           const std::string& heading, std::optional<bool> by_rows) const {
     const Area2 a = used(s, area);
     const auto word = [&](int r, int c) {
         const Value v = value(s, r, c);
@@ -1182,7 +1182,7 @@ Chart Workbook::make_chart(const Sheet& s, const Area2& area, const std::string&
         const std::string first = "=" + quote_sheet(s.name) + "!" + place(r1, c1);
         return r1 == r2 && c1 == c2 ? first : first + ":" + place(r2, c2);
     };
-    Chart out{kind, title, {}};
+    Chart out{kind, heading, {}};
     for (int i = rows ? top : left; i <= (rows ? a.r2 : a.c2); ++i) {
         if (rows) {
             out.series.push_back({head_col ? ref(i, a.c1, i, a.c1) : "",
